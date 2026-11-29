@@ -41,6 +41,7 @@ strong{color:var(--ink);font-weight:600}
 .box p:first-child{margin-top:0}
 .foot{border-top:1px solid var(--line)}
 .foot-inner{display:flex;flex-wrap:wrap;gap:8px 20px;justify-content:space-between;padding-top:24px;padding-bottom:32px;font-size:.88rem;color:var(--ink-4)}
+.foot-inner nav{display:flex;gap:20px}
 .foot-inner a{color:var(--ink-3)}
 @media(max-width:560px){h1{font-size:1.9rem}.page{padding-top:40px}}
 </style>
@@ -156,7 +157,7 @@ strong{color:var(--ink);font-weight:600}
 <footer class="foot">
   <div class="foot-inner">
     <span>© 2026 Flyby AI, Inc.</span>
-    <a href="./">flybyai.net</a>
+    <nav aria-label="Legal"><a href="terms-of-service.html">Terms of Service</a><a href="./">flybyai.net</a></nav>
   </div>
 </footer>
 
