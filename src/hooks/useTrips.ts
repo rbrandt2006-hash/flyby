@@ -70,6 +70,8 @@ export interface LocalTripFlight {
   returnStops?: number;
 }
 
+import type { PendingHotelCheckout } from "@/services/duffelStays";
+
 export interface LocalTripHotel {
   name: string;
   location: string;
@@ -87,6 +89,8 @@ export interface LocalTripHotel {
   bookingId?: string;
   /** Fees the property collects on arrival, on top of what was paid. */
   dueAtAccommodation?: number;
+  /** A RouteStack payment started but not yet confirmed (see TripDetail). */
+  pendingCheckout?: PendingHotelCheckout | null;
 }
 
 export interface LocalTrip {

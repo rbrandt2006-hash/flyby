@@ -1,7 +1,7 @@
 import { useState, useEffect, useMemo, useCallback } from "react";
 import { useParams, useNavigate } from "react-router-dom";
 import { motion, AnimatePresence } from "framer-motion";
-import { ArrowLeft, Plane, Building2, Calendar, MapPin, DollarSign, Clock, Users, FileText, Receipt, ChevronRight, Plus, Pencil } from "lucide-react";
+import { ArrowLeft, Plane, Building2, Calendar, MapPin, DollarSign, Clock, Users, FileText, Receipt, ChevronRight, Plus, Pencil, Check, ExternalLink, Loader2 } from "lucide-react";
 import { Button } from "@/components/ui/button";
 import { Badge } from "@/components/ui/badge";
 import { Card, CardContent, CardHeader, CardTitle } from "@/components/ui/card";
@@ -14,7 +14,7 @@ import { format, differenceInDays } from "date-fns";
 import { cn } from "@/lib/utils";
 import { HotelDetailModal, type HotelInfo } from "@/components/trips/HotelDetailModal";
 import { HotelSelectionPage } from "@/components/trips/HotelSelectionPage";
-import { searchLiveHotels, hotelUnavailableMessage } from "@/services/duffelStays";
+import { searchLiveHotels, hotelUnavailableMessage, checkHotelBooking, type HotelBooking, type PendingHotelCheckout } from "@/services/duffelStays";
 import { HotelBookingModal } from "@/components/booking/HotelBookingModal";
 import { findAirports } from "@/data/globalAirports";
 import { ItineraryEditor } from "@/components/itinerary/ItineraryEditor";
@@ -73,6 +73,8 @@ interface TripData {
     rating?: number;
     amenities?: string[];
     images?: string[];
+    /** A RouteStack payment that was started but isn't confirmed yet. */
+    pendingCheckout?: PendingHotelCheckout | null;
     description?: string;
     reviewCount?: number;
   };
@@ -141,9 +143,19 @@ export default function TripDetail() {
   const [hotelOptions, setHotelOptions] = useState<HotelOption[]>([]);
   const [searchingHotels, setSearchingHotels] = useState(false);
   const [hotelToReserve, setHotelToReserve] = useState<HotelOption | null>(null);
+  const [confirmingHotel, setConfirmingHotel] = useState(false);
 
-  const openHotelPicker = useCallback(async () => {
+  const openHotelPicker = useCallback(async (force = false) => {
     if (!trip || searchingHotels) return;
+    // Paying for a hotel on RouteStack was started and never confirmed here.
+    // Check that first: searching again could book a second room.
+    if (!force && trip.hotel?.pendingCheckout && !trip.hotel.reserved) {
+      toast.info(`You started paying for ${trip.hotel.name || "a hotel"}`, {
+        description: "Use Confirm hotel booking to check whether it went through, so you don't end up with two rooms.",
+        action: { label: "Search anyway", onClick: () => { void openHotelPicker(true); } },
+      });
+      return;
+    }
     if (trip.hotel?.reserved) {
       toast.info("This hotel is already reserved", {
         description: `${trip.hotel.bookingReference ? `Confirmation ${trip.hotel.bookingReference}. ` : ""}To change it, cancel the reservation with the hotel first — reserving another here would leave you with two.`,
@@ -185,6 +197,79 @@ export default function TripDetail() {
     setHotelPickerOpen(false);
     setHotelToReserve(hotel);
   }, []);
+
+  // A hotel the supplier confirmed: put it on the trip as reserved and file
+  // what was actually charged.
+  const saveReservedHotel = useCallback((
+    reserved: HotelBooking,
+    base: { name?: string; location?: string; pricePerNight?: number; dueAtAccommodation?: number; images?: string[]; rating?: number },
+  ) => {
+    if (!trip) return;
+    const hotel = {
+      name: reserved.hotelName || base.name || "Hotel",
+      location: base.location || "",
+      pricePerNight: base.pricePerNight,
+      totalPrice: reserved.totalPrice,
+      nights,
+      currency: reserved.currency,
+      dueAtAccommodation: base.dueAtAccommodation,
+      reserved: true,
+      bookingReference: reserved.reference,
+      bookingId: reserved.id,
+      pendingCheckout: null,
+      // Kept on the saved trip so the photo and rating survive a reload.
+      images: base.images?.slice(0, 3),
+      rating: base.rating,
+    };
+    setTrip({ ...trip, hotel });
+    if (localTrips.find(t => t.id === trip.id)) {
+      updateTrip(trip.id, { hotel });
+      reassessTrip(trip.id);
+    }
+    try {
+      addExpense({
+        merchant: hotel.name,
+        description: `${nights} night${nights > 1 ? "s" : ""} in ${trip.destination}`,
+        date: trip.startDate,
+        amount: reserved.totalPrice,
+        category: "hotel",
+        status: "pending",
+        location: hotel.location || trip.destination,
+        paymentMethod: "Booked in Flyby",
+        reimbursable: true,
+        tripId: trip.id,
+        tripName: trip.destination,
+      });
+    } catch (expenseErr) {
+      console.warn("Hotel expense import failed (non-fatal):", expenseErr);
+    }
+  }, [trip, nights, localTrips, updateTrip, reassessTrip, addExpense]);
+
+  // Ask RouteStack whether the payment started earlier became a booking.
+  const confirmPendingHotel = useCallback(async () => {
+    const pending = trip?.hotel?.pendingCheckout;
+    if (!trip?.hotel || !pending || confirmingHotel) return;
+    setConfirmingHotel(true);
+    const res = await checkHotelBooking(pending.rateId, pending.guestFamilyName);
+    setConfirmingHotel(false);
+    if (res.booking) {
+      saveReservedHotel(res.booking, {
+        name: trip.hotel.name,
+        location: trip.hotel.location,
+        pricePerNight: trip.hotel.pricePerNight,
+        dueAtAccommodation: trip.hotel.dueAtAccommodation,
+        images: trip.hotel.images,
+        rating: trip.hotel.rating,
+      });
+      toast.success("Hotel reserved", { description: res.booking.reference ? `Confirmation ${res.booking.reference}` : undefined });
+    } else if (res.pending) {
+      toast.info("RouteStack hasn't confirmed this booking yet", {
+        description: "If you've paid, it can take a minute. If you didn't finish paying, use Open checkout to complete it.",
+      });
+    } else {
+      toast.error("Couldn't reach RouteStack to check. Try again in a moment.");
+    }
+  }, [trip, confirmingHotel, saveReservedHotel]);
 
   const handleSelectCompany = useCallback((company: import("@/hooks/useCompanies").ClientCompany | null) => {
     if (!trip) return;
@@ -618,6 +703,31 @@ export default function TripDetail() {
                                       <p className="text-xs text-success mt-1 font-medium">
                                         Reserved{trip.hotel.bookingReference ? <> · confirmation <span className="font-mono">{trip.hotel.bookingReference}</span></> : null}
                                       </p>
+                                    ) : trip.hotel.pendingCheckout ? (
+                                      <div className="mt-1 space-y-2">
+                                        <p className="text-xs text-warning">Payment started on RouteStack, not confirmed yet.</p>
+                                        <div className="flex flex-wrap gap-2">
+                                          <Button
+                                            size="sm"
+                                            className="h-8 gap-1.5"
+                                            disabled={confirmingHotel}
+                                            onClick={(e) => { e.stopPropagation(); void confirmPendingHotel(); }}
+                                          >
+                                            {confirmingHotel ? <Loader2 className="w-3.5 h-3.5 animate-spin" /> : <Check className="w-3.5 h-3.5" />}
+                                            Confirm hotel booking
+                                          </Button>
+                                          <Button asChild size="sm" variant="outline" className="h-8 gap-1.5">
+                                            <a
+                                              href={trip.hotel.pendingCheckout.checkoutUrl}
+                                              target="_blank"
+                                              rel="noopener noreferrer"
+                                              onClick={(e) => e.stopPropagation()}
+                                            >
+                                              Open checkout <ExternalLink className="w-3.5 h-3.5" />
+                                            </a>
+                                          </Button>
+                                        </div>
+                                      </div>
                                     ) : trip.hotel.reserved === false ? (
                                       <p className="text-xs text-warning mt-1">Not reserved — chosen but not booked. Use Change to reserve a room.</p>
                                     ) : null}
@@ -810,43 +920,36 @@ export default function TripDetail() {
           open={hotelToReserve !== null}
           hotel={hotelToReserve}
           onOpenChange={(open) => { if (!open) setHotelToReserve(null); }}
-          onBooked={(result) => {
-            if (!result.ok || !result.booking || !trip || !hotelToReserve) return;
-            const reserved = result.booking;
+          onCheckoutStarted={(pending) => {
+            // Paying on RouteStack, not reserved yet: show it on the trip with
+            // a way to confirm it later.
+            if (!trip || !hotelToReserve) return;
             const hotel = {
-              name: reserved.hotelName || hotelToReserve.name,
+              name: hotelToReserve.name,
               location: hotelToReserve.area,
               pricePerNight: hotelToReserve.pricePerNight,
-              totalPrice: reserved.totalPrice,
+              totalPrice: pending.totalPrice ?? hotelToReserve.totalPrice,
               nights,
-              currency: reserved.currency,
+              currency: pending.currency ?? hotelToReserve.currency,
               dueAtAccommodation: hotelToReserve.dueAtAccommodation,
-              reserved: true,
-              bookingReference: reserved.reference,
-              bookingId: reserved.id,
+              reserved: false,
+              pendingCheckout: pending,
+              images: hotelToReserve.images?.slice(0, 3),
+              rating: hotelToReserve.rating,
             };
-            setTrip({ ...trip, hotel: { ...hotel, images: hotelToReserve.images, rating: hotelToReserve.rating } });
-            if (localTrips.find(t => t.id === trip.id)) {
-              updateTrip(trip.id, { hotel });
-              reassessTrip(trip.id);
-            }
-            try {
-              addExpense({
-                merchant: hotel.name,
-                description: `${nights} night${nights > 1 ? "s" : ""} in ${trip.destination}`,
-                date: trip.startDate,
-                amount: reserved.totalPrice,
-                category: "hotel",
-                status: "pending",
-                location: hotel.location || trip.destination,
-                paymentMethod: "Booked in Flyby",
-                reimbursable: true,
-                tripId: trip.id,
-                tripName: trip.destination,
-              });
-            } catch (expenseErr) {
-              console.warn("Hotel expense import failed (non-fatal):", expenseErr);
-            }
+            setTrip({ ...trip, hotel });
+            if (localTrips.find(t => t.id === trip.id)) updateTrip(trip.id, { hotel });
+          }}
+          onBooked={(result) => {
+            if (!result.ok || !result.booking || !trip || !hotelToReserve) return;
+            saveReservedHotel(result.booking, {
+              name: hotelToReserve.name,
+              location: hotelToReserve.area,
+              pricePerNight: hotelToReserve.pricePerNight,
+              dueAtAccommodation: hotelToReserve.dueAtAccommodation,
+              images: hotelToReserve.images,
+              rating: hotelToReserve.rating,
+            });
           }}
         />
 

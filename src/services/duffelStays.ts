@@ -1,5 +1,11 @@
 /**
- * Real hotels, through the backend's Duffel Stays integration.
+ * Real hotels, through the backend's hotel endpoints (/api/stays). The backend
+ * uses RouteStack when it's configured and Duffel Stays otherwise; flights are
+ * always Duffel.
+ *
+ * RouteStack hotels (ids starting "rs1." / "rsr1.") are paid on RouteStack's
+ * own hosted checkout: `startHotelCheckout` returns that link, and
+ * `checkHotelBooking` reports when RouteStack has confirmed the booking.
  *
  * Search, rates and quotes are read-only. `bookHotel` creates a real
  * reservation and charges real money on a live token; the backend guards it the
@@ -53,6 +59,8 @@ interface BackendHotel {
   description: string;
   distanceKm: number | null;
   distanceFrom: "city" | "airport" | null;
+  refundable?: boolean;
+  source?: string;
 }
 
 function toHotelOption(h: BackendHotel): HotelOption {
@@ -119,7 +127,7 @@ export async function searchLiveHotels(params: {
     });
     if (!response.ok) return { hotels: null, reason: "unreachable" };
     const body = await response.json();
-    if (body?.source !== "duffel") {
+    if (body?.source !== "duffel" && body?.source !== "routestack") {
       return { hotels: null, reason: REASONS[body?.reason] ?? "unreachable" };
     }
     if (!Array.isArray(body.hotels) || body.hotels.length === 0) {
@@ -166,8 +174,14 @@ export interface HotelRate {
   paymentType: string | null;
   /** ISO datetime until which a full refund is available; null = non-refundable. */
   refundableUntil: string | null;
+  /**
+   * RouteStack says whether a rate is refundable before the exact deadline is
+   * known (it comes with the price check). Absent for Duffel rates.
+   */
+  refundable?: boolean;
   conditions: Array<{ title: string; description: string }>;
   quantityAvailable: number | null;
+  provider?: "duffel" | "routestack";
 }
 
 export interface HotelQuote {
@@ -182,6 +196,9 @@ export interface HotelQuote {
   taxAmount: number | null;
   feeAmount: number | null;
   dueAtAccommodation: number;
+  /** RouteStack: when free cancellation ends, from the live price check. */
+  refundableUntil?: string | null;
+  provider?: "duffel" | "routestack";
 }
 
 export interface HotelBooking {
@@ -260,4 +277,65 @@ export async function bookHotel(params: {
     return { ok: false, error: res.body?.error || "The reservation wasn't completed.", code: res.body?.code };
   }
   return { ok: true, booking: res.body.booking };
+}
+
+// ---------------------------------------------------------------------------
+// RouteStack: hosted checkout
+// ---------------------------------------------------------------------------
+
+/**
+ * A RouteStack payment that was started but isn't confirmed yet. Saved on the
+ * trip's hotel so the trip page can check it later — instead of the traveler
+ * searching again and booking a second room.
+ */
+export interface PendingHotelCheckout {
+  rateId: string;
+  checkoutUrl: string;
+  /** The guest's surname, which RouteStack's booking is matched on. */
+  guestFamilyName: string;
+  totalPrice?: number;
+  currency?: string;
+  startedAt: string;
+}
+
+/** A hotel found through RouteStack — paid on RouteStack's own checkout page. */
+export const isCheckoutHotel = (id?: string | null) => typeof id === "string" && id.startsWith("rs1.");
+
+/**
+ * RouteStack's secure checkout link for a rate. Re-checks the price first.
+ * Reserves nothing and charges nothing — the traveler pays on that page.
+ */
+export async function startHotelCheckout(
+  rateId: string,
+  tripId?: string,
+): Promise<{ checkoutUrl?: string; totalPrice?: number; currency?: string; error?: string }> {
+  const res = await post<{ checkout?: { checkoutUrl: string; totalPrice: number; currency: string } | null; error?: string }>(
+    "/api/stays/checkout",
+    { rateId, tripId },
+  );
+  if (!res.ok || !res.body) return { error: "unreachable" };
+  if (!res.body.checkout?.checkoutUrl) return { error: res.body.error || "unavailable" };
+  return {
+    checkoutUrl: res.body.checkout.checkoutUrl,
+    totalPrice: res.body.checkout.totalPrice,
+    currency: res.body.checkout.currency,
+  };
+}
+
+/**
+ * Whether RouteStack has confirmed the booking for this rate. `pending` means
+ * it hasn't yet (the traveler may still be paying); a hotel only counts as
+ * reserved once this returns a booking.
+ */
+export async function checkHotelBooking(
+  rateId: string,
+  guestFamilyName?: string,
+): Promise<{ booking?: HotelBooking; pending?: boolean; error?: string }> {
+  const res = await post<{ booking?: HotelBooking | null; pending?: boolean; error?: string }>(
+    "/api/stays/checkout/status",
+    { rateId, guestFamilyName },
+  );
+  if (!res.ok || !res.body) return { error: "unreachable" };
+  if (res.body.booking) return { booking: res.body.booking };
+  return { pending: !!res.body.pending, error: res.body.error };
 }

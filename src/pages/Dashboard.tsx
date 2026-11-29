@@ -2123,6 +2123,14 @@ export default function Dashboard() {
         open={hotelReservation !== null}
         hotel={hotelReservation?.hotel ?? null}
         guestDefaults={hotelReservation?.guest}
+        onCheckoutStarted={(pending) => {
+          // Paying on RouteStack's checkout, not reserved yet. Remember it on
+          // the trip so the booking can be confirmed later from the trip page.
+          if (!hotelReservation) return;
+          updateTrip(hotelReservation.tripId, {
+            hotel: { ...hotelReservation.tripHotel, reserved: false, pendingCheckout: pending },
+          });
+        }}
         onBooked={(result) => {
           if (!result.ok || !result.booking || !hotelReservation) return;
           const reserved = result.booking;
@@ -2136,6 +2144,7 @@ export default function Dashboard() {
               reserved: true,
               bookingReference: reserved.reference,
               bookingId: reserved.id,
+              pendingCheckout: null,
             },
           });
           try {

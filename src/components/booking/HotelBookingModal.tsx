@@ -1,6 +1,6 @@
 import { useEffect, useRef, useState } from "react";
 import { motion, AnimatePresence } from "framer-motion";
-import { Building2, Check, Loader2, ShieldAlert, ArrowRight } from "lucide-react";
+import { Building2, Check, Loader2, ShieldAlert, ArrowRight, ExternalLink } from "lucide-react";
 import { Dialog, DialogContent, DialogHeader, DialogTitle, DialogDescription } from "@/components/ui/dialog";
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
@@ -8,8 +8,8 @@ import { Label } from "@/components/ui/label";
 import type { HotelOption } from "@/components/chats/booking/types";
 import { getDuffelStatus, getComponentKey, type DuffelStatus } from "@/services/duffelFlights";
 import {
-  bookHotel, createHotelQuote, fetchHotelRates,
-  type HotelBookingResult, type HotelQuote, type HotelRate,
+  bookHotel, checkHotelBooking, createHotelQuote, fetchHotelRates, isCheckoutHotel, startHotelCheckout,
+  type HotelBookingResult, type HotelQuote, type HotelRate, type PendingHotelCheckout,
 } from "@/services/duffelStays";
 import { useUserProfileContext } from "@/contexts/UserProfileContext";
 import { DuffelCardForm, useDuffelCardFormActions, createThreeDSecureSession } from "@duffel/components";
@@ -23,6 +23,11 @@ import { toast } from "sonner";
  * hotel confirms. Nothing is charged until the final "Pay & reserve", and the
  * price paid is the one the supplier quoted at that moment, not the one from
  * the search list.
+ *
+ * RouteStack hotels (the backend's hotel supplier when it's configured) take
+ * payment on RouteStack's own secure checkout instead of the card form: after
+ * the price check, "Continue to secure checkout" opens that page in a new tab,
+ * and the hotel only counts as reserved once RouteStack confirms the booking.
  */
 
 export interface HotelGuestDefaults {
@@ -39,9 +44,14 @@ interface HotelBookingModalProps {
   /** Prefill from the traveler who just booked the flight. */
   guestDefaults?: HotelGuestDefaults;
   onBooked?: (result: HotelBookingResult) => void;
+  /**
+   * RouteStack checkout was opened (nothing is reserved yet). The parent saves
+   * this on the trip so the booking can be confirmed later from the trip page.
+   */
+  onCheckoutStarted?: (pending: PendingHotelCheckout) => void;
 }
 
-type Step = "loading" | "rates" | "quoting" | "review" | "payment" | "booking" | "done" | "unavailable";
+type Step = "loading" | "rates" | "quoting" | "review" | "payment" | "booking" | "opening" | "checkout" | "done" | "unavailable";
 
 const money = (amount: number, currency = "USD") => {
   try {
@@ -60,13 +70,14 @@ const BOARD: Record<string, string> = {
 };
 
 function refundLabel(rate: HotelRate): string {
-  if (!rate.refundableUntil) return "Non-refundable";
+  // RouteStack says "refundable" in the room list and gives the deadline at the price check.
+  if (!rate.refundableUntil) return rate.refundable ? "Refundable" : "Non-refundable";
   const until = new Date(rate.refundableUntil);
   if (Number.isNaN(until.getTime())) return "Free cancellation";
   return `Free cancellation until ${until.toLocaleDateString("en-US", { month: "short", day: "numeric" })}`;
 }
 
-export function HotelBookingModal({ open, onOpenChange, hotel, guestDefaults, onBooked }: HotelBookingModalProps) {
+export function HotelBookingModal({ open, onOpenChange, hotel, guestDefaults, onBooked, onCheckoutStarted }: HotelBookingModalProps) {
   const { profile } = useUserProfileContext();
   const [step, setStep] = useState<Step>("loading");
   const [status, setStatus] = useState<DuffelStatus | null>(null);
@@ -82,6 +93,12 @@ export function HotelBookingModal({ open, onOpenChange, hotel, guestDefaults, on
   const [cardValid, setCardValid] = useState(false);
   const [paying, setPaying] = useState(false);
   const cardForm = useDuffelCardFormActions();
+
+  // RouteStack hosted checkout.
+  const viaCheckout = isCheckoutHotel(hotel?.id);
+  const [checkoutUrl, setCheckoutUrl] = useState<string | null>(null);
+  const [checking, setChecking] = useState(false);
+  const [checkNote, setCheckNote] = useState<string | null>(null);
 
   // Read through refs so a profile refresh or a re-rendered parent can't restart
   // the flow — and wipe what the traveler typed — while they're mid-payment.
@@ -100,6 +117,9 @@ export function HotelBookingModal({ open, onOpenChange, hotel, guestDefaults, on
     setRateId(null);
     setClientKey(null);
     setPaying(false);
+    setCheckoutUrl(null);
+    setChecking(false);
+    setCheckNote(null);
 
     const { profile: p, guestDefaults: d } = defaultsRef.current;
     const [profileGiven, ...profileRest] = (p?.full_name || "").split(" ");
@@ -134,8 +154,11 @@ export function HotelBookingModal({ open, onOpenChange, hotel, guestDefaults, on
   }, [open, hotelId]);
 
   const selectedRate = rates.find((r) => r.id === rateId) ?? null;
-  const guestValid =
-    guest.given_name.trim() && guest.family_name.trim() && guest.email.trim() && guest.phone_number.trim();
+  // RouteStack collects contact details on its checkout; Flyby only needs the
+  // name, to match the confirmed booking afterwards.
+  const guestValid = viaCheckout
+    ? guest.given_name.trim() && guest.family_name.trim()
+    : guest.given_name.trim() && guest.family_name.trim() && guest.email.trim() && guest.phone_number.trim();
 
   // Lock the chosen rate. The quote, not the search list, is the real price.
   const goToReview = async () => {
@@ -210,6 +233,61 @@ export function HotelBookingModal({ open, onOpenChange, hotel, guestDefaults, on
     }
   };
 
+  // Open RouteStack's checkout. The tab is opened during the click (so it isn't
+  // blocked as a pop-up) and pointed at the checkout once the link is ready.
+  const goToCheckout = async () => {
+    if (!selectedRate) return;
+    const tab = window.open("", "_blank");
+    setStep("opening");
+    setCheckNote(null);
+    const res = await startHotelCheckout(selectedRate.id);
+    if (!res.checkoutUrl) {
+      tab?.close();
+      const taken = res.error === "rate_unavailable";
+      setError(taken
+        ? "That room rate was just taken. Choose another."
+        : "Couldn't open checkout right now. Nothing was reserved.");
+      toast.error(taken ? "That room rate is no longer available." : "Checkout couldn't be opened.");
+      setStep(taken ? "rates" : "review");
+      return;
+    }
+    setError(null);
+    setCheckoutUrl(res.checkoutUrl);
+    onCheckoutStarted?.({
+      rateId: selectedRate.id,
+      checkoutUrl: res.checkoutUrl,
+      guestFamilyName: guest.family_name.trim(),
+      totalPrice: res.totalPrice ?? total,
+      currency: res.currency ?? currency,
+      startedAt: new Date().toISOString(),
+    });
+    if (tab) {
+      tab.opener = null;
+      tab.location.href = res.checkoutUrl;
+    }
+    setStep("checkout");
+  };
+
+  // Reserved only once RouteStack lists the booking with a confirmation number.
+  const confirmCheckout = async () => {
+    if (!selectedRate) return;
+    setChecking(true);
+    setCheckNote(null);
+    const res = await checkHotelBooking(selectedRate.id, guest.family_name.trim());
+    setChecking(false);
+    if (res.booking) {
+      const booked: HotelBookingResult = { ok: true, booking: res.booking };
+      setResult(booked);
+      setStep("done");
+      onBooked?.(booked);
+      toast.success("Hotel reserved", { description: res.booking.reference ? `Confirmation ${res.booking.reference}` : undefined });
+      return;
+    }
+    setCheckNote(res.pending
+      ? "RouteStack hasn't confirmed a booking yet. It can take a minute after paying, so try again shortly."
+      : "Couldn't reach RouteStack to check. Try again in a moment.");
+  };
+
   const currency = quote?.currency || selectedRate?.currency || hotel?.currency || "USD";
   const total = quote?.totalPrice ?? selectedRate?.totalPrice ?? hotel?.totalPrice ?? 0;
   const dueAtHotel = quote?.dueAtAccommodation ?? selectedRate?.dueAtAccommodation ?? 0;
@@ -230,10 +308,12 @@ export function HotelBookingModal({ open, onOpenChange, hotel, guestDefaults, on
         </DialogHeader>
 
         <AnimatePresence mode="wait">
-          {(step === "loading" || step === "quoting") && (
+          {(step === "loading" || step === "quoting" || step === "opening") && (
             <motion.div key={step} className="py-12 flex flex-col items-center gap-3 text-muted-foreground">
               <Loader2 className="w-6 h-6 animate-spin" />
-              <p className="text-sm">{step === "loading" ? "Loading live room rates…" : "Confirming the final price…"}</p>
+              <p className="text-sm">
+                {step === "loading" ? "Loading live room rates…" : step === "quoting" ? "Confirming the final price…" : "Opening secure checkout…"}
+              </p>
             </motion.div>
           )}
 
@@ -288,15 +368,24 @@ export function HotelBookingModal({ open, onOpenChange, hotel, guestDefaults, on
                     <Label>Last name</Label>
                     <Input value={guest.family_name} onChange={(e) => setGuest((g) => ({ ...g, family_name: e.target.value }))} placeholder="As on ID" />
                   </div>
-                  <div className="space-y-1.5">
-                    <Label>Phone</Label>
-                    <Input value={guest.phone_number} onChange={(e) => setGuest((g) => ({ ...g, phone_number: e.target.value }))} placeholder="+14155550123" />
-                  </div>
-                  <div className="space-y-1.5">
-                    <Label>Email</Label>
-                    <Input type="email" value={guest.email} onChange={(e) => setGuest((g) => ({ ...g, email: e.target.value }))} placeholder="traveler@company.com" />
-                  </div>
+                  {!viaCheckout && (
+                    <>
+                      <div className="space-y-1.5">
+                        <Label>Phone</Label>
+                        <Input value={guest.phone_number} onChange={(e) => setGuest((g) => ({ ...g, phone_number: e.target.value }))} placeholder="+14155550123" />
+                      </div>
+                      <div className="space-y-1.5">
+                        <Label>Email</Label>
+                        <Input type="email" value={guest.email} onChange={(e) => setGuest((g) => ({ ...g, email: e.target.value }))} placeholder="traveler@company.com" />
+                      </div>
+                    </>
+                  )}
                 </div>
+                {viaCheckout && (
+                  <p className="text-xs text-muted-foreground">
+                    Use this same name at checkout. It's how Flyby matches your confirmed booking.
+                  </p>
+                )}
               </div>
 
               <Button className="w-full gap-2" disabled={!selectedRate || !guestValid} onClick={goToReview}>
@@ -312,10 +401,17 @@ export function HotelBookingModal({ open, onOpenChange, hotel, guestDefaults, on
                 {quote.address && <Row label="Address" value={quote.address} />}
                 <Row label="Stay" value={`${quote.checkInDate} → ${quote.checkOutDate} (${quote.nights} night${quote.nights > 1 ? "s" : ""})`} />
                 {selectedRate && <Row label="Room" value={`${selectedRate.roomName} · ${BOARD[selectedRate.boardType] || selectedRate.boardType}`} />}
-                {selectedRate && <Row label="Cancellation" value={refundLabel(selectedRate)} />}
+                {selectedRate && (
+                  <Row
+                    label="Cancellation"
+                    value={viaCheckout && quote.refundableUntil
+                      ? refundLabel({ ...selectedRate, refundableUntil: quote.refundableUntil })
+                      : refundLabel(selectedRate)}
+                  />
+                )}
                 <Row label="Guest" value={`${guest.given_name} ${guest.family_name}`.trim()} />
                 {quote.taxAmount != null && quote.taxAmount > 0 && <Row label="Taxes (included)" value={money(quote.taxAmount, currency)} />}
-                <Row label="Charged now" value={money(total, currency)} emphasize />
+                <Row label={viaCheckout ? "Total" : "Charged now"} value={money(total, currency)} emphasize />
                 {dueAtHotel > 0 && <Row label="Fees due at the hotel (extra)" value={money(dueAtHotel, currency)} />}
               </div>
 
@@ -332,7 +428,12 @@ export function HotelBookingModal({ open, onOpenChange, hotel, guestDefaults, on
                 </div>
               )}
 
-              {status && !status.bookingEnabled ? (
+              {viaCheckout ? (
+                <div className="rounded-xl bg-primary/5 border border-primary/20 p-3 text-xs text-muted-foreground">
+                  You'll pay {money(total, currency)} on RouteStack's secure checkout, powered by Stripe, in a new tab.
+                  Flyby never sees your card. The hotel is reserved once RouteStack confirms your booking.
+                </div>
+              ) : status && !status.bookingEnabled ? (
                 <div className="rounded-xl bg-warning/10 border border-warning/30 p-3 text-sm">
                   <p className="font-medium text-warning">Booking isn't turned on yet</p>
                   <p className="text-muted-foreground mt-1">
@@ -350,9 +451,15 @@ export function HotelBookingModal({ open, onOpenChange, hotel, guestDefaults, on
 
               <div className="flex gap-2">
                 <Button variant="ghost" onClick={() => setStep("rates")}>Back</Button>
-                <Button className="flex-1 gap-2" disabled={!status?.bookingEnabled} onClick={goToPayment}>
-                  Continue to payment <ArrowRight className="w-4 h-4" />
-                </Button>
+                {viaCheckout ? (
+                  <Button className="flex-1 gap-2" onClick={goToCheckout}>
+                    Continue to secure checkout <ExternalLink className="w-4 h-4" />
+                  </Button>
+                ) : (
+                  <Button className="flex-1 gap-2" disabled={!status?.bookingEnabled} onClick={goToPayment}>
+                    Continue to payment <ArrowRight className="w-4 h-4" />
+                  </Button>
+                )}
               </div>
             </motion.div>
           )}
@@ -399,6 +506,36 @@ export function HotelBookingModal({ open, onOpenChange, hotel, guestDefaults, on
                   </div>
                 </>
               )}
+            </motion.div>
+          )}
+
+          {step === "checkout" && (
+            <motion.div key="checkout" initial={{ opacity: 0, x: 8 }} animate={{ opacity: 1, x: 0 }} className="py-4 text-center space-y-4">
+              <div className="w-12 h-12 rounded-full bg-primary/10 flex items-center justify-center mx-auto">
+                <ExternalLink className="w-6 h-6 text-primary" />
+              </div>
+              <div className="space-y-1">
+                <p className="font-semibold">Finish paying on RouteStack</p>
+                <p className="text-sm text-muted-foreground">
+                  Checkout is open in a new tab. Enter {`${guest.given_name} ${guest.family_name}`.trim() || "the guest"} as the guest,
+                  pay there, then come back here.
+                </p>
+              </div>
+              <div className="flex flex-col gap-2">
+                <Button className="gap-2" disabled={checking} onClick={confirmCheckout}>
+                  {checking ? <Loader2 className="w-4 h-4 animate-spin" /> : <Check className="w-4 h-4" />}
+                  I've paid. Confirm my booking
+                </Button>
+                {checkoutUrl && (
+                  <Button asChild variant="outline" className="gap-2">
+                    <a href={checkoutUrl} target="_blank" rel="noopener noreferrer">
+                      Open checkout again <ExternalLink className="w-4 h-4" />
+                    </a>
+                  </Button>
+                )}
+              </div>
+              {checkNote && <p className="text-sm text-muted-foreground">{checkNote}</p>}
+              <p className="text-xs text-muted-foreground">Nothing is reserved until RouteStack confirms the booking.</p>
             </motion.div>
           )}
 
