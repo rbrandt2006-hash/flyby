@@ -58,6 +58,16 @@ export interface LocalTripFlight {
    * added the booking afterwards. Flyby holds no order for it and can't change it.
    */
   bookedVia?: string;
+  /**
+   * Set when Flyby booked it through RouteStack's checkout ("RouteStack") —
+   * the airlines Duffel can't sell, United and Emirates.
+   */
+  bookedThrough?: string;
+  /**
+   * A RouteStack checkout that was started but isn't confirmed yet. The flight
+   * isn't booked until RouteStack confirms it; then this is cleared.
+   */
+  pendingCheckout?: PendingFlightCheckout | null;
   /** Calendar days after departure that the outbound lands. */
   arriveDayOffset?: number;
   /** "round_trip" when the ticket includes the journey home. */
@@ -71,6 +81,7 @@ export interface LocalTripFlight {
 }
 
 import type { PendingHotelCheckout } from "@/services/duffelStays";
+import type { PendingFlightCheckout } from "@/services/duffelFlights";
 
 export interface LocalTripHotel {
   name: string;

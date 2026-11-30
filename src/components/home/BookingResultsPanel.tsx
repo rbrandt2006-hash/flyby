@@ -12,7 +12,7 @@ import type { HotelOption } from "@/components/chats/booking/types";
 import { FlightBookingModal } from "@/components/booking/FlightBookingModal";
 import { UnitedHandoff } from "@/components/flights/UnitedHandoff";
 import { UNITED, type ExternalBooking, type HandoffSearch } from "@/services/airlineHandoff";
-import type { DateHint, FlightAdvice, RankingSummary } from "@/services/duffelFlights";
+import { isLiveFlightId, type DateHint, type FlightAdvice, type RankingSummary } from "@/services/duffelFlights";
 
 export interface ParsedChips {
   fromCity?: string;
@@ -186,13 +186,13 @@ export function BookingResultsPanel({
   onClose,
   reasons,
 }: BookingResultsPanelProps) {
-  // Only flights from the live airline feed are ever shown. Real Duffel offers
-  // have ids starting with "off_"; anything else was generated locally and
+  // Only flights from the live airline feeds are ever shown. Real Duffel offers
+  // have ids starting with "off_" and RouteStack's "rsf1."; anything else was generated locally and
   // describes a flight that may not exist. Filtering here, at the point of
   // display, also covers conversations saved in the browser from before the
   // generated fallback was removed.
   const allFlights = flights;
-  flights = allFlights.filter((f) => f.id.startsWith("off_"));
+  flights = allFlights.filter((f) => isLiveFlightId(f.id));
   const hidInvented = allFlights.length > 0 && flights.length === 0;
   const topFlight = flights[0];
   const topHotel = hotels[0];
@@ -319,9 +319,9 @@ export function BookingResultsPanel({
                   <p className="font-bold">${f.price}</p>
                   <p className="text-[11px] text-muted-foreground">{f.tripType === "round_trip" ? "round trip" : "one way"}</p>
                   <div className="flex items-center gap-1.5 mt-1 justify-end">
-                    <Button size="sm" variant={f.id.startsWith("off_") ? "outline" : "default"} onClick={() => onSelectFlight(f)}>Select</Button>
+                    <Button size="sm" variant={isLiveFlightId(f.id) ? "outline" : "default"} onClick={() => onSelectFlight(f)}>Select</Button>
                     {/* Real Duffel offers can be booked directly. */}
-                    {f.id.startsWith("off_") && (
+                    {isLiveFlightId(f.id) && (
                       <Button size="sm" onClick={() => setBookingFlight(f)}>Book</Button>
                     )}
                   </div>

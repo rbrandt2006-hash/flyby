@@ -1,10 +1,9 @@
-import { useMemo, useState } from "react";
+import { useState } from "react";
 import { Card, CardContent } from "@/components/ui/card";
 import { Button } from "@/components/ui/button";
 import { Badge } from "@/components/ui/badge";
 import { Input } from "@/components/ui/input";
 import { Label } from "@/components/ui/label";
-import { Progress } from "@/components/ui/progress";
 import {
   Dialog,
   DialogContent,
@@ -30,11 +29,8 @@ import {
   AlertDialogHeader,
   AlertDialogTitle,
 } from "@/components/ui/alert-dialog";
-import { Plane, Hotel, Plus, Pencil, Trash2, Sparkles, TrendingUp } from "lucide-react";
+import { Plane, Hotel, Plus, Pencil, Trash2, Award } from "lucide-react";
 import { useLoyaltyPrograms, LoyaltyProgram } from "@/hooks/useLoyaltyPrograms";
-import { useDemoMode } from "@/contexts/DemoModeContext";
-import { useTrips } from "@/hooks/useTrips";
-import { getMockedStats, pointsToUsd } from "@/services/mockLoyaltyService";
 import { cn } from "@/lib/utils";
 
 const AIRLINE_PRESETS = [
@@ -64,14 +60,30 @@ interface FormState {
   kind: "airline" | "hotel";
   program_name: string;
   member_id: string;
+  status: string;
 }
 
-const emptyForm: FormState = { kind: "airline", program_name: "", member_id: "" };
+const emptyForm: FormState = { kind: "airline", program_name: "", member_id: "", status: "" };
+
+/** "XY1234567" → "•••• 4567": enough to recognise it without showing it all. */
+const masked = (id: string) => (id.length > 4 ? `•••• ${id.slice(-4)}` : id);
+
+/** What Flyby actually does with this membership, in one line. */
+function howItsUsed(p: LoyaltyProgram): string {
+  if (p.kind === "airline") {
+    const rank = p.status?.trim()
+      ? `Flights on this airline rank higher when Flyby plans a trip, and higher still for your ${p.status.trim()} status.`
+      : "Flights on this airline rank higher when Flyby plans a trip.";
+    const miles = p.member_id
+      ? " Your number is added when you book a fare that accepts it, so the trip earns miles."
+      : " Add your member ID and it's added to fares that accept it when you book.";
+    return rank + miles;
+  }
+  return "Hotels in this program are listed first when Flyby plans a trip. Give your member number at the hotel's checkout to earn points.";
+}
 
 export function LoyaltySection() {
   const { programs, isLoading, isSaving, add, update, remove } = useLoyaltyPrograms();
-  const { demoMode } = useDemoMode();
-  const { trips } = useTrips();
 
   const [dialogOpen, setDialogOpen] = useState(false);
   const [editing, setEditing] = useState<LoyaltyProgram | null>(null);
@@ -87,67 +99,34 @@ export function LoyaltySection() {
   };
   const openEdit = (p: LoyaltyProgram) => {
     setEditing(p);
-    setForm({ kind: p.kind, program_name: p.program_name, member_id: p.member_id ?? "" });
+    setForm({ kind: p.kind, program_name: p.program_name, member_id: p.member_id ?? "", status: p.status ?? "" });
     setDialogOpen(true);
   };
   const handleSubmit = async () => {
     if (!form.program_name.trim()) return;
+    const values = {
+      kind: form.kind,
+      program_name: form.program_name.trim(),
+      member_id: form.member_id.trim() || null,
+      status: form.status.trim().slice(0, 60) || null,
+    };
     if (editing) {
-      await update(editing.id, {
-        kind: form.kind,
-        program_name: form.program_name.trim(),
-        member_id: form.member_id.trim() || null,
-      });
+      await update(editing.id, values);
     } else {
-      await add({
-        kind: form.kind,
-        program_name: form.program_name.trim(),
-        member_id: form.member_id.trim() || null,
-      });
+      await add(values);
     }
     setDialogOpen(false);
   };
-
-  // Upgrade suggestion — pick next upcoming trip that has a flight and match it to an airline program
-  const suggestion = useMemo(() => {
-    if (!demoMode || programs.length === 0) return null;
-    const now = Date.now();
-    const upcoming = trips
-      .filter(t => t.flight && new Date(t.startDate).getTime() >= now && t.status !== "cancelled")
-      .sort((a, b) => new Date(a.startDate).getTime() - new Date(b.startDate).getTime())[0];
-    if (!upcoming || !upcoming.flight) return null;
-
-    // Try airline match first
-    const airlineName = upcoming.flight.airline?.toLowerCase() ?? "";
-    const airlinePrograms = programs.filter(p => p.kind === "airline");
-    const matched = airlinePrograms.find(p =>
-      airlineName.includes(p.program_name.split(" ")[0].toLowerCase())
-    ) ?? airlinePrograms[0];
-    if (!matched) return null;
-
-    const stats = getMockedStats(matched.kind, matched.program_name);
-    const flightPrice = upcoming.flight.price ?? upcoming.estimatedCost ?? 0;
-    // Upgrade ~ extra 15-30% of cash price worth of points, but cheaper if covered by miles
-    const upgradePoints = Math.round(15_000 + (flightPrice * 50));
-    if (stats.balance < upgradePoints) return null;
-
-    return {
-      trip: upcoming,
-      program: matched,
-      upgradePoints,
-      cashValue: pointsToUsd(matched.kind, upgradePoints),
-      remainingAfter: stats.balance - upgradePoints,
-    };
-  }, [demoMode, programs, trips]);
 
   return (
     <div className="space-y-6">
       <div className="flex items-start justify-between gap-4">
         <div>
           <h2 className="text-2xl font-semibold tracking-tight">Loyalty Programs</h2>
-          <p className="text-muted-foreground text-sm mt-1">
-            Track your airline and hotel memberships. Balances and tiers below are{" "}
-            {demoMode ? "shown using demo data" : "hidden — turn on Demo Data in the top bar to preview"}.
+          <p className="text-muted-foreground text-sm mt-1 max-w-xl">
+            Your airline and hotel memberships. Flyby favors these airlines and hotels when it plans a trip,
+            and adds your airline number to bookings that accept it. Airlines don't share balances with
+            Flyby, so none are shown here.
           </p>
         </div>
         <Button onClick={openAdd} className="shrink-0">
@@ -155,38 +134,11 @@ export function LoyaltySection() {
         </Button>
       </div>
 
-      {/* Upgrade suggestion callout */}
-      {suggestion && (
-        <Card className="border-primary/30 bg-primary/5">
-          <CardContent className="p-5">
-            <div className="flex items-start gap-3">
-              <div className="w-10 h-10 rounded-xl bg-primary/15 flex items-center justify-center shrink-0">
-                <Sparkles className="w-5 h-5 text-primary" />
-              </div>
-              <div className="flex-1 min-w-0">
-                <div className="flex items-center gap-2 mb-1">
-                  <p className="font-medium text-foreground">Cost-effective upgrade available</p>
-                  <Badge variant="secondary" className="text-[10px] uppercase tracking-wide">Suggested</Badge>
-                </div>
-                <p className="text-sm text-muted-foreground">
-                  Your upcoming trip to <span className="text-foreground font-medium">{suggestion.trip.destination}</span>{" "}
-                  could be upgraded using <span className="text-foreground font-medium">{suggestion.upgradePoints.toLocaleString()} {suggestion.program.kind === "airline" ? "miles" : "points"}</span>{" "}
-                  from {suggestion.program.program_name} — roughly{" "}
-                  <span className="text-foreground font-medium">${suggestion.cashValue.toLocaleString()}</span> in value.
-                  You'd still have {suggestion.remainingAfter.toLocaleString()} left after redemption.
-                </p>
-              </div>
-            </div>
-          </CardContent>
-        </Card>
-      )}
-
-      {/* Programs grid */}
       {isLoading ? (
         <div className="grid grid-cols-1 md:grid-cols-2 gap-4">
           {[0, 1].map(i => (
             <Card key={i} className="animate-pulse">
-              <CardContent className="p-5 h-40" />
+              <CardContent className="p-5 h-32" />
             </Card>
           ))}
         </div>
@@ -198,7 +150,7 @@ export function LoyaltySection() {
             </div>
             <p className="font-medium text-foreground">No loyalty programs yet</p>
             <p className="text-sm text-muted-foreground mt-1 max-w-sm mx-auto">
-              Add your frequent flyer and hotel rewards memberships to track balances and unlock upgrade suggestions.
+              Add your frequent flyer and hotel memberships so Flyby favors them when it plans your trips.
             </p>
             <Button onClick={openAdd} className="mt-4" variant="outline">
               <Plus className="w-4 h-4 mr-2" /> Add your first program
@@ -208,11 +160,10 @@ export function LoyaltySection() {
       ) : (
         <div className="grid grid-cols-1 md:grid-cols-2 gap-4">
           {programs.map(p => {
-            const stats = demoMode ? getMockedStats(p.kind, p.program_name) : null;
             const Icon = p.kind === "airline" ? Plane : Hotel;
             return (
               <Card key={p.id} className="overflow-hidden">
-                <CardContent className="p-5 space-y-4">
+                <CardContent className="p-5 space-y-3">
                   <div className="flex items-start justify-between gap-3">
                     <div className="flex items-start gap-3 min-w-0">
                       <div className={cn(
@@ -225,50 +176,29 @@ export function LoyaltySection() {
                         )} />
                       </div>
                       <div className="min-w-0">
-                        <p className="font-medium text-foreground truncate">{p.program_name}</p>
+                        <div className="flex items-center gap-2 flex-wrap">
+                          <p className="font-medium text-foreground truncate">{p.program_name}</p>
+                          {p.status?.trim() && (
+                            <Badge variant="secondary" className="text-xs gap-1">
+                              <Award className="w-3 h-3" /> {p.status}
+                            </Badge>
+                          )}
+                        </div>
                         <p className="text-xs text-muted-foreground truncate">
-                          {p.member_id ? `Member ID · ${p.member_id}` : "No member ID saved"}
+                          {p.member_id ? `Member ${masked(p.member_id)}` : "No member ID saved"}
                         </p>
                       </div>
                     </div>
                     <div className="flex items-center gap-1 shrink-0">
-                      <Button size="icon" variant="ghost" onClick={() => openEdit(p)} aria-label="Edit">
+                      <Button size="icon" variant="ghost" onClick={() => openEdit(p)} aria-label={`Edit ${p.program_name}`}>
                         <Pencil className="w-4 h-4" />
                       </Button>
-                      <Button size="icon" variant="ghost" onClick={() => setConfirmDelete(p)} aria-label="Remove">
+                      <Button size="icon" variant="ghost" onClick={() => setConfirmDelete(p)} aria-label={`Remove ${p.program_name}`}>
                         <Trash2 className="w-4 h-4" />
                       </Button>
                     </div>
                   </div>
-
-                  {stats ? (
-                    <>
-                      <div className="flex items-end justify-between gap-3">
-                        <div>
-                          <p className="text-xs text-muted-foreground uppercase tracking-wide">Balance</p>
-                          <p className="text-2xl font-semibold tabular-nums">
-                            {stats.balance.toLocaleString()}
-                            <span className="text-sm font-normal text-muted-foreground ml-1">{stats.unit}</span>
-                          </p>
-                        </div>
-                        <Badge variant="secondary" className="text-xs">
-                          <TrendingUp className="w-3 h-3 mr-1" /> {stats.tier}
-                        </Badge>
-                      </div>
-                      <div className="space-y-1.5">
-                        <Progress value={stats.progressPct} className="h-2" />
-                        <p className="text-xs text-muted-foreground">
-                          {stats.nextTier
-                            ? `${stats.toNextTier.toLocaleString()} ${p.kind === "airline" ? "miles" : "nights"} to ${stats.nextTier}`
-                            : "Top tier reached"}
-                        </p>
-                      </div>
-                    </>
-                  ) : (
-                    <div className="rounded-lg border border-dashed p-3 text-xs text-muted-foreground">
-                      Balance and tier are hidden because Demo Data is off.
-                    </div>
-                  )}
+                  <p className="text-xs text-muted-foreground leading-relaxed">{howItsUsed(p)}</p>
                 </CardContent>
               </Card>
             );
@@ -282,7 +212,7 @@ export function LoyaltySection() {
           <DialogHeader>
             <DialogTitle>{editing ? "Edit program" : "Add loyalty program"}</DialogTitle>
             <DialogDescription>
-              Save the programs you belong to. Balances are simulated for the demo.
+              Flyby uses these when it ranks flights and hotels for your trips.
             </DialogDescription>
           </DialogHeader>
           <div className="space-y-4">
@@ -326,6 +256,21 @@ export function LoyaltySection() {
                 value={form.member_id}
                 onChange={e => setForm(f => ({ ...f, member_id: e.target.value }))}
               />
+              {form.kind === "airline" && (
+                <p className="text-xs text-muted-foreground">Added to flights you book in Flyby when the fare accepts it.</p>
+              )}
+            </div>
+            <div className="space-y-2">
+              <Label>Status <span className="text-muted-foreground font-normal">(optional)</span></Label>
+              <Input
+                placeholder={form.kind === "airline" ? "e.g. Gold, Platinum, 1K" : "e.g. Gold Elite, Diamond"}
+                value={form.status}
+                maxLength={60}
+                onChange={e => setForm(f => ({ ...f, status: e.target.value }))}
+              />
+              {form.kind === "airline" && (
+                <p className="text-xs text-muted-foreground">With status, this airline's flights rank higher still.</p>
+              )}
             </div>
           </div>
           <DialogFooter>
@@ -342,7 +287,7 @@ export function LoyaltySection() {
           <AlertDialogHeader>
             <AlertDialogTitle>Remove this loyalty program?</AlertDialogTitle>
             <AlertDialogDescription>
-              {confirmDelete?.program_name} will no longer appear in your loyalty list. You can re-add it anytime.
+              Flyby will stop favoring {confirmDelete?.program_name} when it plans trips. You can add it again anytime.
             </AlertDialogDescription>
           </AlertDialogHeader>
           <AlertDialogFooter>

@@ -8,6 +8,7 @@ import { Tabs, TabsContent, TabsList, TabsTrigger } from "@/components/ui/tabs";
 import { cn } from "@/lib/utils";
 import { createPortal } from "react-dom";
 import type { Flight } from "@/components/flights/FlightResults";
+import { isLiveFlightId } from "@/services/duffelFlights";
 import type { HotelOption as TripHotelOption } from "@/components/chats/booking/types";
 
 interface FlightOption {
@@ -129,9 +130,9 @@ export function RefineModal({
   // Only the live offers this trip was planned with. There is no generated
   // fallback: a list of invented flights here once offered a Qatar Airways
   // nonstop from LAX to Dubai, which does not exist. Offer ids from the airline
-  // feed start with "off_"; anything else is dropped.
+  // feeds start with "off_" (Duffel) or "rsf1." (RouteStack); anything else is dropped.
   const flightOptions = useMemo(
-    () => (flights || []).filter((f) => f.id.startsWith("off_")).map(realToFlightOption),
+    () => (flights || []).filter((f) => isLiveFlightId(f.id)).map(realToFlightOption),
     [flights],
   );
   // Only hotels from the live supplier — the ones this trip was planned with.

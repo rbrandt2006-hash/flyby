@@ -8,6 +8,12 @@
  * Each returned flight's `id` is the Duffel **offer id**, which is what
  * `bookRealFlight` needs to create a real order. Offers expire, so book (or
  * re-search) reasonably soon after searching.
+ *
+ * A few airlines Duffel can't sell (United and Emirates) come from RouteStack in
+ * the same results. Their ids start "rsf1."; they're paid for on RouteStack's
+ * hosted checkout (`startFlightCheckout`) and count as booked once RouteStack
+ * confirms it (`checkFlightBooking`). Everything after that, the trip, the
+ * expense and the hotel step, is the same as for a Duffel flight.
  */
 
 import type { Flight, FlightRanking } from "@/components/flights/FlightResults";
@@ -22,8 +28,17 @@ const AIRLINE_EMOJI: Record<string, string> = {
   QR: "🇶🇦", SQ: "🇸🇬", CX: "🇭🇰", JL: "🇯🇵", NH: "🇯🇵", QF: "🇦🇺", AC: "🍁",
 };
 
+/** A flight from the live airline feeds, not generated: a Duffel offer or a RouteStack fare. */
+export const isLiveFlightId = (id?: string | null) =>
+  typeof id === "string" && (id.startsWith("off_") || id.startsWith("rsf1."));
+
+/** A flight paid for on RouteStack's hosted checkout rather than booked through Duffel. */
+export const isCheckoutFlight = (id?: string | null) => typeof id === "string" && id.startsWith("rsf1.");
+
 export interface DuffelOffer {
   id: string;
+  /** "routestack" for the airlines sold through RouteStack; Duffel otherwise. */
+  source?: "duffel" | "routestack";
   passengerIds?: string[];
   expiresAt?: string;
   airline: string;
@@ -40,6 +55,10 @@ export interface DuffelOffer {
   origin: string;
   destination: string;
   cabinClass: string;
+  /** How many travelers the fare covers. */
+  passengerCount?: number;
+  /** The traveler's frequent flyer numbers this fare accepts; added at booking. */
+  loyalty?: Array<{ airlineCode: string; accountEnding: string }>;
   arriveDayOffset?: number;
   stopCities?: string[];
   tripType?: "one_way" | "round_trip";
@@ -194,6 +213,7 @@ function mapToFlight(o: DuffelOffer): Flight {
     fareBrand: o.fareBrand || undefined,
     changeable: typeof o.changeable === "boolean" ? o.changeable : undefined,
     refundable: typeof o.refundable === "boolean" ? o.refundable : undefined,
+    provider: o.source === "routestack" ? "routestack" : "duffel",
     ranking: o.ranking && typeof o.ranking === "object"
       ? {
           eligible: o.ranking.eligible !== false,
@@ -254,7 +274,8 @@ export async function searchRealFlightsDetailed(
     // The backend reports source "unavailable" when it couldn't reach the
     // provider, and "duffel" with an empty list when the route/date is simply
     // empty — two different things worth telling the traveler apart.
-    if (body?.source !== "duffel") return { flights: null, reason: "unreachable" };
+    // "routestack" means every fare shown came from RouteStack.
+    if (body?.source !== "duffel" && body?.source !== "routestack") return { flights: null, reason: "unreachable" };
     if (!Array.isArray(body.offers) || body.offers.length === 0) {
       return { flights: null, reason: "no_results" };
     }
@@ -316,6 +337,8 @@ export interface DuffelStatus {
   live: boolean;
   bookingEnabled: boolean;
   maxBookingUsd: number;
+  /** Airlines sold through RouteStack's checkout instead of Duffel ("UA", "EK"). */
+  routestackAirlines?: string[];
 }
 
 /** Whether real search/booking are available, so the UI can label flights. */
@@ -385,6 +408,8 @@ export interface BookingResult {
   };
   error?: string;
   code?: string;
+  /** "routestack" when it was paid for on RouteStack's checkout. */
+  provider?: "duffel" | "routestack";
 }
 
 /**
@@ -413,5 +438,71 @@ export async function bookRealFlight(
     return { ok: true, order: body.order };
   } catch {
     return { ok: false, error: "Couldn't reach the booking service." };
+  }
+}
+
+/**
+ * A RouteStack flight checkout the traveler started. Payment happens on
+ * RouteStack's page, so Flyby keeps this on the trip until RouteStack confirms
+ * the booking, and the traveler can confirm it later from the trip page.
+ */
+export interface PendingFlightCheckout {
+  flightId: string;
+  checkoutUrl: string;
+  /** The surname to look for on RouteStack's booking. */
+  travelerFamilyName: string;
+  totalPrice?: number;
+  currency?: string;
+  startedAt: string;
+}
+
+/**
+ * Get RouteStack's hosted checkout link for one of its flights. Nothing is held
+ * or charged; the traveler enters passenger details and pays on that page.
+ */
+export async function startFlightCheckout(
+  flightId: string,
+  tripId?: string,
+): Promise<{ checkoutUrl?: string; totalPrice?: number; currency?: string; error?: string }> {
+  try {
+    const response = await authedFetch("/api/duffel/checkout", {
+      method: "POST",
+      headers: { "Content-Type": "application/json" },
+      body: JSON.stringify({ flightId, tripId }),
+    });
+    const body = await response.json().catch(() => null);
+    if (!response.ok || !body) return { error: body?.error || "unreachable" };
+    if (!body.checkout?.checkoutUrl) return { error: body.error || "unavailable" };
+    return {
+      checkoutUrl: String(body.checkout.checkoutUrl),
+      totalPrice: Number(body.checkout.totalPrice) || undefined,
+      currency: body.checkout.currency || undefined,
+    };
+  } catch {
+    return { error: "unreachable" };
+  }
+}
+
+/**
+ * Whether RouteStack has confirmed the booking for this flight. `pending`
+ * means not yet (the traveler may still be paying). A flight counts as booked
+ * only once this returns an order, reported the way a Duffel order is.
+ */
+export async function checkFlightBooking(
+  flightId: string,
+  travelerFamilyName?: string,
+): Promise<{ order?: NonNullable<BookingResult["order"]>; pending?: boolean; error?: string }> {
+  try {
+    const response = await authedFetch("/api/duffel/checkout/status", {
+      method: "POST",
+      headers: { "Content-Type": "application/json" },
+      body: JSON.stringify({ flightId, travelerFamilyName }),
+    });
+    const body = await response.json().catch(() => null);
+    if (!response.ok || !body) return { error: body?.error || "unreachable" };
+    if (body.order?.bookingReference) return { order: body.order };
+    return { pending: Boolean(body.pending), error: body.error || undefined };
+  } catch {
+    return { error: "unreachable" };
   }
 }

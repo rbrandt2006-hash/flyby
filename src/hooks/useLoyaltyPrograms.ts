@@ -8,6 +8,8 @@ export interface LoyaltyProgram {
   kind: "airline" | "hotel";
   program_name: string;
   member_id: string | null;
+  /** Elite status as the traveler states it ("Gold"). Flyby can't read it from the airline. */
+  status?: string | null;
 }
 
 const GUEST_KEY = "guest_loyalty_programs";
@@ -48,7 +50,7 @@ export function useLoyaltyPrograms() {
     }
     const { data, error } = await backend
       .from("loyalty_programs")
-      .select("id, kind, program_name, member_id")
+      .select("id, kind, program_name, member_id, status")
       .eq("user_id", user!.id)
       .order("created_at", { ascending: true });
     if (error) {
@@ -81,7 +83,7 @@ export function useLoyaltyPrograms() {
       const { data, error } = await backend
         .from("loyalty_programs")
         .insert({ ...input, user_id: user!.id })
-        .select("id, kind, program_name, member_id")
+        .select("id, kind, program_name, member_id, status")
         .single();
       if (error) throw error;
       setPrograms(prev => [...prev, data as LoyaltyProgram]);

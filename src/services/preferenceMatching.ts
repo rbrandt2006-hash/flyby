@@ -147,19 +147,40 @@ export function matchesPreferredAirline(
 const HOTEL_FAMILIES: Record<string, string[]> = {
   marriott: [
     "marriott", "courtyard", "residence inn", "fairfield", "ac hotel", "aloft",
-    "westin", "sheraton", "w hotel", "ritz carlton", "jw marriott",
+    "westin", "sheraton", "w hotel", "ritz carlton", "jw marriott", "springhill suites",
+    "st regis", "le meridien", "renaissance", "four points", "element", "moxy",
+    "autograph collection", "tribute portfolio", "delta", "gaylord", "edition", "luxury collection",
   ],
-  hilton: ["hilton", "doubletree", "hampton inn", "embassy suites"],
-  hyatt: ["hyatt"],
-  ihg: ["intercontinental", "holiday inn", "crowne plaza", "kimpton"],
+  hilton: [
+    "hilton", "doubletree", "hampton inn", "embassy suites", "homewood suites", "home2 suites",
+    "conrad", "waldorf astoria", "curio collection", "canopy", "tapestry collection", "tru",
+    "motto", "signia", "lxr",
+  ],
+  hyatt: ["hyatt", "andaz", "thompson", "alila", "caption"],
+  ihg: [
+    "intercontinental", "holiday inn", "crowne plaza", "kimpton", "hotel indigo", "staybridge suites",
+    "candlewood suites", "even", "voco", "regent", "six senses", "avid", "atwell suites",
+  ],
+  accor: [
+    "sofitel", "novotel", "pullman", "mercure", "ibis", "fairmont", "raffles", "swissotel",
+    "movenpick", "mgallery", "mondrian", "sls", "25hours", "adagio",
+  ],
+  wyndham: [
+    "wyndham", "ramada", "days inn", "super 8", "la quinta", "microtel", "baymont", "wingate",
+    "hawthorn suites", "howard johnson", "travelodge", "dolce",
+  ],
+  choice: [
+    "comfort inn", "comfort suites", "quality inn", "sleep inn", "clarion", "econo lodge",
+    "rodeway inn", "cambria", "ascend", "mainstay suites", "suburban", "woodspring",
+  ],
   "four seasons": ["four seasons"],
   omni: ["omni"],
-  radisson: ["radisson"],
-  "best western": ["best western"],
+  radisson: ["radisson", "park plaza", "country inn"],
+  "best western": ["best western", "surestay", "aiden", "sadie", "glo"],
 };
 
-/** Words in a typed brand that aren't part of the brand. */
-const HOTEL_NOISE = /\b(hotels?|resorts?|and|bonvoy|honors|rewards|one|by)\b|&/g;
+/** Words in a typed brand that aren't part of the brand ("World of Hyatt", "Accor ALL", "Choice Privileges"). */
+const HOTEL_NOISE = /\b(hotels?|resorts?|and|bonvoy|honors|rewards|one|by|world of|all|privileges|elite)\b|&/g;
 
 function normalizeHotel(text: string): string {
   return text

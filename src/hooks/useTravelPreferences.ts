@@ -1,5 +1,5 @@
 import { useState, useEffect, useCallback } from "react";
-import { backend, isUnauthenticated } from "@/integrations/backend/client";
+import { authedFetch, backend, isUnauthenticated } from "@/integrations/backend/client";
 import { useAuth } from "@/contexts/AuthContext";
 import { toast } from "sonner";
 
@@ -38,6 +38,23 @@ const defaultPreferences: TravelPreferencesData = {
 };
 
 const GUEST_PREFS_KEY = "guest_travel_preferences";
+
+const SEATS = ["window", "aisle", "middle", "no_preference"] as const;
+const MEALS = ["standard", "vegetarian", "vegan", "kosher", "halal"] as const;
+
+/** Saved values as Settings shows them. Older rows used "any", "balanced" and "cost_sensitive". */
+function seatFrom(value: unknown): TravelPreferencesData["preferredSeat"] {
+  return (SEATS as readonly string[]).includes(String(value)) ? (value as TravelPreferencesData["preferredSeat"]) : "no_preference";
+}
+function mealFrom(value: unknown): TravelPreferencesData["mealPreference"] {
+  const v = String(value || "").toLowerCase();
+  return (MEALS as readonly string[]).includes(v) ? (v as TravelPreferencesData["mealPreference"]) : "standard";
+}
+function costFrom(value: unknown): CostSensitivity {
+  const v = String(value || "").toLowerCase();
+  if (v === "low" || v === "medium" || v === "high") return v;
+  return v === "cost_sensitive" ? "high" : "medium";
+}
 const isValidUuid = (v: string | undefined | null) =>
   !!v && /^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i.test(v);
 
@@ -79,11 +96,18 @@ export function useTravelPreferences() {
 
     const fetchPreferences = async () => {
       try {
-        const { data, error } = await backend
+        const read = () => backend
           .from("travel_preferences")
           .select("*")
           .eq("user_id", user.id)
           .single();
+        let { data, error } = await read();
+        if (!data && (!error || error.code === "PGRST116")) {
+          // No row yet: every change below updates the row, so without one they
+          // would all quietly save nothing. Loading /api/preferences creates it.
+          await authedFetch("/api/preferences").catch(() => null);
+          ({ data, error } = await read());
+        }
 
         if (error && error.code !== "PGRST116") {
           // Signed out or guest: the defaults already in state apply.
@@ -95,17 +119,18 @@ export function useTravelPreferences() {
 
         if (data) {
           setPreferences({
-            preferredSeat: (data.preferred_seat as TravelPreferencesData["preferredSeat"]) || "window",
-            mealPreference: "standard", // Infer from dietary_restrictions
+            preferredSeat: seatFrom(data.preferred_seat),
+            mealPreference: mealFrom(data.dietary_restrictions),
             preferredAirlines: data.preferred_airlines || [],
             preferredHotelBrands: data.preferred_hotel_brands || [],
             preferredClass: (data.preferred_class as TravelPreferencesData["preferredClass"]) || "economy",
             budgetPerDay: data.budget_threshold_per_day || 300,
-            customPreferences: [],
+            customPreferences: Array.isArray((data as { custom_preferences?: unknown }).custom_preferences)
+              ? ((data as { custom_preferences: unknown[] }).custom_preferences.filter((x) => typeof x === "string") as string[])
+              : [],
             dietaryRestrictions: data.dietary_restrictions,
             avoidLayovers: (data as { avoid_layovers?: boolean }).avoid_layovers ?? false,
-            costSensitivity:
-              ((data as { cost_sensitivity?: string }).cost_sensitivity as CostSensitivity) || "medium",
+            costSensitivity: costFrom((data as { cost_sensitivity?: string }).cost_sensitivity),
             homeAirport: (data as { home_airport?: string | null }).home_airport || null,
           });
         }
@@ -264,24 +289,43 @@ export function useTravelPreferences() {
     }
   }, [user?.id, preferences.preferredHotelBrands]);
 
-  // Add custom preference
-  const addCustomPreference = useCallback((pref: string) => {
-    if (!pref.trim()) return;
-    setPreferences(prev => ({
-      ...prev,
-      customPreferences: [...prev.customPreferences, pref.trim()]
-    }));
-    toast.success("Custom preference added");
-  }, []);
+  // Custom preferences: the traveler's own notes. Saved to the account; the
+  // trip advisor reads them when picking flights, and a few plain ones
+  // ("no red-eyes", "avoid basic economy") steer the ranking directly.
+  const saveCustomPreferences = useCallback(async (next: string[], message: string) => {
+    setIsSaving(true);
+    try {
+      if (useLocalStorage) {
+        const updated = { ...preferences, customPreferences: next };
+        persistLocal(updated);
+        setPreferences(updated);
+      } else {
+        if (!user?.id) return;
+        const { error } = await backend
+          .from("travel_preferences")
+          .update({ custom_preferences: next, updated_at: new Date().toISOString() } as never)
+          .eq("user_id", user.id);
+        if (error) throw error;
+        setPreferences(prev => ({ ...prev, customPreferences: next }));
+      }
+      toast.success(message);
+    } catch (error) {
+      console.error("Error saving custom preferences:", error);
+      toast.error("Failed to save preference");
+    } finally {
+      setIsSaving(false);
+    }
+  }, [user?.id, useLocalStorage, preferences, persistLocal]);
 
-  // Remove custom preference
+  const addCustomPreference = useCallback((pref: string) => {
+    const text = pref.trim().slice(0, 120);
+    if (!text || preferences.customPreferences.includes(text)) return;
+    void saveCustomPreferences([...preferences.customPreferences, text].slice(0, 8), "Custom preference added");
+  }, [preferences.customPreferences, saveCustomPreferences]);
+
   const removeCustomPreference = useCallback((pref: string) => {
-    setPreferences(prev => ({
-      ...prev,
-      customPreferences: prev.customPreferences.filter(p => p !== pref)
-    }));
-    toast.success("Custom preference removed");
-  }, []);
+    void saveCustomPreferences(preferences.customPreferences.filter(p => p !== pref), "Custom preference removed");
+  }, [preferences.customPreferences, saveCustomPreferences]);
 
 
   // Toggle avoid-layovers

@@ -16,12 +16,14 @@ import { HotelDetailModal, type HotelInfo } from "@/components/trips/HotelDetail
 import { HotelSelectionPage } from "@/components/trips/HotelSelectionPage";
 import { searchLiveHotels, hotelUnavailableMessage, checkHotelBooking, type HotelBooking, type PendingHotelCheckout } from "@/services/duffelStays";
 import { HotelBookingModal } from "@/components/booking/HotelBookingModal";
+import { checkFlightBooking, type PendingFlightCheckout } from "@/services/duffelFlights";
 import { findAirports } from "@/data/globalAirports";
 import { ItineraryEditor } from "@/components/itinerary/ItineraryEditor";
 import { TripSlideEditor } from "@/components/trips/TripSlideEditor";
 import { toast } from "sonner";
 import { AddExpenseModal } from "@/components/expenses/AddExpenseModal";
 import { useExpenses } from "@/hooks/useExpenses";
+import { useTravelPreferences } from "@/hooks/useTravelPreferences";
 import { useTravelPolicy } from "@/hooks/useTravelPolicy";
 import { PolicyBadge } from "@/components/trips/PolicyBadge";
 import { AIReasoningPanel } from "@/components/trips/AIReasoningPanel";
@@ -49,6 +51,11 @@ interface TripData {
     bookingReference?: string;
     /** The airline site the traveler booked on themselves, e.g. "united.com". */
     bookedVia?: string;
+    /** "RouteStack" when Flyby booked it through RouteStack's checkout. */
+    bookedThrough?: string;
+    /** A RouteStack checkout that was started but isn't confirmed yet. */
+    pendingCheckout?: PendingFlightCheckout | null;
+    orderId?: string;
     tripType?: "one_way" | "round_trip";
     returnFlightNumber?: string;
     returnDepartTime?: string;
@@ -113,6 +120,9 @@ export default function TripDetail() {
   const { user } = useAuth();
   const { trips: localTrips, updateTrip, reassessTrip } = useTrips();
   const { addExpense } = useExpenses();
+  // Seat and meal preferences: airlines take these from the traveler, so a
+  // booked flight reminds them, with the confirmation to use.
+  const { preferences: travelPrefs } = useTravelPreferences();
   const { policy: travelPolicy } = useTravelPolicy();
 
   const [activeTab, setActiveTab] = useState<TabType>("overview");
@@ -144,6 +154,7 @@ export default function TripDetail() {
   const [searchingHotels, setSearchingHotels] = useState(false);
   const [hotelToReserve, setHotelToReserve] = useState<HotelOption | null>(null);
   const [confirmingHotel, setConfirmingHotel] = useState(false);
+  const [confirmingFlight, setConfirmingFlight] = useState(false);
 
   const openHotelPicker = useCallback(async (force = false) => {
     if (!trip || searchingHotels) return;
@@ -270,6 +281,75 @@ export default function TripDetail() {
       toast.error("Couldn't reach RouteStack to check. Try again in a moment.");
     }
   }, [trip, confirmingHotel, saveReservedHotel]);
+
+  // Ask RouteStack whether the flight payment started earlier became a booking.
+  // Once it has, the trip is booked: the confirmation is saved and the fare is
+  // filed as an expense, as for any flight booked in Flyby.
+  const confirmPendingFlight = useCallback(async () => {
+    const pending = trip?.flight?.pendingCheckout;
+    if (!trip?.flight || !pending || confirmingFlight) return;
+    setConfirmingFlight(true);
+    const res = await checkFlightBooking(pending.flightId, pending.travelerFamilyName);
+    setConfirmingFlight(false);
+    if (!res.order) {
+      if (res.pending) {
+        toast.info("RouteStack hasn't confirmed this booking yet", {
+          description: "If you've paid, it can take a minute. If you didn't finish paying, use Open checkout to complete it.",
+        });
+      } else {
+        toast.error("Couldn't reach RouteStack to check. Try again in a moment.");
+      }
+      return;
+    }
+    const order = res.order;
+    const paid = Number(order.totalAmount);
+    const amount = Number.isFinite(paid) && paid > 0 ? paid : (pending.totalPrice ?? trip.flight.price ?? 0);
+    const flight = {
+      ...trip.flight,
+      bookingReference: order.bookingReference,
+      orderId: order.id,
+      bookedThrough: "RouteStack",
+      pendingCheckout: null,
+      price: amount || trip.flight.price,
+    };
+    const confirmedAt = new Date().toISOString();
+    setTrip({ ...trip, flight, status: "confirmed" });
+    const local = localTrips.find(t => t.id === trip.id);
+    if (local) {
+      updateTrip(trip.id, {
+        flight: { ...local.flight, ...flight, airline: flight.airline || local.flight?.airline || "Airline" } as LocalTrip["flight"],
+        status: "confirmed",
+        approvalStatus: "approved",
+        confirmedAt,
+        approvedAt: confirmedAt,
+        timeline: [
+          ...(local.timeline || []),
+          { id: `evt_${Date.now()}_paid`, type: "confirmed", description: `Flight booked through RouteStack · confirmation ${order.bookingReference}`, timestamp: confirmedAt },
+        ],
+      } as Partial<LocalTrip>);
+      reassessTrip(trip.id);
+    }
+    if (amount > 0) {
+      try {
+        addExpense({
+          merchant: trip.flight.airline || "Airline",
+          description: `Flight${trip.flight.flightNumber ? ` ${trip.flight.flightNumber}` : ""} to ${trip.destination}`,
+          date: trip.startDate,
+          amount,
+          category: "flight",
+          status: "pending",
+          location: trip.destination,
+          paymentMethod: "Paid on RouteStack",
+          reimbursable: true,
+          tripId: trip.id,
+          tripName: trip.destination,
+        });
+      } catch (expenseErr) {
+        console.warn("Flight expense import failed (non-fatal):", expenseErr);
+      }
+    }
+    toast.success("Flight booked", { description: `Confirmation ${order.bookingReference}` });
+  }, [trip, confirmingFlight, localTrips, updateTrip, reassessTrip, addExpense]);
 
   const handleSelectCompany = useCallback((company: import("@/hooks/useCompanies").ClientCompany | null) => {
     if (!trip) return;
@@ -639,16 +719,59 @@ export default function TripDetail() {
                                       Booked on {trip.flight.bookedVia} · confirmation <span className="font-mono">{trip.flight.bookingReference}</span>
                                       <span className="block font-normal text-muted-foreground">Added by you. Changes and cancellations are made on {trip.flight.bookedVia}.</span>
                                     </p>
+                                  ) : trip.flight.bookingReference && trip.flight.bookedThrough ? (
+                                    <p className="text-xs text-success mt-1 font-medium">
+                                      Booked through {trip.flight.bookedThrough} · confirmation <span className="font-mono">{trip.flight.bookingReference}</span>
+                                    </p>
                                   ) : trip.flight.bookingReference ? (
                                     <p className="text-xs text-success mt-1 font-medium">
                                       Ticketed · airline confirmation <span className="font-mono">{trip.flight.bookingReference}</span>
                                     </p>
+                                  ) : trip.flight.pendingCheckout ? (
+                                    <div className="mt-1 space-y-2">
+                                      <p className="text-xs text-warning">Payment started on RouteStack, not confirmed yet.</p>
+                                      <div className="flex flex-wrap gap-2">
+                                        <Button
+                                          size="sm"
+                                          className="h-8 gap-1.5"
+                                          disabled={confirmingFlight}
+                                          onClick={(e) => { e.stopPropagation(); void confirmPendingFlight(); }}
+                                        >
+                                          {confirmingFlight ? <Loader2 className="w-3.5 h-3.5 animate-spin" /> : <Check className="w-3.5 h-3.5" />}
+                                          Confirm flight booking
+                                        </Button>
+                                        <Button asChild size="sm" variant="outline" className="h-8 gap-1.5">
+                                          <a
+                                            href={trip.flight.pendingCheckout.checkoutUrl}
+                                            target="_blank"
+                                            rel="noopener noreferrer"
+                                            onClick={(e) => e.stopPropagation()}
+                                          >
+                                            Open checkout <ExternalLink className="w-3.5 h-3.5" />
+                                          </a>
+                                        </Button>
+                                      </div>
+                                    </div>
                                   ) : trip.status !== "draft" ? (
                                     <p className="text-xs text-muted-foreground mt-1">No airline confirmation on record for this trip</p>
                                   ) : null}
                                   {trip.flight.price != null && (
                                     <p className="text-xs text-primary mt-1 font-medium">${trip.flight.price}</p>
                                   )}
+                                  {trip.flight.bookingReference && (() => {
+                                    const seat = travelPrefs.preferredSeat === "window" || travelPrefs.preferredSeat === "aisle"
+                                      ? travelPrefs.preferredSeat : null;
+                                    const meal = travelPrefs.mealPreference !== "standard" ? travelPrefs.mealPreference : null;
+                                    if (!seat && !meal) return null;
+                                    const asks = [seat && `choose your ${seat} seat`, meal && `request a ${meal} meal (at least 24 hours before departure)`]
+                                      .filter(Boolean).join(" and ");
+                                    return (
+                                      <p className="text-xs text-muted-foreground mt-1">
+                                        From your preferences: {asks} with {trip.flight.airline || "the airline"} using confirmation{" "}
+                                        <span className="font-mono">{trip.flight.bookingReference}</span>.
+                                      </p>
+                                    );
+                                  })()}
                                 </>
                               ) : (
                                 <p className="font-medium text-muted-foreground">No flight selected</p>

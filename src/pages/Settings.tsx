@@ -34,6 +34,8 @@ import { TimezoneSelector } from "@/components/settings/TimezoneSelector";
 import { ProductTourModal } from "@/components/settings/ProductTourModal";
 import { IntegrationsSettings } from "@/components/settings/IntegrationsSettings";
 import { LoyaltySection } from "@/components/settings/LoyaltySection";
+import { useLoyaltyPrograms } from "@/hooks/useLoyaltyPrograms";
+import { getCardStatus, type CardStatus } from "@/services/plaidCards";
 import { useBookingMode, type BookingMode } from "@/hooks/useAutoPlan";
 import { completeOutlookConnect } from "@/services/outlookCalendar";
 import { completeGoogleConnect } from "@/services/googleCalendar";
@@ -192,6 +194,15 @@ export default function Settings() {
   const location = useLocation();
   const navigate = useNavigate();
   const [activeSection, setActiveSection] = useState("profile");
+  // Real memberships and linked cards, for the summaries under Travel Preferences.
+  const { programs: loyaltyPrograms, isLoading: loyaltyLoading } = useLoyaltyPrograms();
+  const [cardStatus, setCardStatus] = useState<CardStatus | null | undefined>(undefined);
+  useEffect(() => {
+    if (activeSection !== "travel") return;
+    let active = true;
+    getCardStatus().then((status) => { if (active) setCardStatus(status); }).catch(() => { if (active) setCardStatus(null); });
+    return () => { active = false; };
+  }, [activeSection]);
   const [isLoading] = useState(false);
   const [isSaving, setIsSaving] = useState(false);
   const [mobileNavOpen, setMobileNavOpen] = useState(false);
@@ -665,6 +676,9 @@ export default function Settings() {
             <div className="grid md:grid-cols-2 gap-4">
               <div className="space-y-2">
                 <Label>Seat Preference</Label>
+                <p className="text-xs text-muted-foreground">
+                  With window or aisle, fares where choosing a seat costs extra (Basic Economy) rank lower, and booked trips remind you to pick your seat.
+                </p>
                 <div className="flex gap-2 flex-wrap">
                   {seatOptions.map((option) => (
                     <Badge
@@ -688,6 +702,9 @@ export default function Settings() {
               </div>
               <div className="space-y-2">
                 <Label>Meal Preference</Label>
+                <p className="text-xs text-muted-foreground">
+                  Airlines take special meals only from you, so booked trips remind you to request it with your confirmation number.
+                </p>
                 <div className="flex gap-2 flex-wrap">
                   {mealOptions.map((option) => (
                     <Badge
@@ -810,6 +827,9 @@ export default function Settings() {
             {/* Custom Preferences */}
             <div className="space-y-2">
               <Label>Custom Preferences</Label>
+              <p className="text-xs text-muted-foreground">
+                Your own notes, such as "no red-eyes" or "avoid basic economy". Flyby's trip advisor reads them when it picks your flight, and clear ones like those two change the ranking directly.
+              </p>
               <div className="flex flex-wrap gap-2">
                 {preferences.customPreferences.length === 0 ? (
                   <span className="text-sm text-muted-foreground">No custom preferences</span>
@@ -841,17 +861,24 @@ export default function Settings() {
             
             <div className="space-y-2">
               <Label>Loyalty Programs</Label>
+              <p className="text-xs text-muted-foreground">
+                Airlines and hotels you belong to rank higher when Flyby plans a trip.
+              </p>
               <div className="grid md:grid-cols-3 gap-3">
-                <div className="p-3 bg-secondary/30 rounded-xl">
-                  <p className="text-sm font-medium">Delta SkyMiles</p>
-                  <p className="text-xs text-muted-foreground">Gold Medallion</p>
-                </div>
-                <div className="p-3 bg-secondary/30 rounded-xl">
-                  <p className="text-sm font-medium">Marriott Bonvoy</p>
-                  <p className="text-xs text-muted-foreground">Platinum Elite</p>
-                </div>
+                {loyaltyLoading ? (
+                  <Skeleton className="h-14 rounded-xl" />
+                ) : loyaltyPrograms.map((program) => (
+                  <div key={program.id} className="p-3 bg-secondary/30 rounded-xl min-w-0">
+                    <p className="text-sm font-medium truncate">{program.program_name}</p>
+                    <p className="text-xs text-muted-foreground truncate">
+                      {program.status?.trim() || (program.kind === "airline" ? "Airline" : "Hotel")}
+                    </p>
+                  </div>
+                ))}
                 <div className="p-3 border border-dashed border-border rounded-xl flex items-center justify-center">
-                  <Button variant="ghost" size="sm" className="text-xs" onClick={() => toast.info("Loyalty program management coming soon")}>+ Add program</Button>
+                  <Button variant="ghost" size="sm" className="text-xs" onClick={() => setActiveSection("loyalty")}>
+                    {loyaltyPrograms.length ? "Manage programs" : "+ Add program"}
+                  </Button>
                 </div>
               </div>
             </div>
@@ -863,22 +890,46 @@ export default function Settings() {
                 <CreditCard className="w-4 h-4" />
                 Expenses & Payments
               </h4>
-              <div className="flex items-center justify-between p-4 bg-secondary/30 rounded-xl">
-                <div className="flex items-center gap-3">
-                  <div className="w-10 h-10 rounded-lg bg-blue-600 flex items-center justify-center">
-                    <CreditCard className="w-5 h-5 text-white" />
+              {cardStatus === undefined ? (
+                <Skeleton className="h-[72px] rounded-xl" />
+              ) : cardStatus?.cards?.length ? (
+                cardStatus.cards.map((card) => (
+                  <div key={card.id} className="flex items-center justify-between p-4 bg-secondary/30 rounded-xl">
+                    <div className="flex items-center gap-3 min-w-0">
+                      <div className="w-10 h-10 rounded-lg bg-primary/10 flex items-center justify-center shrink-0">
+                        <CreditCard className="w-5 h-5 text-primary" />
+                      </div>
+                      <div className="min-w-0">
+                        <p className="font-medium truncate">{card.institution || "Linked card"}</p>
+                        <p className="text-sm text-muted-foreground">
+                          {card.lastSyncedAt ? `Last checked ${new Date(card.lastSyncedAt).toLocaleDateString()}` : "Not checked yet"}
+                        </p>
+                      </div>
+                    </div>
+                    {card.lastError ? (
+                      <Badge variant="secondary" className="bg-warning/10 text-warning border-warning/20">Needs attention</Badge>
+                    ) : (
+                      <Badge variant="secondary" className="bg-success/10 text-success border-success/20">Connected</Badge>
+                    )}
                   </div>
-                  <div>
-                    <p className="font-medium">Corporate Amex</p>
-                    <p className="text-sm text-muted-foreground">•••• 4521</p>
+                ))
+              ) : (
+                <div className="flex items-center justify-between gap-3 p-4 bg-secondary/30 rounded-xl">
+                  <div className="min-w-0">
+                    <p className="font-medium">No card linked</p>
+                    <p className="text-sm text-muted-foreground">
+                      {cardStatus && !cardStatus.configured
+                        ? "Card linking isn't set up on this server yet."
+                        : "Link a card and charges made during your trips are filed as expenses."}
+                    </p>
                   </div>
+                  <Button variant="outline" size="sm" onClick={() => navigate("/expenses")}>Link a card</Button>
                 </div>
-                <Badge variant="secondary" className="bg-success/10 text-success border-success/20">Connected</Badge>
-              </div>
+              )}
               <FunctionalToggle
                 id="auto-match-expenses"
                 label="Auto-match expenses to trips"
-                description="Automatically link expenses to associated trips"
+                description="Card charges made during a trip are filed under that trip. Off: they arrive without a trip, for you to assign."
                 checked={notificationSettings.autoMatchExpenses}
                 onCheckedChange={toggleAutoMatchExpenses}
                 isSaving={notifSaving}
@@ -918,7 +969,7 @@ export default function Settings() {
                 <FunctionalToggle
                   id="notify-flight-disruptions"
                   label="Flight disruptions"
-                  description="Delays, cancellations, and gate changes"
+                  description="Email me when the airline changes or cancels a flight booked in Flyby."
                   checked={notificationSettings.notifyFlightDisruptions}
                   onCheckedChange={toggleFlightDisruptions}
                   isSaving={notifSaving}
@@ -928,7 +979,7 @@ export default function Settings() {
                 <FunctionalToggle
                   id="notify-expense-approvals"
                   label="Expense approvals"
-                  description="When expenses are approved or rejected"
+                  description="Email me when an admin approves an expense or sends it back."
                   checked={notificationSettings.notifyExpenseApprovals}
                   onCheckedChange={toggleExpenseApprovals}
                   isSaving={notifSaving}
@@ -938,7 +989,7 @@ export default function Settings() {
                 <FunctionalToggle
                   id="notify-weekly-summary"
                   label="Weekly summary"
-                  description="Digest of your travel activity"
+                  description="Monday mornings: your trips for the next two weeks, anything left to book, and last week's expenses."
                   checked={notificationSettings.notifyWeeklySummary}
                   onCheckedChange={toggleWeeklySummary}
                   isSaving={notifSaving}

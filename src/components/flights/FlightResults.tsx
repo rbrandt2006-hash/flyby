@@ -5,9 +5,10 @@ import { Card } from "@/components/ui/card";
 import { Plane, Clock, ArrowRight, Briefcase, Leaf } from "lucide-react";
 import { format } from "date-fns";
 import { FlightBookingModal } from "@/components/booking/FlightBookingModal";
+import { isLiveFlightId } from "@/services/duffelFlights";
 
-// Real Duffel offers have ids like "off_..."; sample/generated flights don't.
-const isBookable = (flight: Flight) => flight.id.startsWith("off_");
+// Live fares (Duffel "off_…", RouteStack "rsf1.…") can be booked; generated ones can't.
+const isBookable = (flight: Flight) => isLiveFlightId(flight.id);
 
 export interface Flight {
   id: string;
@@ -51,6 +52,11 @@ export interface Flight {
   /** Whether the ticket can be changed / refunded. Undefined when the airline didn't say. */
   changeable?: boolean;
   refundable?: boolean;
+  /**
+   * Who sells it: "duffel", or "routestack" for the airlines paid for on
+   * RouteStack's checkout (United, Emirates). Undefined on older saved flights.
+   */
+  provider?: "duffel" | "routestack";
   /** What Flyby's ranking found for this flight, when the search was ranked. */
   ranking?: FlightRanking;
 }

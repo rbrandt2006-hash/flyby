@@ -10,6 +10,7 @@ import ScrollReveal from "@/components/home/ScrollReveal";
 import { useVoiceRecording } from "@/hooks/useVoiceRecording";
 import { PreferencesIndicator } from "@/components/trips/PreferencesIndicator";
 import { useTrips } from "@/hooks/useTrips";
+import { useLoyaltyPrograms } from "@/hooks/useLoyaltyPrograms";
 import { useExpenses } from "@/hooks/useExpenses";
 import { useBookingMode } from "@/hooks/useAutoPlan";
 import { useChats } from "@/hooks/useChats";
@@ -23,16 +24,16 @@ import { parsePurpose } from "@/services/tripTemplates";
 import { parseTravelRequest, parseTravelRequestSmart, parseTravelRequestCached, pinTravelDates, shiftTravelRequest } from "@/services/travelSearchParser";
 import { takePlannerPrefill, proposalQuery, type CalendarTripContext, type TripProposal } from "@/services/calendarTrips";
 import { useTripAgent } from "@/hooks/useTripAgent";
-import { searchRealFlights, searchRealFlightsDetailed } from "@/services/duffelFlights";
+import { isCheckoutFlight, isLiveFlightId, searchRealFlights, searchRealFlightsDetailed } from "@/services/duffelFlights";
 import { FlightBookingModal } from "@/components/booking/FlightBookingModal";
 import { FlightResults, type Flight } from "@/components/flights/FlightResults";
 import { HotelSelectionPage } from "@/components/trips/HotelSelectionPage";
 import { searchLiveHotels, hotelUnavailableMessage, type HotelSearchFailure } from "@/services/duffelStays";
 import { HotelBookingModal, type HotelGuestDefaults } from "@/components/booking/HotelBookingModal";
 import { useTravelPolicy } from "@/hooks/useTravelPolicy";
-import type { BookingResult, DateHint, DateOption, FlightAdvice, FlightSearchContext, RankingSummary } from "@/services/duffelFlights";
+import type { BookingResult, DateHint, DateOption, FlightAdvice, FlightSearchContext, PendingFlightCheckout, RankingSummary } from "@/services/duffelFlights";
 import { UNITED, bookedOnSite, type ExternalBooking, type HandoffSearch } from "@/services/airlineHandoff";
-import type { LocalTripHotel } from "@/hooks/useTrips";
+import type { LocalTrip, LocalTripHotel } from "@/hooks/useTrips";
 import { BookingChatThread, type ChatMsg, type ChatThreadMeta, type BookingResults } from "@/components/home/BookingChatThread";
 import { ChatDock } from "@/components/home/ChatDock";
 import { CalendarSyncDialog } from "@/components/calendar/CalendarSyncDialog";
@@ -99,8 +100,8 @@ interface PersistedBookingFlow {
   showHotelStep: boolean;
 }
 
-/** A flight that came from the live airline feed (a Duffel offer), not generated. */
-const isLiveOffer = (flight: { id: string }) => typeof flight?.id === "string" && flight.id.startsWith("off_");
+/** A flight that came from the live airline feeds (Duffel or RouteStack), not generated. */
+const isLiveOffer = (flight: { id: string }) => isLiveFlightId(flight?.id);
 
 const isoDateRegex = /^\d{4}-\d{2}-\d{2}T\d{2}:\d{2}:\d{2}(?:\.\d+)?Z$/;
 
@@ -414,6 +415,31 @@ function isFollowUpIntent(text: string): boolean {
   return FOLLOWUP_INTENT_RE.test(text);
 }
 
+/**
+ * True when a message typed into the planner chat asks for a different trip
+ * ("Chicago to Boston Dec 15–17", "fly to Dubai next week") rather than a
+ * change to the results on screen. It names a place to go that isn't the
+ * current search's, or a different starting airport or departure day.
+ * Airline names ("Emirates", "United") name no place, so they stay follow-ups.
+ */
+function isNewTripRequest(
+  text: string,
+  current: { origin: string; destination: string; departureDate: string } | null,
+): boolean {
+  const parsed = parseTravelRequest(text);
+  const destination = parsed.destination?.airports?.[0]?.code;
+  if (!destination) return false;
+  if (!current) return true;
+  const origin = parsed.origin?.airports?.[0]?.code;
+  const departs = parsed.dates?.departure;
+  const day = departs
+    ? `${departs.getFullYear()}-${String(departs.getMonth() + 1).padStart(2, "0")}-${String(departs.getDate()).padStart(2, "0")}`
+    : null;
+  return destination !== current.destination
+    || (Boolean(origin) && origin !== current.origin)
+    || (Boolean(day) && day !== current.departureDate);
+}
+
 // Apply a follow-up intent to last results (client-side; used when a live
 // airline search isn't available or returned nothing).
 function applyFollowUp(text: string, prev: BookingResults): { results: BookingResults; note: string } {
@@ -497,6 +523,8 @@ export default function Dashboard() {
   const { createChat } = useChats();
   const { preferences, getActivePreferenceLabels, hasLearnedPreferences, recordBookingChoice } = usePreferences();
   const { preferences: savedTravelPrefs, isLoading: travelPrefsLoading } = useTravelPreferences();
+  // Hotel programs the traveler belongs to count as preferred brands when ranking hotels.
+  const { programs: loyaltyPrograms } = useLoyaltyPrograms();
   const [tripInput, setTripInput] = useState("");
   const [isPlanning, setIsPlanning] = useState(false);
   const [planResult, setPlanResult] = useState<TripPlan | null>(() => loadBookingFlow()?.planResult ?? null);
@@ -659,7 +687,10 @@ export default function Dashboard() {
     // The supplier names the chain and brand outright, which is a far better
     // thing to match a preference against than the property's name alone.
     const hotelBrandText = (h: HotelOption) => [h.name, h.brand, h.chain].filter(Boolean).join(" ");
-    const preferredHotelBrands = savedTravelPrefs.preferredHotelBrands || [];
+    const preferredHotelBrands = Array.from(new Set([
+      ...(savedTravelPrefs.preferredHotelBrands || []),
+      ...loyaltyPrograms.filter((p) => p.kind === "hotel").map((p) => p.program_name),
+    ]));
     // A preferred brand the traveler can actually book (within policy) comes
     // first; among those, and among everything else, the usual price/rating
     // balance decides. This used to be a small score nudge that a slightly
@@ -1061,7 +1092,20 @@ export default function Dashboard() {
       // "Day after": search the same trip again, one day later. Everything
       // shown afterwards is what the airlines returned for the new dates.
       if (DATE_SHIFT_RE.test(text) && lastResults) {
-        await moveTrip(shiftDaysFor(text));
+        // With "Book it for me" on, the moved trip is picked and taken to
+        // payment too, the same as the cheaper-dates button does.
+        await moveTrip(shiftDaysFor(text), { autoSelect: autoPlan });
+        return;
+      }
+
+      // A different trip typed into the chat is a new search, not a filter on
+      // these results. Run it exactly as a first request runs, so "Book it for
+      // me" picks the flight and hotel and goes straight to payment. Before,
+      // it was read as an airline name and the old results came back to pick
+      // from by hand.
+      if (isNewTripRequest(text, lastResults ? searchContextRef.current : null)) {
+        setTripInput(text);
+        await runInitialPlan(text);
         return;
       }
 
@@ -1364,6 +1408,11 @@ export default function Dashboard() {
   const [isBooking, setIsBooking] = useState(false);
   // The real Duffel offer being paid for, when the payment modal is open.
   const [bookingFlight, setBookingFlight] = useState<Flight | null>(null);
+  // A RouteStack checkout (United, Emirates) opened for the flight being booked,
+  // and the trip it was saved on as "payment started". Confirming the payment
+  // completes that trip instead of adding a second one.
+  const [flightCheckout, setFlightCheckout] = useState<{ tripId: string; pending: PendingFlightCheckout } | null>(null);
+  const flightCheckoutDone = useRef(false);
   // The hotel waiting to be reserved once the flight is ticketed. The trip is
   // already saved by then — with this hotel marked as not yet reserved — so
   // closing the window or losing the page can't lose the flight booking.
@@ -1528,7 +1577,7 @@ export default function Dashboard() {
    * reservation — it becomes "reserved", and an expense, only once the hotel
    * actually confirms.
    */
-  const handleSaveDraft = async (booking: { charged?: number; order?: BookingResult["order"] }) => {
+  const handleSaveDraft = async (booking: { charged?: number; order?: BookingResult["order"]; provider?: BookingResult["provider"] }) => {
     const paidAmount = booking.charged;
     if (!planResult || isBooking) return;
     const idempotencyKey = buildIdempotencyKey(planResult);
@@ -1580,7 +1629,8 @@ export default function Dashboard() {
             reserved: false,
           }
         : null;
-      const created = createTrip({
+      const viaRouteStack = booking.provider === "routestack";
+      const tripFields = {
         destination: planResult.destination, startDate, endDate,
         purpose: planResult.purpose,
         flight: {
@@ -1608,16 +1658,46 @@ export default function Dashboard() {
           ...(booking.order
             ? { bookingReference: booking.order.bookingReference, orderId: booking.order.id }
             : {}),
+          ...(viaRouteStack ? { bookedThrough: "RouteStack", pendingCheckout: null } : {}),
         },
         hotel: tripHotel,
         estimatedCost: planResult.estimatedCost, confidenceLevel: planResult.confidenceLevel,
         booked: Boolean(booking.order),
         ...calendarLinkFields(),
-      });
+      };
+      // Paid on RouteStack's checkout: the trip was saved as "payment started"
+      // when checkout opened. Complete that one rather than adding another.
+      const checkoutTrip = viaRouteStack && bookedFlight ? pendingCheckoutTrip(bookedFlight.id) : undefined;
+      let created: { id: string } | null;
+      if (checkoutTrip) {
+        const confirmedAt = new Date().toISOString();
+        const { booked: _booked, ...fields } = tripFields;
+        updateTrip(checkoutTrip.id, {
+          ...fields,
+          status: "confirmed",
+          approvalStatus: "approved",
+          confirmedAt,
+          approvedAt: confirmedAt,
+          timeline: [
+            ...(checkoutTrip.timeline || []),
+            {
+              id: `evt_${Date.now()}_paid`,
+              type: "confirmed",
+              description: `Flight booked through RouteStack · confirmation ${booking.order?.bookingReference}`,
+              timestamp: confirmedAt,
+            },
+          ],
+        } as Partial<LocalTrip>);
+        created = { id: checkoutTrip.id };
+      } else {
+        created = createTrip(tripFields);
+      }
       if (!created || !created.id) {
         throw new Error("Trip could not be saved. Please try again.");
       }
       writeIdempotency(idempotencyKey, { status: "completed", tripId: created.id, ts: Date.now() });
+      flightCheckoutDone.current = true;
+      setFlightCheckout(null);
 
       // Booking a trip files its real expenses automatically, so the Expenses
       // page reflects what was actually booked without anyone re-typing it.
@@ -1636,7 +1716,7 @@ export default function Dashboard() {
             category: "flight",
             status: "pending",
             location: planResult.destination,
-            paymentMethod: "Booked in Flyby",
+            paymentMethod: viaRouteStack ? "Paid on RouteStack" : "Booked in Flyby",
             reimbursable: true,
             tripId: created.id,
             tripName: planResult.destination,
@@ -1718,6 +1798,79 @@ export default function Dashboard() {
     }
   };
 
+  /** The trip saved as "payment started" for a RouteStack checkout of this flight, if any. */
+  const pendingCheckoutTrip = (flightId: string): LocalTrip | undefined => {
+    const id = flightCheckout?.pending.flightId === flightId ? flightCheckout.tripId : undefined;
+    return savedTrips.find((t) => (id ? t.id === id : t.flight?.pendingCheckout?.flightId === flightId));
+  };
+
+  /**
+   * RouteStack's checkout just opened for a United or Emirates flight. The
+   * traveler pays there, so the trip is saved now as "payment started" (not
+   * booked, no expense) and isn't lost if they close Flyby before confirming.
+   * Confirming the payment (handleSaveDraft) then completes this same trip.
+   */
+  const handleFlightCheckoutStarted = (pending: PendingFlightCheckout) => {
+    if (!planResult) return;
+    const flight = bookingFlight;
+    const chosenHotelName = planResult.hotel?.name;
+    const tripHotel: LocalTripHotel | null = chosenHotelName
+      ? {
+          name: chosenHotelName,
+          location: planResult.hotel.location,
+          pricePerNight: planResult.hotel.pricePerNight,
+          totalPrice: planResult.hotel.totalPrice,
+          nights: planResult.hotel.nights,
+          currency: planResult.hotel.currency,
+          dueAtAccommodation: planResult.hotel.dueAtAccommodation,
+          reserved: false,
+        }
+      : null;
+    const flightFields = {
+      ...planResult.flight,
+      ...(flight
+        ? {
+            airline: flight.airline,
+            flightNumber: flight.flightNumber,
+            departureAirport: flight.origin,
+            arrivalAirport: flight.destination,
+            arrivalTime: flight.arrivalTime,
+            duration: flight.duration,
+            stops: flight.stops,
+            price: pending.totalPrice ?? flight.price,
+            arriveDayOffset: flight.arriveDayOffset,
+            tripType: flight.tripType,
+            returnFlightNumber: flight.returnFlightNumber,
+            returnDepartTime: flight.returnDepartureTime,
+            returnArrivalTime: flight.returnArrivalTime,
+            returnArriveDayOffset: flight.returnArriveDayOffset,
+            returnDuration: flight.returnDuration,
+            returnStops: flight.returnStops,
+          }
+        : {}),
+      pendingCheckout: pending,
+    };
+    const existing = pendingCheckoutTrip(pending.flightId);
+    if (existing) {
+      updateTrip(existing.id, { flight: { ...(existing.flight || planResult.flight), ...flightFields } });
+      setFlightCheckout({ tripId: existing.id, pending });
+      return;
+    }
+    const created = createTrip({
+      destination: planResult.destination,
+      startDate: planResult.startDate.toISOString(),
+      endDate: planResult.endDate.toISOString(),
+      purpose: planResult.purpose,
+      flight: flightFields,
+      hotel: tripHotel,
+      estimatedCost: planResult.estimatedCost,
+      confidenceLevel: planResult.confidenceLevel,
+      booked: false,
+      ...calendarLinkFields(),
+    });
+    if (created?.id) setFlightCheckout({ tripId: created.id, pending });
+  };
+
   // "Confirm & Book": when the chosen flight is a real Duffel offer, open the
   // payment system (card + 3-D Secure) and only record the trip after payment
   // succeeds. For a non-bookable (mock/fallback) flight, save the itinerary
@@ -1726,16 +1879,23 @@ export default function Dashboard() {
     if (!planResult || isBooking) return;
     const planFlights = (planResult as TripPlan & { _flights?: Flight[] })._flights;
     const offer =
-      selectedFlightFromResults && selectedFlightFromResults.id.startsWith("off_")
+      selectedFlightFromResults && isLiveOffer(selectedFlightFromResults)
         ? selectedFlightFromResults
         : planFlights?.find(
             (f) =>
-              f.id.startsWith("off_") &&
+              isLiveOffer(f) &&
               f.airline === planResult.flight.airline &&
               f.departureTime === planResult.flight.departTime,
           );
     if (offer) {
-      setBookingFlight(offer); // open the Duffel payment modal
+      // A RouteStack checkout already started for this flight (say, before a
+      // reload): reopen it at "confirm my booking", not a second checkout.
+      if (isCheckoutFlight(offer.id) && flightCheckout?.pending.flightId !== offer.id) {
+        const earlier = pendingCheckoutTrip(offer.id);
+        if (earlier?.flight?.pendingCheckout) setFlightCheckout({ tripId: earlier.id, pending: earlier.flight.pendingCheckout });
+      }
+      flightCheckoutDone.current = false;
+      setBookingFlight(offer); // open the payment modal
     } else {
       // No live fare behind this itinerary, so there is nothing to buy. This
       // used to save the trip anyway and report it as booked — a trip with no
@@ -1760,9 +1920,9 @@ export default function Dashboard() {
 
     const planFlights = (planResult as TripPlan & { _flights?: Flight[] })._flights;
     const offer =
-      selectedFlightFromResults && selectedFlightFromResults.id.startsWith("off_")
+      selectedFlightFromResults && isLiveOffer(selectedFlightFromResults)
         ? selectedFlightFromResults
-        : planFlights?.find((f) => f.id.startsWith("off_"));
+        : planFlights?.find((f) => isLiveOffer(f));
 
     if (offer) {
       setBookingFlight(offer); // opens the payment modal, pre-filled
@@ -2099,8 +2259,23 @@ export default function Dashboard() {
       {/* ─── Payment / booking (Duffel card + 3-D Secure) ─── */}
       <FlightBookingModal
         open={bookingFlight !== null}
-        onOpenChange={(open) => { if (!open) setBookingFlight(null); }}
+        onOpenChange={(open) => {
+          if (open) return;
+          // Closed after starting RouteStack's checkout but before confirming:
+          // the trip is saved, so say where to finish it.
+          if (bookingFlight && flightCheckout?.pending.flightId === bookingFlight.id && !flightCheckoutDone.current) {
+            const tripId = flightCheckout.tripId;
+            toast.info("Flight not confirmed yet", {
+              description: "Your trip is saved with payment started. Once you've paid on RouteStack, confirm it here with Confirm & Book or from the trip page.",
+              action: { label: "Open trip", onClick: () => navigate(`/trips/${tripId}`) },
+              duration: 12000,
+            });
+          }
+          setBookingFlight(null);
+        }}
         flight={bookingFlight}
+        resumeCheckout={bookingFlight && flightCheckout?.pending.flightId === bookingFlight.id ? flightCheckout.pending : null}
+        onCheckoutStarted={handleFlightCheckoutStarted}
         onBooked={(result) => {
           // Once payment succeeds, close the modal and record the trip locally
           // (calendar entry). handleSaveDraft creates the trip; it does not
@@ -2113,6 +2288,7 @@ export default function Dashboard() {
             handleSaveDraft({
               charged: Number.isFinite(charged) && charged > 0 ? charged : undefined,
               order: result.order,
+              provider: result.provider,
             });
           }
         }}
@@ -2419,7 +2595,7 @@ export default function Dashboard() {
                           const facts = f.ranking;
                           if (!advice && !facts) return null;
                           const considered = results.ranking?.considered ?? 0;
-                          const others = results.flights.filter((x) => x.id !== f.id && x.id.startsWith("off_")).slice(0, 2);
+                          const others = results.flights.filter((x) => x.id !== f.id && isLiveOffer(x)).slice(0, 2);
                           const describe = (x: Flight) =>
                             `${x.airline} · ${x.departureTime}${x.tripType === "round_trip" && x.returnDepartureTime ? `, back ${x.returnDepartureTime}` : ""}`;
                           return (

@@ -1,6 +1,6 @@
 import { useEffect, useRef, useState } from "react";
 import { motion, AnimatePresence } from "framer-motion";
-import { Plane, Check, Loader2, ShieldAlert, ArrowRight, User } from "lucide-react";
+import { Plane, Check, Loader2, ShieldAlert, ArrowRight, User, ExternalLink } from "lucide-react";
 import { Dialog, DialogContent, DialogHeader, DialogTitle, DialogDescription } from "@/components/ui/dialog";
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
@@ -8,7 +8,8 @@ import { Label } from "@/components/ui/label";
 import type { Flight } from "@/components/flights/FlightResults";
 import {
   bookRealFlight, getDuffelStatus, authedOffer, getComponentKey,
-  type Passenger, type BookingResult, type DuffelStatus, type DuffelOffer,
+  isCheckoutFlight, startFlightCheckout, checkFlightBooking,
+  type Passenger, type BookingResult, type DuffelStatus, type DuffelOffer, type PendingFlightCheckout,
 } from "@/services/duffelFlights";
 import { useUserProfileContext } from "@/contexts/UserProfileContext";
 import { DuffelCardForm, useDuffelCardFormActions, createThreeDSecureSession } from "@duffel/components";
@@ -24,6 +25,11 @@ import { toast } from "sonner";
  * airline declines — so the traveler always knows exactly what happened. No
  * charge occurs until the final "Pay & book", and only when booking is enabled
  * on the backend.
+ *
+ * United and Emirates fares come from RouteStack (ids "rsf1."). For those the
+ * traveler gives their name here, then enters the rest and pays on RouteStack's
+ * secure checkout in a new tab; the flight counts as booked once RouteStack
+ * confirms it. `onBooked` then reports it exactly as a Duffel booking.
  */
 
 interface FlightBookingModalProps {
@@ -31,9 +37,13 @@ interface FlightBookingModalProps {
   onOpenChange: (open: boolean) => void;
   flight: Flight | null;
   onBooked?: (result: BookingResult) => void;
+  /** A RouteStack checkout just opened: payment started, not confirmed yet. */
+  onCheckoutStarted?: (pending: PendingFlightCheckout) => void;
+  /** A checkout already started for this flight: reopen at "confirm my booking". */
+  resumeCheckout?: PendingFlightCheckout | null;
 }
 
-type Step = "loading" | "passengers" | "review" | "payment" | "booking" | "done" | "unavailable";
+type Step = "loading" | "passengers" | "review" | "payment" | "opening" | "checkout" | "booking" | "done" | "unavailable";
 
 function blankPassenger(): Passenger {
   return {
@@ -58,7 +68,7 @@ const blankPassport = (): PassportForm => ({ number: "", country: "", expires: "
 const passportComplete = (p: PassportForm) =>
   p.number.trim().length >= 5 && /^[A-Za-z]{2}$/.test(p.country.trim()) && Boolean(p.expires);
 
-export function FlightBookingModal({ open, onOpenChange, flight, onBooked }: FlightBookingModalProps) {
+export function FlightBookingModal({ open, onOpenChange, flight, onBooked, onCheckoutStarted, resumeCheckout }: FlightBookingModalProps) {
   const { profile } = useUserProfileContext();
   const [step, setStep] = useState<Step>("loading");
   const [status, setStatus] = useState<DuffelStatus | null>(null);
@@ -76,6 +86,14 @@ export function FlightBookingModal({ open, onOpenChange, flight, onBooked }: Fli
   const [cardValid, setCardValid] = useState(false);
   const [paying, setPaying] = useState(false);
   const cardForm = useDuffelCardFormActions();
+
+  // RouteStack's hosted checkout (United, Emirates).
+  const viaCheckout = isCheckoutFlight(flight?.id);
+  const [checkoutUrl, setCheckoutUrl] = useState<string | null>(null);
+  const [checking, setChecking] = useState(false);
+  const [checkNote, setCheckNote] = useState<string | null>(null);
+  const resumeRef = useRef(resumeCheckout);
+  resumeRef.current = resumeCheckout;
 
   // Read through refs so a profile refresh or a parent re-render can't restart
   // this flow — and wipe what the traveler typed — while they're mid-payment.
@@ -95,6 +113,42 @@ export function FlightBookingModal({ open, onOpenChange, flight, onBooked }: Fli
     setStep("loading");
     setError(null);
     setResult(null);
+    setCheckNote(null);
+    setCheckoutUrl(null);
+
+    if (isCheckoutFlight(flight.id)) {
+      // A checkout already open for this flight: go straight to confirming it.
+      const resume = resumeRef.current;
+      if (resume && resume.flightId === flight.id && resume.checkoutUrl) {
+        const forms = [blankPassenger()];
+        forms[0].family_name = resume.travelerFamilyName || "";
+        setPassengers(forms);
+        setCheckoutUrl(resume.checkoutUrl);
+        setStep("checkout");
+        return () => { active = false; };
+      }
+      // RouteStack's checkout confirms the price, so this only reads back the
+      // fare as searched (and how many travelers it covers). Nothing is held.
+      (async () => {
+        const offerRes = await authedOffer(flight.id);
+        if (!active) return;
+        if (!offerRes) {
+          setError("This fare is no longer available. Search again for current fares.");
+          setStep("unavailable");
+          return;
+        }
+        setOffer(offerRes);
+        const forms = [blankPassenger()];
+        if (profile?.full_name) {
+          const [given, ...rest] = profile.full_name.split(" ");
+          forms[0].given_name = given || "";
+          forms[0].family_name = rest.join(" ") || "";
+        }
+        setPassengers(forms);
+        setStep("passengers");
+      })();
+      return () => { active = false; };
+    }
 
     (async () => {
       const [statusRes, offerRes] = await Promise.all([
@@ -144,10 +198,14 @@ export function FlightBookingModal({ open, onOpenChange, flight, onBooked }: Fli
   // The airline, not Flyby, decides whether a passport is needed for this fare.
   const needsPassport = Boolean(offer?.identityDocumentsRequired);
 
-  const passengersValid = passengers.every(
-    (p, i) => p.given_name.trim() && p.family_name.trim() && p.born_on && p.email.trim() && p.phone_number.trim()
-      && (!needsPassport || passportComplete(passports[i] ?? blankPassport())),
-  );
+  const passengersValid = viaCheckout
+    // RouteStack's checkout collects everything else; Flyby needs the name to
+    // find the booking afterwards.
+    ? Boolean(passengers[0]?.given_name.trim() && passengers[0]?.family_name.trim())
+    : passengers.every(
+      (p, i) => p.given_name.trim() && p.family_name.trim() && p.born_on && p.email.trim() && p.phone_number.trim()
+        && (!needsPassport || passportComplete(passports[i] ?? blankPassport())),
+    );
 
   // What is sent to the airline: each traveler, with passport details attached
   // only when this fare requires them.
@@ -214,8 +272,65 @@ export function FlightBookingModal({ open, onOpenChange, flight, onBooked }: Fli
     }
   };
 
+  // Open RouteStack's checkout. The tab is opened during the click (so it isn't
+  // blocked as a pop-up) and pointed at the checkout once the link is ready.
+  const goToCheckout = async () => {
+    if (!flight) return;
+    const tab = window.open("", "_blank");
+    setStep("opening");
+    setCheckNote(null);
+    const res = await startFlightCheckout(flight.id);
+    if (!res.checkoutUrl) {
+      tab?.close();
+      if (res.error === "flight_unavailable") {
+        setError("That fare is no longer available. Search again for current fares.");
+        setStep("unavailable");
+      } else {
+        toast.error("Checkout couldn't be opened right now.", { description: "Nothing was booked or charged. Try again in a moment." });
+        setStep("review");
+      }
+      return;
+    }
+    setCheckoutUrl(res.checkoutUrl);
+    onCheckoutStarted?.({
+      flightId: flight.id,
+      checkoutUrl: res.checkoutUrl,
+      travelerFamilyName: passengers[0]?.family_name.trim() || "",
+      totalPrice: res.totalPrice ?? fare,
+      currency: res.currency ?? currency,
+      startedAt: new Date().toISOString(),
+    });
+    if (tab) {
+      tab.opener = null;
+      tab.location.href = res.checkoutUrl;
+    }
+    setStep("checkout");
+  };
+
+  // Booked only once RouteStack lists the booking with a confirmation number.
+  const confirmCheckout = async () => {
+    if (!flight) return;
+    setChecking(true);
+    setCheckNote(null);
+    const res = await checkFlightBooking(flight.id, passengers[0]?.family_name.trim());
+    setChecking(false);
+    if (res.order) {
+      const booked: BookingResult = { ok: true, order: res.order, provider: "routestack" };
+      setResult(booked);
+      setStep("done");
+      onBooked?.(booked);
+      toast.success("Flight booked", { description: `Confirmation ${res.order.bookingReference}` });
+      return;
+    }
+    setCheckNote(res.pending
+      ? "RouteStack hasn't confirmed a booking yet. It can take a minute after paying, so try again shortly."
+      : "Couldn't reach RouteStack to check. Try again in a moment.");
+  };
+
   const fare = offer?.price ?? flight?.price ?? 0;
   const currency = offer?.currency ?? "USD";
+  const travelerCount = viaCheckout ? Math.max(1, offer?.passengerCount || 1) : passengers.length;
+  const travelerName = `${passengers[0]?.given_name ?? ""} ${passengers[0]?.family_name ?? ""}`.trim();
 
   return (
     <Dialog open={open} onOpenChange={onOpenChange}>
@@ -231,10 +346,10 @@ export function FlightBookingModal({ open, onOpenChange, flight, onBooked }: Fli
         </DialogHeader>
 
         <AnimatePresence mode="wait">
-          {step === "loading" && (
+          {(step === "loading" || step === "opening") && (
             <motion.div key="loading" className="py-12 flex flex-col items-center gap-3 text-muted-foreground">
               <Loader2 className="w-6 h-6 animate-spin" />
-              <p className="text-sm">Confirming the latest fare…</p>
+              <p className="text-sm">{step === "opening" ? "Opening RouteStack's secure checkout…" : viaCheckout ? "Getting the fare…" : "Confirming the latest fare…"}</p>
             </motion.div>
           )}
 
@@ -251,7 +366,36 @@ export function FlightBookingModal({ open, onOpenChange, flight, onBooked }: Fli
             </motion.div>
           )}
 
-          {step === "passengers" && (
+          {step === "passengers" && viaCheckout && (
+            <motion.div key="traveler" initial={{ opacity: 0, x: 8 }} animate={{ opacity: 1, x: 0 }} className="space-y-5">
+              <div className="space-y-3 rounded-xl border border-border/60 p-4">
+                <div className="flex items-center gap-2 text-sm font-semibold">
+                  <User className="w-4 h-4 text-primary" />
+                  {travelerCount > 1 ? "Lead traveler" : "Traveler"}
+                </div>
+                <div className="grid grid-cols-2 gap-3">
+                  <div className="space-y-1.5">
+                    <Label>First name</Label>
+                    <Input value={passengers[0]?.given_name ?? ""} onChange={(e) => updatePassenger(0, { given_name: e.target.value })} placeholder="As on ID" />
+                  </div>
+                  <div className="space-y-1.5">
+                    <Label>Last name</Label>
+                    <Input value={passengers[0]?.family_name ?? ""} onChange={(e) => updatePassenger(0, { family_name: e.target.value })} placeholder="As on ID" />
+                  </div>
+                </div>
+                <p className="text-xs text-muted-foreground">
+                  {flight?.airline} is booked through RouteStack. Its checkout asks for the rest
+                  {travelerCount > 1 ? `, for all ${travelerCount} travelers,` : ""} (date of birth, contact details,
+                  and passport details when the airline needs them). Use this same name there so Flyby can find your booking.
+                </p>
+              </div>
+              <Button className="w-full gap-2" disabled={!passengersValid} onClick={() => setStep("review")}>
+                Review booking <ArrowRight className="w-4 h-4" />
+              </Button>
+            </motion.div>
+          )}
+
+          {step === "passengers" && !viaCheckout && (
             <motion.div key="passengers" initial={{ opacity: 0, x: 8 }} animate={{ opacity: 1, x: 0 }} className="space-y-5">
               {passengers.map((p, i) => (
                 <div key={i} className="space-y-3 rounded-xl border border-border/60 p-4">
@@ -353,12 +497,23 @@ export function FlightBookingModal({ open, onOpenChange, flight, onBooked }: Fli
                 ) : (
                   <Row label="Return" value="Not included — one-way fare" />
                 )}
-                <Row label="Travelers" value={`${passengers.length}`} />
+                <Row label="Travelers" value={`${travelerCount}`} />
                 {needsPassport && <Row label="Passport" value="Provided" />}
+                {!viaCheckout && offer?.loyalty?.length ? (
+                  <Row
+                    label="Frequent flyer"
+                    value={offer.loyalty.map((l) => `${l.airlineCode} ···${l.accountEnding}`).join(", ") + " · added to traveler 1"}
+                  />
+                ) : null}
                 <Row label={flight?.tripType === "round_trip" ? "Total fare (round trip)" : "Total fare (one way)"} value={`$${fare.toLocaleString()} ${currency}`} emphasize />
               </div>
 
-              {status && !status.bookingEnabled ? (
+              {viaCheckout ? (
+                <div className="rounded-xl bg-primary/5 border border-primary/20 p-3 text-xs text-muted-foreground">
+                  You'll pay on RouteStack's secure checkout in a new tab. It confirms the final price before
+                  you pay, and Flyby never sees your card. The flight is booked once RouteStack confirms it.
+                </div>
+              ) : status && !status.bookingEnabled ? (
                 <div className="rounded-xl bg-warning/10 border border-warning/30 p-3 text-sm">
                   <p className="font-medium text-warning">Booking isn't turned on yet</p>
                   <p className="text-muted-foreground mt-1">
@@ -376,9 +531,15 @@ export function FlightBookingModal({ open, onOpenChange, flight, onBooked }: Fli
 
               <div className="flex gap-2">
                 <Button variant="ghost" onClick={() => setStep("passengers")}>Back</Button>
-                <Button className="flex-1 gap-2" disabled={!status?.bookingEnabled} onClick={goToPayment}>
-                  Continue to payment <ArrowRight className="w-4 h-4" />
-                </Button>
+                {viaCheckout ? (
+                  <Button className="flex-1 gap-2" onClick={goToCheckout}>
+                    Continue to secure checkout <ExternalLink className="w-4 h-4" />
+                  </Button>
+                ) : (
+                  <Button className="flex-1 gap-2" disabled={!status?.bookingEnabled} onClick={goToPayment}>
+                    Continue to payment <ArrowRight className="w-4 h-4" />
+                  </Button>
+                )}
               </div>
             </motion.div>
           )}
@@ -431,6 +592,36 @@ export function FlightBookingModal({ open, onOpenChange, flight, onBooked }: Fli
             </motion.div>
           )}
 
+          {step === "checkout" && (
+            <motion.div key="checkout" initial={{ opacity: 0, x: 8 }} animate={{ opacity: 1, x: 0 }} className="py-4 text-center space-y-4">
+              <div className="w-12 h-12 rounded-full bg-primary/10 flex items-center justify-center mx-auto">
+                <ExternalLink className="w-6 h-6 text-primary" />
+              </div>
+              <div className="space-y-1">
+                <p className="font-semibold">Finish paying on RouteStack</p>
+                <p className="text-sm text-muted-foreground">
+                  Checkout is open in a new tab. Enter {travelerName || "the traveler"} as the traveler,
+                  pay there, then come back here.
+                </p>
+              </div>
+              <div className="flex flex-col gap-2">
+                <Button className="gap-2" disabled={checking} onClick={confirmCheckout}>
+                  {checking ? <Loader2 className="w-4 h-4 animate-spin" /> : <Check className="w-4 h-4" />}
+                  I've paid. Confirm my booking
+                </Button>
+                {checkoutUrl && (
+                  <Button asChild variant="outline" className="gap-2">
+                    <a href={checkoutUrl} target="_blank" rel="noopener noreferrer">
+                      Open checkout again <ExternalLink className="w-4 h-4" />
+                    </a>
+                  </Button>
+                )}
+              </div>
+              {checkNote && <p className="text-sm text-muted-foreground">{checkNote}</p>}
+              <p className="text-xs text-muted-foreground">Nothing is booked until RouteStack confirms it.</p>
+            </motion.div>
+          )}
+
           {step === "booking" && (
             <motion.div key="booking" className="py-12 flex flex-col items-center gap-3 text-muted-foreground">
               <Loader2 className="w-6 h-6 animate-spin" />
@@ -450,7 +641,7 @@ export function FlightBookingModal({ open, onOpenChange, flight, onBooked }: Fli
                     Confirmation <span className="font-mono font-semibold text-foreground">{result.order?.bookingReference}</span>
                   </p>
                   <p className="text-xs text-muted-foreground">
-                    ${Number(result.order?.totalAmount || fare).toLocaleString()} {result.order?.totalCurrency || currency} · {passengers.length} traveler(s)
+                    ${Number(result.order?.totalAmount || fare).toLocaleString()} {result.order?.totalCurrency || currency} · {travelerCount} traveler(s)
                   </p>
                 </>
               ) : (
