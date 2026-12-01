@@ -533,7 +533,7 @@ export default function Settings() {
                   <div className="min-w-0">
                     <p className="text-sm font-medium">Flyby console</p>
                     <p className="text-sm text-muted-foreground">
-                      Approve company portals and manage accounts. Opens signed in as you.
+                      Approve company portals and manage accounts. Sign in with your portal ID and password.
                     </p>
                   </div>
                   <Button

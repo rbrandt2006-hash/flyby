@@ -1,12 +1,12 @@
 import { authedFetch } from "@/integrations/backend/client";
 
 /**
- * Open Flyby's operations console (the backend site) already signed in as the
- * same account, with no second sign-in.
+ * Open Flyby's operations console (the backend site) at its sign-in page.
  *
- * The backend gives a one-time link that lasts 60 seconds. The new tab is opened
- * straight away, inside the click, so pop-up blockers allow it, and is pointed
- * at the link once it arrives. Throws with a readable message on failure.
+ * The console's only way in is the Flyby Authentication Service: portal ID and
+ * password, admins only. The backend returns the link to that page. The new tab
+ * is opened straight away, inside the click, so pop-up blockers allow it, and is
+ * pointed at the link once it arrives. Throws with a readable message on failure.
  */
 export async function openConsole(next = "/companies"): Promise<void> {
   const tab = window.open("", "_blank");

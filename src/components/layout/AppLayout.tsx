@@ -111,7 +111,7 @@ export default function AppLayout({ children }: { children: ReactNode }) {
                   <button
                     type="button"
                     onClick={() => openConsole().catch((error: Error) => toast.error(error.message))}
-                    title="Open the Flyby console, signed in as you, to approve company portals"
+                    title="Open the Flyby console (sign in with your portal ID) to approve company portals"
                     className="hidden md:inline-flex items-center gap-1.5 rounded-full border border-border/60 px-3 py-1.5 text-xs font-medium text-muted-foreground transition-colors hover:text-foreground hover:bg-secondary/80 focus:outline-none focus-visible:ring-2 focus-visible:ring-ring"
                   >
                     Console
