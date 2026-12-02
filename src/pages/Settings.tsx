@@ -750,7 +750,7 @@ export default function Settings() {
                   {
                     id: "autonomous" as const,
                     title: "Book it for me",
-                    detail: "Flyby picks the flight and hotel and takes you straight to payment — nothing to choose. Bookings are reversible with one click.",
+                    detail: "Flyby picks the flights and hotels, then gets a yes or no from you before anything is officially booked.",
                   },
                 ]).map((option) => (
                   <button

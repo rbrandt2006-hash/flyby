@@ -620,6 +620,28 @@ section{position:relative}
   .hero-eyebrow{font-size:.78rem}
   .exp-c-date{display:none}
 }
+/* ── Hero sky: a Flyby-blue sky with soft 3D clouds (drawn in #heroCanvas),
+   fading into the white page below. Text sits on the blue, so it turns white. */
+.hero-gradient{background:linear-gradient(180deg,#143583 0px,#1F4CB0 240px,#2E64D6 460px,#5A8BEA 700px,#9EBDF3 960px,#D6E4FB 1160px,#FFFFFF calc(100% - 60px))}
+.hero-mockup::before{inset:6% 4% 14%}
+.hero-gradient::after{display:none}
+.hero h1{color:#fff;text-shadow:0 2px 24px rgba(10,30,90,.28)}
+.hero .accent{background:linear-gradient(95deg,#FFFFFF 0%,#E3EDFD 45%,#B7CFF8 100%);-webkit-background-clip:text;background-clip:text;color:transparent;text-shadow:none;filter:drop-shadow(0 2px 18px rgba(10,30,90,.25))}
+.hero-sub{color:rgba(255,255,255,.88);text-shadow:0 1px 14px rgba(10,30,90,.3)}
+.hero-eyebrow{background:rgba(255,255,255,.14);border-color:rgba(255,255,255,.3);color:#fff;box-shadow:0 8px 30px -12px rgba(10,30,90,.45)}
+.hero-eyebrow svg{color:rgba(255,255,255,.75)}
+.hero .btn-blue{color:#1E4AA3;background:#fff;box-shadow:0 1px 2px rgba(10,30,90,.2),0 12px 30px -10px rgba(10,30,90,.55)}
+.hero .btn-blue:hover{box-shadow:0 2px 4px rgba(10,30,90,.2),0 18px 36px -12px rgba(10,30,90,.6)}
+.hero .btn-outline{color:#fff;background:rgba(255,255,255,.12);box-shadow:inset 0 0 0 1px rgba(255,255,255,.45);-webkit-backdrop-filter:blur(8px);backdrop-filter:blur(8px)}
+.hero .btn-outline:hover{background:rgba(255,255,255,.2)}
+.nav:not(.scrolled) .nav-logo{color:#fff}
+.nav:not(.scrolled) .nav-logo-ai{color:rgba(255,255,255,.7)}
+.nav:not(.scrolled) .nav-logo img{mix-blend-mode:normal;background:#fff;border-radius:7px;padding:3px}
+.nav:not(.scrolled) .nav-links a{color:rgba(255,255,255,.88)}
+.nav:not(.scrolled) .nav-links a:hover{color:#fff;background:rgba(255,255,255,.14)}
+.nav:not(.scrolled) .nav-hamburger span{background:#fff}
+.nav:not(.scrolled) .nav-hamburger:hover{background:rgba(255,255,255,.14)}
+
 @media (prefers-reduced-motion:reduce){
   html{scroll-behavior:auto}
   *,*::before,*::after{animation-duration:.01ms!important;animation-iteration-count:1!important;transition-duration:.01ms!important}
@@ -1466,44 +1488,231 @@ mobileNav.querySelectorAll('a').forEach(a => {
   });
 });
 
-// ── Hero canvas: soft animated sky gradient
+// ── Hero canvas: clouds, fuzzy spheres and a paper plane over the blue sky.
+// Every shape is drawn once into its own small canvas, so each frame only
+// moves finished pictures around. Stops while the hero is off screen, and
+// stands still for people who prefer reduced motion.
 (function() {
   const canvas = document.getElementById('heroCanvas');
+  const hero = document.getElementById('hero');
+  if (!canvas || !hero || !canvas.getContext) return;
   const ctx = canvas.getContext('2d');
-  let W, H, t = 0;
+  const still = window.matchMedia && window.matchMedia('(prefers-reduced-motion: reduce)').matches;
+  let W = 0, H = 0, dpr = 1, items = [], running = false, visible = true, t = 0, last = 0, raf = 0;
 
-  function resize() {
-    W = canvas.width = canvas.offsetWidth;
-    H = canvas.height = canvas.offsetHeight;
+  function rng(seed) {
+    return function() {
+      seed |= 0; seed = seed + 0x6D2B79F5 | 0;
+      let r = Math.imul(seed ^ seed >>> 15, 1 | seed);
+      r = r + Math.imul(r ^ r >>> 7, 61 | r) ^ r;
+      return ((r ^ r >>> 14) >>> 0) / 4294967296;
+    };
   }
 
-  function drawGradient() {
-    ctx.clearRect(0, 0, W, H);
-    // Gentle drifting blobs
-    const blobs = [
-      { x: 0.3 + 0.12 * Math.sin(t * 0.4), y: 0.35 + 0.08 * Math.cos(t * 0.3), r: 0.45, c: 'rgba(53,112,227,0.07)' },
-      { x: 0.7 + 0.1 * Math.cos(t * 0.5), y: 0.5 + 0.1 * Math.sin(t * 0.4), r: 0.38, c: 'rgba(124,155,227,0.07)' },
-      { x: 0.5 + 0.08 * Math.sin(t * 0.6), y: 0.2 + 0.06 * Math.cos(t * 0.5), r: 0.3, c: 'rgba(169,201,234,0.10)' },
-    ];
-    blobs.forEach(b => {
-      const grd = ctx.createRadialGradient(b.x * W, b.y * H, 0, b.x * W, b.y * H, b.r * W);
-      grd.addColorStop(0, b.c);
-      grd.addColorStop(1, 'rgba(255,255,255,0)');
-      ctx.fillStyle = grd;
-      ctx.beginPath();
-      ctx.ellipse(b.x * W, b.y * H, b.r * W, b.r * H * 0.7, 0, 0, Math.PI * 2);
-      ctx.fill();
+  function sprite(w, h) {
+    const c = document.createElement('canvas');
+    c.width = Math.max(1, Math.ceil(w * dpr));
+    c.height = Math.max(1, Math.ceil(h * dpr));
+    const g = c.getContext('2d');
+    g.scale(dpr, dpr);
+    return [c, g];
+  }
+
+  // A puffy cloud: soft overlapping puffs, lit from the upper left, bluer
+  // underneath, with fine fluff. Drawn with padding so its soft edges and
+  // shadow are never cut off; the padding is subtracted when it's placed.
+  function cloud(w, h, seed, haze) {
+    const R = rng(seed);
+    const pad = h * 0.4;
+    const [c, g] = sprite(w + pad * 2, h + pad * 2);
+    g.translate(pad, pad);
+    const puffs = [];
+    const n = Math.round(8 + w / 60);
+    for (let i = 0; i < n; i++) {
+      const u = i / (n - 1);
+      const mound = Math.sin(Math.PI * (0.08 + 0.84 * u));
+      const r = h * (0.2 + 0.22 * mound + R() * 0.06);
+      puffs.push({ x: w * (0.08 + 0.84 * u) + (R() - 0.5) * w * 0.05, y: h * 0.86 - r * (0.35 + 0.75 * mound), r });
+    }
+    for (let i = 0; i < Math.round(n * 0.5); i++) {
+      const u = 0.22 + R() * 0.56;
+      puffs.push({ x: w * u, y: h * (0.5 + R() * 0.15), r: h * (0.18 + R() * 0.1) });
+    }
+    // Soft shadow under the cloud.
+    g.save();
+    g.translate(w / 2, h * 0.96); g.scale(1, 0.22);
+    const sh = g.createRadialGradient(0, 0, 0, 0, 0, w * 0.48);
+    sh.addColorStop(0, 'rgba(20,55,140,' + (0.3 * (1 - haze)) + ')'); sh.addColorStop(1, 'rgba(20,55,140,0)');
+    g.fillStyle = sh; g.beginPath(); g.arc(0, 0, w * 0.48, 0, Math.PI * 2); g.fill();
+    g.restore();
+    // Body: each puff fades out at its edge, so they melt into one cloud.
+    puffs.sort((p1, p2) => p1.y - p2.y).forEach(p => {
+      const grd = g.createRadialGradient(p.x - p.r * 0.3, p.y - p.r * 0.35, p.r * 0.05, p.x, p.y, p.r);
+      grd.addColorStop(0, '#FFFFFF');
+      grd.addColorStop(0.62, '#F5F8FF');
+      grd.addColorStop(0.86, 'rgba(222,233,251,0.95)');
+      grd.addColorStop(1, 'rgba(222,233,251,0)');
+      g.fillStyle = grd; g.beginPath(); g.arc(p.x, p.y, p.r, 0, Math.PI * 2); g.fill();
     });
+    // Bluer underneath, as if the sky lights the bottom of the cloud.
+    g.globalCompositeOperation = 'source-atop';
+    const under = g.createLinearGradient(0, h * 0.35, 0, h);
+    under.addColorStop(0, 'rgba(90,130,215,0)'); under.addColorStop(1, 'rgba(90,130,215,0.32)');
+    g.fillStyle = under; g.fillRect(-pad, -pad, w + pad * 2, h + pad * 2);
+    if (haze > 0) { g.fillStyle = 'rgba(150,182,236,' + haze * 0.42 + ')'; g.fillRect(-pad, -pad, w + pad * 2, h + pad * 2); }
+    // Fine fluff for a soft, cottony surface.
+    for (let k = 0; k < w * 1.4; k++) {
+      const p = puffs[Math.floor(R() * puffs.length)];
+      const ang = R() * Math.PI * 2, d = p.r * (0.3 + R() * 0.65);
+      g.fillStyle = R() < 0.6 ? 'rgba(255,255,255,0.22)' : 'rgba(120,155,225,0.12)';
+      g.beginPath(); g.arc(p.x + Math.cos(ang) * d, p.y + Math.sin(ang) * d, 0.5 + R() * 1.1, 0, Math.PI * 2); g.fill();
+    }
+    g.globalCompositeOperation = 'source-over';
+    c._pad = pad;
+    return c;
   }
 
-  function loop() {
-    t += 0.005;
-    drawGradient();
-    requestAnimationFrame(loop);
+  // A soft, fuzzy sphere in one of the logo's blues.
+  function sphere(d, seed, light, mid, dark) {
+    const R = rng(seed);
+    const [c, g] = sprite(d * 1.5, d * 1.5);
+    const cx = d * 0.75, cy = d * 0.7, r = d / 2;
+    g.save();
+    g.shadowColor = 'rgba(15,40,110,0.35)'; g.shadowBlur = d * 0.12; g.shadowOffsetY = d * 0.06;
+    const grd = g.createRadialGradient(cx - r * 0.35, cy - r * 0.4, r * 0.05, cx, cy, r);
+    grd.addColorStop(0, light); grd.addColorStop(0.55, mid); grd.addColorStop(1, dark);
+    g.fillStyle = grd; g.beginPath(); g.arc(cx, cy, r, 0, Math.PI * 2); g.fill();
+    g.restore();
+    for (let k = 0; k < d * 3.5; k++) {
+      const a = R() * Math.PI * 2, rr = r * Math.sqrt(R()) * 1.02;
+      const x = cx + Math.cos(a) * rr, y = cy + Math.sin(a) * rr;
+      const lit = (x - cx + r) / (2 * r) * 0.4 + (cy + r - y) / (2 * r) * 0.6;
+      g.strokeStyle = lit > 0.55 ? 'rgba(255,255,255,0.22)' : 'rgba(10,30,90,0.16)';
+      g.lineWidth = 1;
+      g.beginPath(); g.moveTo(x, y); g.lineTo(x + Math.cos(a) * 2.2, y + Math.sin(a) * 2.2); g.stroke();
+    }
+    c._pad = d * 0.25;
+    return c;
   }
 
-  window.addEventListener('resize', resize, { passive: true });
-  resize(); loop();
+  // The Flyby paper plane (the logo's two shapes) with a dashed contrail.
+  function plane(size) {
+    const [c, g] = sprite(size * 5, size * 2.4);
+    const ox = size * 3.8, oy = size * 0.9;
+    g.strokeStyle = 'rgba(255,255,255,0.7)'; g.lineWidth = 2; g.setLineDash([7, 9]); g.lineCap = 'round';
+    g.beginPath(); g.moveTo(ox - size * 0.2, oy + size * 0.55);
+    g.bezierCurveTo(ox - size * 1.4, oy + size * 1.4, ox - size * 2.6, oy + size * 0.2, ox - size * 3.7, oy + size * 1.2); g.stroke();
+    g.setLineDash([]);
+    g.save(); g.translate(ox, oy); g.rotate(-0.18);
+    g.shadowColor = 'rgba(10,30,90,0.35)'; g.shadowBlur = 10; g.shadowOffsetY = 4;
+    g.fillStyle = '#B8D4F5';
+    g.beginPath(); g.moveTo(-size * 0.55, size * 0.95); g.lineTo(-size * 0.05, size * 0.1); g.lineTo(size * 0.35, size * 0.95); g.closePath(); g.fill();
+    g.fillStyle = '#FFFFFF';
+    g.beginPath(); g.moveTo(-size * 0.02, size * 0.05); g.lineTo(size * 0.95, -size * 0.6); g.lineTo(size * 0.42, size * 0.92); g.closePath(); g.fill();
+    g.restore();
+    return c;
+  }
+
+  function rectIn(el) {
+    const a = el.getBoundingClientRect(), b = hero.getBoundingClientRect();
+    return { left: a.left - b.left, top: a.top - b.top, right: a.right - b.left, bottom: a.bottom - b.top };
+  }
+
+  function build() {
+    dpr = Math.min(window.devicePixelRatio || 1, 2);
+    W = hero.clientWidth; H = hero.clientHeight;
+    canvas.width = Math.round(W * dpr); canvas.height = Math.round(H * dpr);
+    canvas.style.width = W + 'px'; canvas.style.height = H + 'px';
+    items = [];
+    const content = rectIn(hero.querySelector('.hero-content'));
+    const ctas = hero.querySelector('.hero-ctas');
+    const ctaBottom = ctas ? rectIn(ctas).bottom : content.bottom;
+    const mock = hero.querySelector('.hero-mockup');
+    const mockTop = mock ? rectIn(mock).top : ctaBottom + 80;
+    const s = Math.max(0.55, Math.min(1.25, W / 1280));
+    const side = Math.max(0, Math.min(content.left, W - content.right) - 8);
+
+    // Far, hazy clouds high in the sky: below the menu, above or beside the
+    // text, never over it.
+    const navBottom = 76;
+    const farL = { w: 260 * s, h: 110 * s }, farR = { w: 300 * s, h: 120 * s };
+    const besideText = side > farR.w * 0.6;
+    const roomAbove = content.top - navBottom - 12;
+    if (besideText || roomAbove > farL.h) {
+      const yL = besideText ? Math.max(navBottom + 30, 110 * s) : content.top - farL.h - 12;
+      const yR = besideText ? Math.max(navBottom + 50, 150 * s) : content.top - farR.h - 12;
+      items.push({ img: cloud(farL.w, farL.h, 11, 0.55), x: besideText ? W * 0.02 : -farL.w * 0.35, y: yL, dx: 14, sp: 0.05, z: 0 });
+      items.push({ img: cloud(farR.w, farR.h, 12, 0.55), x: besideText ? W - 330 * s : W - farR.w * 0.65, y: yR, dx: 18, sp: 0.04, z: 0 });
+    }
+
+    // Big clouds on either side of the text, when there's room beside it.
+    if (side > 120) {
+      const cw = Math.min(520 * s, side + 260 * s), ch = cw * 0.46;
+      items.push({ img: sphere(150 * s, 21, '#DCEBFC', '#8DB6EE', '#3E6FD1'), x: side - 150 * s - cw * 0.12, y: ctaBottom - ch * 0.95, dy: 7, sp: 0.4, z: 1 });
+      items.push({ img: cloud(cw, ch, 31, 0), x: side - cw + 40 * s, y: ctaBottom - ch * 0.62, dx: 10, sp: 0.07, z: 2 });
+      items.push({ img: sphere(120 * s, 22, '#FFFFFF', '#B8D4F5', '#6E9BE6'), x: W - side + cw * 0.15, y: ctaBottom - ch * 1.15, dy: 6, sp: 0.5, z: 1 });
+      items.push({ img: cloud(cw, ch, 32, 0), x: W - side - 40 * s, y: ctaBottom - ch * 0.55, dx: 12, sp: 0.06, z: 2 });
+    }
+
+    // A long bank of clouds behind the product preview, which floats on it.
+    const bankW = 560 * s, bankH = 230 * s;
+    for (let i = -1, x = -bankW * 0.3; x < W + bankW * 0.2; i++, x += bankW * 0.62) {
+      items.push({ img: cloud(bankW, bankH, 40 + i, 0), x, y: mockTop - bankH * 0.38 + (i % 2) * 26 * s, dx: 8, sp: 0.03 + (i % 3) * 0.01, z: 3 });
+    }
+    items.push({ img: sphere(190 * s, 23, '#EEF5FE', '#93B8F0', '#4F80DC'), x: -30 * s, y: mockTop - 200 * s, dy: 8, sp: 0.35, z: 2 });
+    items.push({ img: sphere(110 * s, 24, '#FFFFFF', '#A9C8F2', '#5A8AE0'), x: W - 140 * s, y: mockTop - 60 * s, dy: 6, sp: 0.45, z: 2 });
+
+    // The paper plane, above the top right of the headline (not on phones,
+    // where there's no room beside the text).
+    if (W >= 760) {
+      const ps = Math.max(18, 30 * s);
+      items.push({ img: plane(ps), x: Math.min(W - ps * 5.2, content.right - ps * 2), y: Math.max(navBottom + 10, content.top - ps * 1.6), dy: 5, dx: 6, sp: 0.6, z: 4 });
+    }
+
+    items.sort((a, b) => a.z - b.z);
+    draw();
+  }
+
+  function draw() {
+    ctx.setTransform(dpr, 0, 0, dpr, 0, 0);
+    ctx.clearRect(0, 0, W, H);
+    items.forEach((it, i) => {
+      const ox = it.dx ? Math.sin(t * it.sp + i) * it.dx : 0;
+      const oy = it.dy ? Math.sin(t * it.sp * 1.3 + i * 0.7) * it.dy : 0;
+      const pad = it.img._pad || 0;
+      ctx.drawImage(it.img, it.x + ox - pad, it.y + oy - pad, it.img.width / dpr, it.img.height / dpr);
+    });
+    // The bottom fades into the white page below.
+    const fade = ctx.createLinearGradient(0, H - 260, 0, H);
+    fade.addColorStop(0, 'rgba(255,255,255,0)');
+    fade.addColorStop(1, 'rgba(255,255,255,1)');
+    ctx.fillStyle = fade; ctx.fillRect(0, H - 260, W, 260);
+  }
+
+  function frame(now) {
+    if (!running) return;
+    t += Math.min(64, now - (last || now)) / 1000;
+    last = now;
+    draw();
+    raf = requestAnimationFrame(frame);
+  }
+  function setRunning(on) {
+    on = on && !still && visible && !document.hidden;
+    if (on === running) return;
+    running = on; last = 0;
+    if (on) raf = requestAnimationFrame(frame); else cancelAnimationFrame(raf);
+  }
+
+  let resizeTimer = 0;
+  window.addEventListener('resize', () => { clearTimeout(resizeTimer); resizeTimer = setTimeout(build, 150); }, { passive: true });
+  document.addEventListener('visibilitychange', () => setRunning(true));
+  if ('IntersectionObserver' in window) {
+    new IntersectionObserver(entries => { visible = entries[0].isIntersecting; setRunning(true); }).observe(hero);
+  }
+  // Fonts and the carousel change the hero's height after first paint.
+  build(); setRunning(true);
+  window.addEventListener('load', build);
+  if (document.fonts && document.fonts.ready) document.fonts.ready.then(build);
 })();
 
 // ── Intersection observer: reveal animations

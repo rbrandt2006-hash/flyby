@@ -1,3 +1,4 @@
+import { useState } from "react";
 import { motion } from "framer-motion";
 import { Button } from "@/components/ui/button";
 import { Badge } from "@/components/ui/badge";
@@ -12,7 +13,8 @@ import {
   DollarSign,
   Check,
   Clock,
-  AlertTriangle
+  AlertTriangle,
+  Trash2
 } from "lucide-react";
 import { cn } from "@/lib/utils";
 import { format, parseISO, differenceInDays } from "date-fns";
@@ -24,6 +26,8 @@ interface CalendarTripPreviewProps {
   onClose: () => void;
   onViewTrip: () => void;
   onConfirmTrip?: (tripId: string) => void;
+  /** Remove the trip from Flyby (asks first). Bookings with airlines/hotels aren't cancelled. */
+  onDeleteTrip?: (tripId: string) => void;
   hasConflict: boolean;
 }
 
@@ -33,8 +37,11 @@ export function CalendarTripPreview({
   onClose, 
   onViewTrip,
   onConfirmTrip,
+  onDeleteTrip,
   hasConflict 
 }: CalendarTripPreviewProps) {
+  const [confirmingDelete, setConfirmingDelete] = useState(false);
+  const booked = Boolean(trip.flight?.bookingReference || trip.hotel?.reserved);
   const startDate = parseISO(trip.startDate);
   const endDate = parseISO(trip.endDate);
   const nights = differenceInDays(endDate, startDate);
@@ -183,6 +190,39 @@ export function CalendarTripPreview({
             <ExternalLink className="w-4 h-4 mr-2" />
             View Trip Details
           </Button>
+          {onDeleteTrip && !confirmingDelete && (
+            <Button
+              className="w-full text-destructive hover:text-destructive hover:bg-destructive/10"
+              size="sm"
+              variant="ghost"
+              onClick={() => setConfirmingDelete(true)}
+            >
+              <Trash2 className="w-4 h-4 mr-2" />
+              Delete trip
+            </Button>
+          )}
+          {onDeleteTrip && confirmingDelete && (
+            <div className="rounded-lg border border-destructive/30 bg-destructive/5 p-3 space-y-2">
+              <p className="text-xs text-foreground">
+                {booked
+                  ? `This removes the trip from Flyby but doesn't cancel ${trip.flight?.bookingReference ? `the flight (confirmation ${trip.flight.bookingReference})` : ""}${trip.flight?.bookingReference && trip.hotel?.reserved ? " or " : ""}${trip.hotel?.reserved ? "the hotel reservation" : ""}. Cancel those with the airline or hotel.`
+                  : "This removes the trip from Flyby. Nothing on it was booked, so there's nothing to cancel."}
+              </p>
+              <div className="flex gap-2">
+                <Button size="sm" variant="outline" className="flex-1" onClick={() => setConfirmingDelete(false)}>
+                  Keep it
+                </Button>
+                <Button
+                  size="sm"
+                  variant="destructive"
+                  className="flex-1"
+                  onClick={() => { onDeleteTrip(trip.id); onClose(); }}
+                >
+                  Delete trip
+                </Button>
+              </div>
+            </div>
+          )}
         </div>
       </motion.div>
     </>

@@ -422,6 +422,34 @@ function isFollowUpIntent(text: string): boolean {
  * current search's, or a different starting airport or departure day.
  * Airline names ("Emirates", "United") name no place, so they stay follow-ups.
  */
+/** What each requirement no flight could meet means, for "Book it for me" to say why it didn't pick. */
+const UNMET_REASON: Record<string, string> = {
+  arriveBy: "no flight lands in time for the meeting",
+  leaveAfter: "no flight home leaves after the meeting ends",
+  maxStops: "no flight has as few stops as you asked for",
+  maxBudget: "every fare is over the budget you gave",
+  policyMaxFare: "every fare is above your company's fare limit",
+  policyMaxClass: "no fare is in a cabin your company's policy allows",
+};
+
+/**
+ * Why "Book it for me" can't pick from these results, or null when it can.
+ * The same rules as applyAutoSelection, so what it says matches what it did.
+ */
+function autoPickBlocker(built: { flights: Flight[]; ranking?: RankingSummary }): string | null {
+  const flight = built.flights[0];
+  if (!flight) return "no flights came back for these dates";
+  const unmet = built.ranking?.unmet ?? [];
+  if (unmet.length) return UNMET_REASON[unmet[0]] || "no flight meets everything this trip needs";
+  if (flight.ranking && !flight.ranking.eligible) {
+    return (flight.ranking.issues[0] || "no flight meets everything this trip needs").replace(/\.$/, "");
+  }
+  return null;
+}
+
+const autoPickNote = (reason: string) =>
+  `"Book it for me" is on, but I left this one to you: ${reason}. Pick the option that works best below.`;
+
 function isNewTripRequest(
   text: string,
   current: { origin: string; destination: string; departureDate: string } | null,
@@ -997,13 +1025,16 @@ export default function Dashboard() {
         // disagree with any choice.
         const planned = autoPlan && applyAutoSelection(result, built);
         if (planned && autoBook) setPendingAutoBook(true);
+        const blocker = autoPlan && !planned ? autoPickBlocker(built) : null;
         pushAssistantResults(
           built,
           planned
             ? autoBook
               ? "Picked your flight and hotel from your travel preferences and policy — just confirm payment to book."
               : "Planned this automatically from your travel preferences — review the itinerary below, or refine any part of it."
-            : undefined,
+            : blocker && built.flights.length > 0
+              ? autoPickNote(blocker)
+              : undefined,
         );
       }
     } catch {
@@ -1052,10 +1083,11 @@ export default function Dashboard() {
     // again for the new dates rather than dropping back to a list.
     const planned = Boolean(options.autoSelect) && applyAutoSelection(result, built);
     if (planned && autoBook) setPendingAutoBook(true);
+    const blocker = options.autoSelect && !planned && built.flights.length > 0 ? autoPickBlocker(built) : null;
     pushAssistantResults(
       built,
       built.flights.length > 0
-        ? `Moved the trip ${shiftWords(days)}, to ${built.chips.dateLabel}. These are live fares for the new dates.`
+        ? `Moved the trip ${shiftWords(days)}, to ${built.chips.dateLabel}. These are live fares for the new dates.${blocker ? ` ${autoPickNote(blocker)}` : ""}`
         : `Moved the trip ${shiftWords(days)}, to ${built.chips.dateLabel}.`,
     );
     return true;
@@ -2115,22 +2147,47 @@ export default function Dashboard() {
               Here is what you will see
             </p>
             {/* An example of a trip Flyby found, not a real one: it only shows
-                what to expect, so its buttons are pictures and do nothing. */}
-            <div className="flex flex-col sm:flex-row sm:items-center gap-3 rounded-2xl border border-border/60 bg-card p-4 shadow-sm" aria-label="Example of a trip Flyby found">
-              <div className="flex items-start gap-3 min-w-0 flex-1">
+                what to expect, so its buttons are pictures and do nothing. It
+                shows the flight and the hotel, so it's clear Flyby books both
+                and you only confirm — not just another flight search. */}
+            <div className="rounded-2xl border border-border/60 bg-card p-4 shadow-sm" aria-label="Example of a trip Flyby found: a flight and a hotel, booked together">
+              <div className="flex items-start gap-3">
                 <div className="w-9 h-9 rounded-lg bg-cta/10 flex items-center justify-center shrink-0">
                   <Send className="w-4 h-4 text-cta" />
                 </div>
-                <div className="min-w-0">
+                <div className="min-w-0 flex-1">
                   <p className="text-sm font-semibold text-foreground">London trip, Nov 12–15 · $1,214</p>
                   <p className="text-xs text-muted-foreground mt-0.5">
                     Flyby found the best flight and hotel for you. <span className="font-medium text-success">$231 under average.</span>
                   </p>
+                  <ul className="mt-3 space-y-2">
+                    <li className="flex items-center gap-2.5 text-xs">
+                      <span className="w-6 h-6 rounded-md bg-muted flex items-center justify-center shrink-0">
+                        <Plane className="w-3.5 h-3.5 text-muted-foreground" />
+                      </span>
+                      <span className="min-w-0 flex-1 text-muted-foreground">
+                        <span className="font-medium text-foreground">Flight</span> · Round trip SFO ⇄ LHR, nonstop
+                      </span>
+                      <span className="shrink-0 font-medium tabular-nums text-foreground">$642</span>
+                    </li>
+                    <li className="flex items-center gap-2.5 text-xs">
+                      <span className="w-6 h-6 rounded-md bg-muted flex items-center justify-center shrink-0">
+                        <Building2 className="w-3.5 h-3.5 text-muted-foreground" />
+                      </span>
+                      <span className="min-w-0 flex-1 text-muted-foreground">
+                        <span className="font-medium text-foreground">Hotel</span> · 4-star, Covent Garden, 3 nights
+                      </span>
+                      <span className="shrink-0 font-medium tabular-nums text-foreground">$572</span>
+                    </li>
+                  </ul>
                 </div>
               </div>
-              <div className="flex shrink-0 gap-2 self-end sm:self-auto pointer-events-none select-none" aria-hidden="true">
-                <span className={buttonVariants({ variant: "outline", size: "sm" })}>No</span>
-                <span className={buttonVariants({ variant: "cta", size: "sm" })}>Yes, book it</span>
+              <div className="mt-3 flex flex-col sm:flex-row sm:items-center gap-3 border-t border-border/50 pt-3">
+                <p className="flex-1 text-xs text-muted-foreground">Flight and hotel book together. You just confirm.</p>
+                <div className="flex shrink-0 gap-2 self-end sm:self-auto pointer-events-none select-none" aria-hidden="true">
+                  <span className={buttonVariants({ variant: "outline", size: "sm" })}>No</span>
+                  <span className={buttonVariants({ variant: "cta", size: "sm" })}>Yes, book it</span>
+                </div>
               </div>
             </div>
           </>

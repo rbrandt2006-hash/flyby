@@ -581,9 +581,20 @@ export default function Trips() {
   };
 
 
+  /**
+   * Delete a trip everywhere this page shows it. Besides the trip list, the
+   * page keeps a copy of the server's trips (merged into the calendar); without
+   * dropping it from there too, a deleted trip stayed on the calendar until a
+   * reload. Stored ids can carry an owner suffix ("trip_1~abcd1234").
+   */
+  const removeTrip = (tripId: string) => {
+    deleteLocalTrip(tripId);
+    setTrips((prev) => prev.filter((t) => t.id !== tripId && !t.id.startsWith(`${tripId}~`)));
+  };
+
   const handleConfirmDelete = () => {
     if (tripToDelete) {
-      deleteLocalTrip(tripToDelete.id);
+      removeTrip(tripToDelete.id);
       toast.success("Trip deleted");
       setDeleteConfirmOpen(false);
       setTripToDelete(null);
@@ -971,6 +982,16 @@ export default function Trips() {
         trips={allCalendarTrips}
         calendarEvents={agent.events}
         calendarProvider={agent.provider}
+        onDeleteTrip={(tripId) => {
+          removeTrip(tripId);
+          toast.success("Trip deleted");
+        }}
+        meetingsNeedingTrips={agent.unbooked.map((m) => m.proposal)}
+        onPlanMeeting={(proposal) => {
+          // The same planning flow as everywhere else, with the meeting attached.
+          stashPlannerPrefill(proposalQuery(proposal), proposal);
+          navigate("/dashboard");
+        }}
         onConfirmTrip={(tripId) => {
           setCalendarViewOpen(false);
           bookTripForReal(localTrips.find(t => t.id === tripId));

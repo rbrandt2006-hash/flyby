@@ -41,6 +41,7 @@ import {
 import { useNavigate } from "react-router-dom";
 import type { LocalTrip } from "@/hooks/useTrips";
 import type { CalendarProvider, UnifiedCalendarEvent } from "@/services/calendarSync";
+import type { TripProposal } from "@/services/calendarTrips";
 import { CalendarTripPreview } from "./CalendarTripPreview";
 import { TripConflictPanel } from "./TripConflictPanel";
 import { CalendarExportModal } from "./CalendarExportModal";
@@ -62,6 +63,15 @@ interface TripCalendarViewProps {
    */
   calendarEvents?: UnifiedCalendarEvent[];
   calendarProvider?: CalendarProvider;
+  /** Remove a trip from Flyby (the preview card asks first). */
+  onDeleteTrip?: (tripId: string) => void;
+  /**
+   * Meetings Flyby thinks need a trip that isn't booked yet. They stand out on
+   * the calendar instead of sitting with the other (quiet) meetings.
+   */
+  meetingsNeedingTrips?: TripProposal[];
+  /** Plan the trip for one of those meetings. */
+  onPlanMeeting?: (proposal: TripProposal) => void;
 }
 
 interface TripConflict {
@@ -73,6 +83,7 @@ interface TripConflict {
 
 export function TripCalendarView({
   open, onClose, trips, onConfirmTrip, calendarEvents = [], calendarProvider = null,
+  onDeleteTrip, meetingsNeedingTrips = [], onPlanMeeting,
 }: TripCalendarViewProps) {
   const navigate = useNavigate();
   const [viewMode, setViewMode] = useState<ViewMode>("month");
@@ -100,6 +111,17 @@ export function TripCalendarView({
     [calendarEvents],
   );
   const providerLabel = calendarProvider === "outlook" ? "Outlook" : "Google Calendar";
+  // Meeting id → the trip Flyby would plan for it.
+  const needsTripByEvent = useMemo(() => {
+    const map = new Map<string, TripProposal>();
+    meetingsNeedingTrips.forEach((proposal) => proposal.eventIds.forEach((id) => map.set(id, proposal)));
+    return map;
+  }, [meetingsNeedingTrips]);
+  const planMeeting = (proposal: TripProposal) => {
+    if (!onPlanMeeting) return;
+    onClose();
+    onPlanMeeting(proposal);
+  };
 
   // All trips shown on calendar - drafts shown as tentative
   const calendarTrips = useMemo(() => {
@@ -294,6 +316,7 @@ export function TripCalendarView({
                 {calendarTrips.length} trip{calendarTrips.length !== 1 ? 's' : ''}
                 {tentativeTripIds.size > 0 && ` · ${tentativeTripIds.size} tentative`}
                 {meetings.length > 0 && ` · ${meetings.length} meeting${meetings.length !== 1 ? 's' : ''} from ${providerLabel}`}
+                {meetingsNeedingTrips.length > 0 && ` · ${meetingsNeedingTrips.length} need${meetingsNeedingTrips.length === 1 ? 's' : ''} a trip`}
               </p>
             </div>
           </div>
@@ -528,16 +551,33 @@ export function TripCalendarView({
                     {calendarDays.map((day) => (
                       <div key={day.toISOString()} className="border-l border-border/10 h-full" />
                     ))}
-                    <div
-                      title={event.location || undefined}
-                      className="absolute top-2 bottom-2 rounded-lg flex items-center px-3 text-[11px] border border-dashed border-border/60 bg-muted/30 text-muted-foreground"
-                      style={{
-                        left: `${(clampedStart / totalDays) * 100}%`,
-                        width: `${(span / totalDays) * 100}%`,
-                      }}
-                    >
-                      <span className="truncate">{event.title}</span>
-                    </div>
+                    {needsTripByEvent.get(event.id) ? (
+                      <button
+                        type="button"
+                        onClick={() => planMeeting(needsTripByEvent.get(event.id)!)}
+                        disabled={!onPlanMeeting}
+                        title={`Needs a trip to ${needsTripByEvent.get(event.id)!.destinationCity}`}
+                        className="absolute top-2 bottom-2 rounded-lg flex items-center gap-1.5 px-3 text-[11px] font-medium border border-amber-500/40 bg-amber-500/10 text-amber-800 dark:text-amber-300 hover:bg-amber-500/20"
+                        style={{
+                          left: `${(clampedStart / totalDays) * 100}%`,
+                          width: `${(span / totalDays) * 100}%`,
+                        }}
+                      >
+                        <Plane className="w-3 h-3 shrink-0" />
+                        <span className="truncate">{event.title} · Needs a trip</span>
+                      </button>
+                    ) : (
+                      <div
+                        title={event.location || undefined}
+                        className="absolute top-2 bottom-2 rounded-lg flex items-center px-3 text-[11px] border border-dashed border-border/60 bg-muted/30 text-muted-foreground"
+                        style={{
+                          left: `${(clampedStart / totalDays) * 100}%`,
+                          width: `${(span / totalDays) * 100}%`,
+                        }}
+                      >
+                        <span className="truncate">{event.title}</span>
+                      </div>
+                    )}
                   </div>
                 </div>
               );
@@ -645,21 +685,43 @@ export function TripCalendarView({
                     </div>
                   )}
 
-                  {/* Meetings from the connected calendar. Deliberately quieter
-                      than trips — they are context for planning, not something
-                      Flyby booked. */}
-                  {dayMeetings.slice(0, viewMode === "month" ? 2 : 5).map((event) => (
-                    <div
-                      key={`meeting-${event.id}`}
-                      title={`${event.title}${event.location ? ` — ${event.location}` : ""}`}
-                      className="w-full text-left px-2 py-1 rounded-lg text-[11px] truncate border border-dashed border-border/60 bg-muted/30 text-muted-foreground"
-                    >
-                      <div className="flex items-center gap-1.5">
-                        <CalendarDays className="w-3 h-3 shrink-0 opacity-70" />
-                        <span className="truncate">{event.title}</span>
+                  {/* Meetings from the connected calendar. Quieter than trips —
+                      they are context, not something Flyby booked — except a
+                      meeting that needs a trip nobody has planned yet, which
+                      stands out and plans the trip when clicked. */}
+                  {dayMeetings.slice(0, viewMode === "month" ? 2 : 5).map((event) => {
+                    const proposal = needsTripByEvent.get(event.id);
+                    if (proposal) {
+                      return (
+                        <button
+                          key={`meeting-${event.id}`}
+                          type="button"
+                          onClick={(e) => { e.stopPropagation(); planMeeting(proposal); }}
+                          disabled={!onPlanMeeting}
+                          title={`${event.title} needs a trip to ${proposal.destinationCity}. ${onPlanMeeting ? "Click to plan it." : ""}`}
+                          className="w-full text-left px-2 py-1 rounded-lg text-[11px] truncate border border-amber-500/40 bg-amber-500/10 text-amber-800 dark:text-amber-300 hover:bg-amber-500/20 transition-colors"
+                        >
+                          <div className="flex items-center gap-1.5">
+                            <Plane className="w-3 h-3 shrink-0" />
+                            <span className="truncate font-medium">{event.title}</span>
+                          </div>
+                          <div className="text-[10px] opacity-80 truncate pl-[18px]">Needs a trip · Plan</div>
+                        </button>
+                      );
+                    }
+                    return (
+                      <div
+                        key={`meeting-${event.id}`}
+                        title={`${event.title}${event.location ? ` — ${event.location}` : ""}`}
+                        className="w-full text-left px-2 py-1 rounded-lg text-[11px] truncate border border-dashed border-border/60 bg-muted/30 text-muted-foreground"
+                      >
+                        <div className="flex items-center gap-1.5">
+                          <CalendarDays className="w-3 h-3 shrink-0 opacity-70" />
+                          <span className="truncate">{event.title}</span>
+                        </div>
                       </div>
-                    </div>
-                  ))}
+                    );
+                  })}
                   {dayMeetings.length > (viewMode === "month" ? 2 : 5) && (
                     <div className="text-[10px] text-muted-foreground/70 px-2">
                       +{dayMeetings.length - (viewMode === "month" ? 2 : 5)} more meetings
@@ -682,6 +744,7 @@ export function TripCalendarView({
             onClose={() => setSelectedTrip(null)}
             onViewTrip={() => handleViewTrip(selectedTrip.id)}
             onConfirmTrip={onConfirmTrip}
+            onDeleteTrip={onDeleteTrip}
             hasConflict={conflictingTripIds.has(selectedTrip.id)}
           />
         )}
