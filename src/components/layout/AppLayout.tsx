@@ -22,7 +22,14 @@ const baseNavItems = [
   { label: "Settings", path: "/settings" },
 ];
 
-export default function AppLayout({ children }: { children: ReactNode }) {
+export default function AppLayout({ children, persistent }: {
+  children: ReactNode;
+  /**
+   * Kept mounted across pages, unlike `children` (which is redrawn for each
+   * route). The trip planner lives here so it isn't reset by navigating.
+   */
+  persistent?: ReactNode;
+}) {
   const location = useLocation();
   const { isAdmin } = useUserRole();
   // The company dashboard is the Company tab of the Team page, not its own item.
@@ -139,13 +146,19 @@ export default function AppLayout({ children }: { children: ReactNode }) {
             No AnimatePresence/exit so the new page renders immediately instead
             of waiting for the old page to animate out (no blank flash). */}
         <motion.main
-          key={location.pathname}
-          initial={{ opacity: 0, y: 8 }}
           animate={{ opacity: contentReady ? 1 : 0, y: contentReady ? 0 : 8 }}
           transition={{ duration: 0.15, ease: [0.25, 0.1, 0.25, 1] }}
           className="flex-1 w-full max-w-[90rem] mx-auto px-6 lg:px-10 py-8"
         >
-          {children}
+          <motion.div
+            key={location.pathname}
+            initial={{ opacity: 0, y: 8 }}
+            animate={{ opacity: 1, y: 0 }}
+            transition={{ duration: 0.15, ease: [0.25, 0.1, 0.25, 1] }}
+          >
+            {children}
+          </motion.div>
+          {persistent}
         </motion.main>
 
         {/* Mobile bottom navigation */}

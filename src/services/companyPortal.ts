@@ -231,6 +231,17 @@ export const sendExpenseForApproval = (expenseId: string, approverId: string, no
     body: JSON.stringify({ approverId, note, includeReceipt }),
   });
 
+/** A whole expense report: every expense in it goes to one manager, with one email. */
+export const sendExpenseReport = (approverId: string, expenseIds: string[], title: string, note: string) =>
+  call<{
+    expenses: SentExpense[];
+    report: { id: string; title: string; count: number; total: number };
+    skipped: { missing: string[]; approved: string[] };
+  }>("/reports/send", {
+    method: "POST",
+    body: JSON.stringify({ approverId, expenseIds, title, note, includeReceipt: true }),
+  });
+
 export const unsendExpense = (expenseId: string) =>
   call<{ expense: SentExpense }>(`/expenses/${encodeURIComponent(expenseId)}/unsend`, { method: "POST", body: "{}" });
 

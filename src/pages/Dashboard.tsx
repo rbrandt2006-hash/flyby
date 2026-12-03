@@ -22,7 +22,7 @@ import { Badge } from "@/components/ui/badge";
 import { toast } from "sonner";
 import { parsePurpose } from "@/services/tripTemplates";
 import { parseTravelRequest, parseTravelRequestSmart, parseTravelRequestCached, pinTravelDates, shiftTravelRequest } from "@/services/travelSearchParser";
-import { takePlannerPrefill, proposalQuery, type CalendarTripContext, type TripProposal } from "@/services/calendarTrips";
+import { takePlannerPrefill, proposalQuery, OPEN_PLANNER_EVENT, type CalendarTripContext, type TripProposal } from "@/services/calendarTrips";
 import { useTripAgent } from "@/hooks/useTripAgent";
 import { isCheckoutFlight, isLiveFlightId, searchRealFlights, searchRealFlightsDetailed } from "@/services/duffelFlights";
 import { FlightBookingModal } from "@/components/booking/FlightBookingModal";
@@ -529,7 +529,16 @@ const travelJourneyStatuses = [
 // No fabricated colleagues. Populated from real team travel data when available.
 const teamTraveling = [];
 
-export default function Dashboard() {
+/**
+ * Home, and the trip planner.
+ *
+ * Mounted once by the app layout and kept across every page, so the planner's
+ * chat window opens wherever the traveler is ("Plan trip" on Trips plans the
+ * trip right there) and a search or booking keeps going while they move around.
+ * `showHome` is true on /dashboard, where the home page itself is shown; on
+ * every other page only the planner (and the dialogs it opens) is.
+ */
+export default function Dashboard({ showHome = true }: { showHome?: boolean } = {}) {
   const { user } = useAuth();
   const navigate = useNavigate();
   const { demoMode } = useDemoMode();
@@ -602,6 +611,16 @@ export default function Dashboard() {
   useEffect(() => { if (planResult) setChatOpen(true); }, [planResult]);
   useEffect(() => { if (isPlanning) setChatOpen(true); }, [isPlanning]);
   useEffect(() => { if (error) setChatOpen(true); }, [error]);
+  // openPlanner() from any page: open the window, and plan the trip it names.
+  const [prefillTick, setPrefillTick] = useState(0);
+  useEffect(() => {
+    const open = () => {
+      setChatOpen(true);
+      setPrefillTick((n) => n + 1);
+    };
+    window.addEventListener(OPEN_PLANNER_EVENT, open);
+    return () => window.removeEventListener(OPEN_PLANNER_EVENT, open);
+  }, []);
   // /dashboard?chat=new — e.g. "New Trip" on the Trips page — opens it straight away.
   const [searchParams, setSearchParams] = useSearchParams();
   useEffect(() => {
@@ -611,6 +630,13 @@ export default function Dashboard() {
     next.delete("chat");
     setSearchParams(next, { replace: true });
   }, [searchParams, setSearchParams]);
+
+  // A finished booking goes to Trips. The planner stays mounted on every page,
+  // so its window is closed on the way rather than left open over the trip.
+  const leaveForTrips = useCallback(() => {
+    setChatOpen(false);
+    navigate("/trips");
+  }, [navigate]);
 
   // "Sync calendar" on the home page's Calendar card (moved here from Trips).
   const [calendarDialogOpen, setCalendarDialogOpen] = useState(false);
@@ -1205,10 +1231,11 @@ export default function Dashboard() {
   // deferred call doesn't use the first render's stale closure.
   const runInitialPlanRef = useRef(runInitialPlan);
   runInitialPlanRef.current = runInitialPlan;
-  const prefillConsumedRef = useRef(false);
+  // Checked once preferences have loaded, whenever openPlanner() is called, and
+  // on arriving at Home (an older link that leaves a request and navigates).
+  // Taking the request removes it, so each one runs once.
   useEffect(() => {
-    if (travelPrefsLoading || prefillConsumedRef.current) return;
-    prefillConsumedRef.current = true;
+    if (travelPrefsLoading) return;
     // A request left by another page — a meeting from the calendar arrives
     // with its travel days and meeting time attached.
     const prefill = takePlannerPrefill();
@@ -1217,7 +1244,7 @@ export default function Dashboard() {
       // Run on next tick so other state is settled
       setTimeout(() => { runInitialPlanRef.current(prefill.query, prefill.calendar ?? null); }, 50);
     }
-  }, [travelPrefsLoading]);
+  }, [travelPrefsLoading, prefillTick, showHome]);
 
 
 
@@ -1597,7 +1624,7 @@ export default function Dashboard() {
     toast.success(`United booking added — confirmation ${booking.confirmationCode}`, {
       description: `Saved to your trips with a $${booking.totalPaid.toFixed(2)} flight expense. No hotel is included.`,
     });
-    navigate("/trips");
+    leaveForTrips();
   };
 
   /**
@@ -1626,7 +1653,7 @@ export default function Dashboard() {
       setFlightResults([]);
       clearBookingFlow();
       setTripInput("");
-      navigate("/trips");
+      leaveForTrips();
       return;
     }
     if (existing?.status === "in_flight") {
@@ -1805,7 +1832,7 @@ export default function Dashboard() {
           description: tripHotel ? undefined : "No hotel is included on this trip.",
           action: { label: "View Calendar", onClick: () => navigate("/trips?view=calendar") },
         });
-        navigate("/trips");
+        leaveForTrips();
       }
     } catch (err) {
       // Clear the in_flight marker so the user can retry
@@ -1980,7 +2007,8 @@ export default function Dashboard() {
     toast.success("Trip removed");
   };
 
-  const { trips: localTrips } = useTrips();
+  // The same trip list as above: a second copy of it went stale after a delete.
+  const localTrips = savedTrips;
 
   const formatTripDates = useCallback((startDate: string | undefined, endDate: string | undefined): string => {
     try {
@@ -2048,8 +2076,11 @@ export default function Dashboard() {
   );
 
   return (
-    <motion.div initial="hidden" animate="visible" variants={containerVariants} className="max-w-6xl mx-auto space-y-10 pb-36 md:pb-24">
+    <motion.div initial="hidden" animate="visible" variants={containerVariants} className={showHome ? "max-w-6xl mx-auto space-y-10 pb-36 md:pb-24" : "hidden"}>
+      {/* Off Home only the planner is shown. Everything below that isn't part of
+          the home page opens in a portal, so it works from any page. */}
 
+      {showHome && (<>
       {/* ─── HOME (Ryan's design): one job — get the calendar connected, then
           show what Flyby found on it. Planning itself is in the chat window
           behind the button in the corner. ─── */}
@@ -2193,6 +2224,7 @@ export default function Dashboard() {
           </>
         )}
       </motion.section>
+      </>)}
 
       {/* ─── HOTEL SELECTION STEP ─── */}
       <HotelSelectionPage
@@ -2206,7 +2238,7 @@ export default function Dashboard() {
       />
 
       {/* ─── UPCOMING TRIPS (only when there are some) ─── */}
-      {upcomingTrips.length > 0 && (
+      {showHome && upcomingTrips.length > 0 && (
       <ScrollReveal delay={0.1}>
         <div className="max-w-3xl mx-auto">
         <div className="flex items-center justify-between mb-3">
@@ -2404,7 +2436,7 @@ export default function Dashboard() {
           if (open) return;
           // Closed — reserved or not, the trip is already saved. Go to it.
           setHotelReservation(null);
-          navigate("/trips");
+          leaveForTrips();
         }}
       />
 

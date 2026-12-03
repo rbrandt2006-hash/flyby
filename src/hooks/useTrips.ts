@@ -713,6 +713,8 @@ export function useTrips() {
 
   return {
     trips,
+    /** True once the first load from the server has finished. */
+    ready: tripsReady,
     createTrip,
     updateTrip,
     reassessTrip,

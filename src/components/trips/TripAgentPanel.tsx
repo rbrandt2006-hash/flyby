@@ -26,7 +26,8 @@ interface TripAgentPanelProps {
   /** Plan the trip for a meeting — opens the normal planner with it filled in. */
   onBookMeeting: (proposal: TripProposal) => void;
   onRebookTrip: (trip: LocalTrip) => void;
-  onOpenExpenses: () => void;
+  /** Opens Expenses; with a trip, on that trip's expense report. */
+  onOpenExpenses: (trip?: { id: string; destination: string }) => void;
 }
 
 export function TripAgentPanel({
@@ -129,7 +130,7 @@ export function TripAgentPanel({
               icon={<Receipt className="w-4 h-4 text-success" />}
               text={report.summary}
               actionLabel="Review report"
-              onAction={onOpenExpenses}
+              onAction={() => onOpenExpenses(report.trip)}
             />
           ))}
         </CardContent>

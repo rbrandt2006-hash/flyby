@@ -499,6 +499,21 @@ export function stashPlannerPrefill(query: string, calendar?: CalendarTripContex
   }
 }
 
+/** The event the trip planner listens for (see `openPlanner`). */
+export const OPEN_PLANNER_EVENT = "flyby:open-planner";
+
+/**
+ * Open the trip planner where the traveler is, on any page.
+ *
+ * The planner stays mounted across the app, so this doesn't navigate. With a
+ * request it plans that trip straight away (a calendar meeting goes with it, so
+ * the trip stays linked to the meeting); without one it just opens the chat.
+ */
+export function openPlanner(query?: string, calendar?: CalendarTripContext) {
+  if (query) stashPlannerPrefill(query, calendar);
+  window.dispatchEvent(new CustomEvent(OPEN_PLANNER_EVENT));
+}
+
 /** Take the waiting request, if there is one. It is removed so it runs once. */
 export function takePlannerPrefill(): { query: string; calendar?: CalendarTripContext } | null {
   try {

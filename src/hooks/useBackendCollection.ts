@@ -66,6 +66,18 @@ function writeCache<T>(key: string, value: T) {
 /** Saves currently in flight, per endpoint. A fresh load waits for these. */
 const pendingSaves = new Map<string, Promise<void>>();
 
+/**
+ * Every mounted copy of a collection, by cache key.
+ *
+ * Several components can hold the same collection at once (the planner stays
+ * mounted on every page, beside the page's own copy). Each copy used to keep
+ * its own state, so a trip deleted in one was still in the other, and the
+ * stale copy's next save (an assessment arriving, say) put the deleted trip
+ * back on the server. A change made in one copy is now handed to the others.
+ */
+type Receiver = (value: unknown) => void;
+const peers = new Map<string, Set<Receiver>>();
+
 const unsavedKey = (cacheKey: string) => `${cacheKey}::unsaved`;
 
 function currentUserId(): string | null {
@@ -198,6 +210,25 @@ export function useBackendCollection<T>({
   const ownUnsavedRef = useRef(false);
   // Changes made before the first load finished; re-applied on top of what loads.
   const queuedRef = useRef<Array<React.SetStateAction<T>>>([]);
+  // A value handed over by another copy. That copy saves it, so this one doesn't.
+  const adoptedRef = useRef<{ value: T } | null>(null);
+  // How other copies hand this one a change. Stable for the instance's life.
+  const receiveRef = useRef<Receiver>((incoming: unknown) => {
+    // Not loaded yet: its own load reads the newest copy (the change is in the
+    // cache, marked unsaved), so there's nothing to take over here.
+    if (!loadedRef.current || !mountedRef.current) return;
+    const next = incoming as T;
+    latestRef.current = next;
+    adoptedRef.current = { value: next };
+    setValueState(next);
+  });
+
+  /** Hand a change made here to every other mounted copy of this collection. */
+  const shareWithPeers = useCallback((next: T) => {
+    peers.get(cacheKey)?.forEach((receive) => {
+      if (receive !== receiveRef.current) receive(next);
+    });
+  }, [cacheKey]);
 
   /**
    * The setter callers use. Same contract as `useState`'s, but the change is
@@ -224,8 +255,23 @@ export function useBackendCollection<T>({
         markUnsaved(cacheKey);
         ownUnsavedRef.current = true;
       }
+      shareWithPeers(next);
     }
     setValueState(next);
+  }, [cacheKey, shareWithPeers]);
+
+  // Join the other copies of this collection for as long as this one is mounted.
+  useEffect(() => {
+    const receive = receiveRef.current;
+    let group = peers.get(cacheKey);
+    if (!group) {
+      group = new Set();
+      peers.set(cacheKey, group);
+    }
+    group.add(receive);
+    return () => {
+      group?.delete(receive);
+    };
   }, [cacheKey]);
 
   // -- load -----------------------------------------------------------------
@@ -264,6 +310,8 @@ export function useBackendCollection<T>({
           markUnsaved(cacheKey);
           ownUnsavedRef.current = true;
         }
+        // Copies that loaded earlier haven't seen these changes yet.
+        shareWithPeers(settled);
       }
       setValueState(settled);
       setReady(true);
@@ -321,7 +369,10 @@ export function useBackendCollection<T>({
         dropForeignMarker(cacheKey, userId);
 
         const empty = isEmpty ? isEmpty(incoming) : false;
-        if (empty && seed) {
+        // The server says whether this account already had its starting data
+        // (`seeded`). If it did, an empty list is the traveler's own doing —
+        // they deleted everything — and seeding again would undo that.
+        if (empty && seed && body?.seeded !== true) {
           // Nothing on the server yet: seed once, then let the save below
           // persist it so the seed exists everywhere the user signs in.
           const seeded = seed();
@@ -348,6 +399,12 @@ export function useBackendCollection<T>({
 
   useEffect(() => {
     if (!loadedRef.current) return;
+
+    // Handed over by another copy, which saves it itself: nothing to do here.
+    if (adoptedRef.current && adoptedRef.current.value === value) {
+      adoptedRef.current = null;
+      return;
+    }
 
     writeCache(cacheKey, value);
     if (!signedIn) return;

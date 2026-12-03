@@ -34,8 +34,10 @@ import { toast } from "sonner";
 import { 
   Plane, Building2, Utensils, Car, CreditCard, Receipt, AlertCircle,
   Send, Flag, CheckCircle, ArrowRight, Plus, Check, Gamepad2, Briefcase,
-  ChevronDown, ChevronUp, Filter, BarChart3
+  ChevronDown, ChevronUp, Filter, BarChart3, FileText
 } from "lucide-react";
+import { useSearchParams } from "react-router-dom";
+import { ExpenseReportDialog } from "@/components/expenses/ExpenseReportDialog";
 
 const categoryIcons: Record<string, typeof Plane> = {
   flight: Plane,
@@ -222,6 +224,21 @@ export default function Expenses() {
   const [isCardModalOpen, setIsCardModalOpen] = useState(false);
   const [isAddExpenseOpen, setIsAddExpenseOpen] = useState(false);
   const [isSendSupervisorOpen, setIsSendSupervisorOpen] = useState(false);
+
+  // The expense report Flyby drafts for a trip. /expenses?report=<trip> (e.g.
+  // "Review report" on Trips) opens it on that trip.
+  const [reportOpen, setReportOpen] = useState(false);
+  const [reportTrip, setReportTrip] = useState<string | null>(null);
+  const [searchParams, setSearchParams] = useSearchParams();
+  useEffect(() => {
+    const wanted = searchParams.get("report");
+    if (wanted === null) return;
+    setReportTrip(wanted || null);
+    setReportOpen(true);
+    const next = new URLSearchParams(searchParams);
+    next.delete("report");
+    setSearchParams(next, { replace: true });
+  }, [searchParams, setSearchParams]);
   const [isDisputeOpen, setIsDisputeOpen] = useState(false);
 
   // Demo drawer + analytics state
@@ -401,6 +418,19 @@ export default function Expenses() {
     applyApprovalState(selectedExpense, saved);
   };
 
+  // A whole report went to a manager: every expense on it is now with them.
+  const handleReportSent = (saved: SentExpense[]) => {
+    for (const item of saved) {
+      updateExpense(item.id, {
+        status: item.status as Expense["status"],
+        supervisorSentAt: item.supervisorSentAt,
+        supervisorName: item.supervisorName,
+        supervisorId: item.supervisorId,
+        approval: item.approval,
+      });
+    }
+  };
+
   const handleUndoSubmission = async () => {
     if (!selectedExpense) return;
     const expense = selectedExpense;
@@ -452,12 +482,18 @@ export default function Expenses() {
           <h1 className="text-3xl font-bold tracking-tight">Expenses</h1>
           <p className="text-muted-foreground mt-1">Track and manage your business expenses by trip</p>
         </div>
-        <motion.div whileHover={{ scale: 1.02 }} whileTap={{ scale: 0.98 }}>
-          <Button className="rounded-xl" onClick={() => setIsAddExpenseOpen(true)}>
-            <Plus className="w-4 h-4 mr-2" />
-            Add expense
+        <div className="flex items-center gap-2">
+          <Button variant="outline" className="rounded-xl" onClick={() => { setReportTrip(null); setReportOpen(true); }}>
+            <FileText className="w-4 h-4 mr-2" />
+            Expense report
           </Button>
-        </motion.div>
+          <motion.div whileHover={{ scale: 1.02 }} whileTap={{ scale: 0.98 }}>
+            <Button className="rounded-xl" onClick={() => setIsAddExpenseOpen(true)}>
+              <Plus className="w-4 h-4 mr-2" />
+              Add expense
+            </Button>
+          </motion.div>
+        </div>
       </motion.div>
 
       {/* AI Insights */}
@@ -746,6 +782,14 @@ export default function Expenses() {
       {/* Modals */}
       <ConnectCardModal open={isCardModalOpen} onOpenChange={setIsCardModalOpen} onSuccess={handleCardLinked} onCardsChange={setLinkedCards} />
       <AddExpenseModal open={isAddExpenseOpen} onOpenChange={setIsAddExpenseOpen} onSave={handleAddExpense} />
+      <ExpenseReportDialog
+        open={reportOpen}
+        onOpenChange={setReportOpen}
+        expenses={expenses}
+        initialTrip={reportTrip}
+        onUpdateExpense={updateExpense}
+        onSent={handleReportSent}
+      />
       {selectedExpense && (
         <>
           <SendToSupervisorModal open={isSendSupervisorOpen} onOpenChange={setIsSendSupervisorOpen} expenseId={selectedExpense.id} expenseMerchant={selectedExpense.merchant} expenseAmount={selectedExpense.amount} onSent={handleExpenseSent} />

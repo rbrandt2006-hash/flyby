@@ -12,13 +12,11 @@ import { CalendarSyncDialog } from "@/components/calendar/CalendarSyncDialog";
 import { CalendarEventsDisplay } from "@/components/calendar/CalendarEventsDisplay";
 import { FlightSearchDialog, type FlightSelectionDraft } from "@/components/flights/FlightSearchDialog";
 import { NewTripWizard, type NewTripWizardResult } from "@/components/trips/NewTripWizard";
-import { TripCard, type Trip } from "@/components/trips/TripCard";
-import { TripEditDrawer } from "@/components/trips/TripEditDrawer";
 import { TripConfirmationModal } from "@/components/trips/TripConfirmationModal";
 import { RebookTripModal } from "@/components/trips/RebookTripModal";
 import { TripAgentPanel } from "@/components/trips/TripAgentPanel";
 import { useTripAgent } from "@/hooks/useTripAgent";
-import { proposalQuery, stashPlannerPrefill } from "@/services/calendarTrips";
+import { proposalQuery, openPlanner } from "@/services/calendarTrips";
 import { useExpenses } from "@/hooks/useExpenses";
 import { UndoConfirmationToast, useUndoConfirmation } from "@/components/trips/UndoConfirmationToast";
 import { ManagerApprovalPanel } from "@/components/trips/ManagerApprovalPanel";
@@ -65,7 +63,8 @@ export default function Trips() {
     deleteTrip: deleteLocalTrip,
     archiveTrip: archiveLocalTrip,
     unarchiveTrip: unarchiveLocalTrip,
-    rebookTrip
+    rebookTrip,
+    ready: tripsReady,
   } = useTrips();
 
   // The calendar-watching agent. It only reports; acting on a finding reuses the
@@ -97,14 +96,10 @@ export default function Trips() {
   const approvalDecisionFor = useCallback((_trip: LocalTrip | undefined) => {
     return { requiresApproval: false, reasons: [] as string[] };
   }, []);
-  const [trips, setTrips] = useState<Trip[]>([]);
-  const [loading, setLoading] = useState(true);
   const [calendarDialogOpen, setCalendarDialogOpen] = useState(false);
   const [calendarEvents, setCalendarEvents] = useState<CalendarEvent[]>([]);
   const [calendarConnected, setCalendarConnected] = useState(isCalendarConnected());
   const [bookingDialogOpen, setBookingDialogOpen] = useState(false);
-  const [selectedTrip, setSelectedTrip] = useState<Trip | null>(null);
-  const [detailPanelOpen, setDetailPanelOpen] = useState(false);
   const [selectedDraft, setSelectedDraft] = useState<LocalTrip | null>(null);
   const [deleteConfirmOpen, setDeleteConfirmOpen] = useState(false);
   const [tripToDelete, setTripToDelete] = useState<LocalTrip | null>(null);
@@ -159,52 +154,13 @@ export default function Trips() {
   const cancelledTrips = visibleLocalTrips.filter(t => t.status === "cancelled");
   const archivedTrips = visibleLocalTrips.filter(t => t.status === "archived");
 
-  // Backend trips - filter out cancelled ones from upcoming
-  const upcomingBackendTrips = trips.filter(t => t.status !== "cancelled" && t.status !== "archived");
-  const cancelledBackendTrips = trips.filter(t => t.status === "cancelled");
-
-  // Merge local + backend trips for the calendar view
-  const allCalendarTrips = useMemo(() => {
-    const localIds = new Set(localTrips.map(t => t.id));
-    const backendAsLocal: import("@/hooks/useTrips").LocalTrip[] = trips
-      .filter(t => !localIds.has(t.id))
-      .map(t => ({
-        id: t.id,
-        destination: t.destination,
-        startDate: t.start_date,
-        endDate: t.end_date,
-        purpose: t.purpose || "",
-        status: (t.status === "confirmed" || t.status === "draft" || t.status === "pending" || t.status === "cancelled" || t.status === "archived" ? t.status : "confirmed") as LocalTrip["status"],
-        approvalStatus: "none" as const,
-        calendarEventId: null,
-        calendarSyncError: null,
-        participants: [],
-        chatId: null,
-        flight: t.flight_details ? {
-          airline: (t.flight_details as any)?.airline || "",
-          departTime: (t.flight_details as any)?.departureTime || "",
-          returnTime: (t.flight_details as any)?.arrivalTime || "",
-        } : null,
-        hotel: t.hotel_details ? {
-          name: (t.hotel_details as any)?.name || "",
-          location: (t.hotel_details as any)?.address || "",
-        } : null,
-        estimatedCost: t.total_estimated_cost || 0,
-        confidenceLevel: 90,
-        aiReasoning: {
-          costEfficiency: { score: 85, label: "Good", detail: "" },
-          timeEfficiency: { score: 85, label: "Good", detail: "" },
-          policyCompliance: { score: 100, label: "Compliant", detail: "" },
-          riskLevel: { score: 15, label: "Low", detail: "" },
-          summary: "",
-        },
-        timeline: [],
-        decisions: [],
-        createdAt: t.start_date,
-        updatedAt: t.start_date,
-      }));
-    return [...localTrips, ...backendAsLocal];
-  }, [localTrips, trips]);
+  // Every trip on this page comes from the traveler's own trip list. The page
+  // used to also read the trips table directly and show those rows beside it,
+  // which listed each trip twice (the table's id for a shared sample trip
+  // carries an owner suffix, so the two copies didn't match), showed an admin
+  // every user's trips, and made a deleted trip come back on reload, because
+  // deleting the second copy changed nothing on the server.
+  const allCalendarTrips = visibleLocalTrips;
 
   // Handle calendar sync for an approved trip
   const handleCalendarSync = useCallback(async (tripId: string) => {
@@ -278,14 +234,8 @@ export default function Trips() {
       const d = new Date(iso);
       return Number.isNaN(d.getTime()) ? iso : format(d, "MM/dd/yyyy");
     };
-    try {
-      sessionStorage.setItem(
-        "flyby_prefill_query",
-        `Trip to ${trip.destination} from ${usDate(trip.startDate)} to ${usDate(trip.endDate)}`,
-      );
-    } catch { /* ignore */ }
-    // The home page picks the request up and opens its trip planner chat.
-    navigate("/dashboard");
+    // The planner opens right here, on this page, and plans it.
+    openPlanner(`Trip to ${trip.destination} from ${usDate(trip.startDate)} to ${usDate(trip.endDate)}`);
   };
 
   const handleConfirmDraftTrip = (tripId: string) => {
@@ -296,9 +246,9 @@ export default function Trips() {
   // flights and hotels are live and payment is real. The separate wizard this
   // used to open listed generated hotels and saved a "confirmed" trip without
   // charging for or reserving anything.
-  // The planner is the chat window on the home page; ?chat=new opens it.
+  // The planner is the chat window in the corner, on every page.
   const handleNewTrip = () => {
-    navigate("/dashboard?chat=new");
+    openPlanner();
   };
 
   const handleCalendarConnected = async () => {
@@ -337,7 +287,6 @@ export default function Trips() {
         return;
       }
       setSelectedDraft(existing);
-      setDetailPanelOpen(true);
       return;
     }
     // Fallback: generate on demand, then open it.
@@ -358,7 +307,6 @@ export default function Trips() {
         autoGenerated: true,
       });
       setSelectedDraft(newTrip);
-      setDetailPanelOpen(true);
     } catch (e) {
       console.error("Auto-plan failed:", e);
       toast.error("Couldn't auto-generate a draft for this event");
@@ -424,24 +372,6 @@ export default function Trips() {
 
     toast.success("Trip saved as draft");
   };
-
-  const fetchTrips = async () => {
-    if (!user) return;
-    
-    const { data, error } = await backend
-      .from("trips")
-      .select("*")
-      .order("start_date", { ascending: false });
-
-    if (!error && data) {
-      setTrips(data as Trip[]);
-    }
-    setLoading(false);
-  };
-
-  useEffect(() => {
-    fetchTrips();
-  }, [user]);
 
   const handleWizardComplete = async ({ flight: selection, hotel, clientCompany }: NewTripWizardResult) => {
     const hotelCost = hotel?.totalPrice ?? 0;
@@ -509,42 +439,6 @@ export default function Trips() {
     }
   };
 
-  const handleTripClick = (trip: Trip) => {
-    navigate(`/trips/${trip.id}`);
-  };
-
-  const handleConfirmTripFromPanel = async (tripId: string) => {
-    const { error } = await backend
-      .from("trips")
-      .update({ status: "confirmed" })
-      .eq("id", tripId);
-
-    if (error) {
-      toast.error("Failed to confirm trip");
-      return;
-    }
-
-    toast.success("Trip confirmed!");
-    fetchTrips();
-    setDetailPanelOpen(false);
-  };
-
-  const handleCancelTrip = async (tripId: string) => {
-    const { error } = await backend
-      .from("trips")
-      .update({ status: "cancelled" })
-      .eq("id", tripId);
-
-    if (error) {
-      toast.error("Failed to cancel trip");
-      return;
-    }
-
-    toast.success("Trip cancelled");
-    fetchTrips();
-    setDetailPanelOpen(false);
-  };
-
   const handleDeleteClick = (trip: LocalTrip, e?: React.MouseEvent) => {
     e?.stopPropagation();
     setTripToDelete(trip);
@@ -581,15 +475,9 @@ export default function Trips() {
   };
 
 
-  /**
-   * Delete a trip everywhere this page shows it. Besides the trip list, the
-   * page keeps a copy of the server's trips (merged into the calendar); without
-   * dropping it from there too, a deleted trip stayed on the calendar until a
-   * reload. Stored ids can carry an owner suffix ("trip_1~abcd1234").
-   */
+  /** Delete a trip: from the list, the calendar and the server. */
   const removeTrip = (tripId: string) => {
     deleteLocalTrip(tripId);
-    setTrips((prev) => prev.filter((t) => t.id !== tripId && !t.id.startsWith(`${tripId}~`)));
   };
 
   const handleConfirmDelete = () => {
@@ -650,7 +538,9 @@ export default function Trips() {
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [calendarEvents]);
 
-  if (loading) {
+  // A fresh browser has no cached copy: wait for the server's rather than
+  // flashing "No trips yet" at someone who has trips.
+  if (!tripsReady && localTrips.length === 0) {
     return (
       <div className="flex items-center justify-center h-64">
         <div className="w-8 h-8 border-2 border-primary/30 border-t-primary rounded-full animate-spin" />
@@ -886,14 +776,6 @@ export default function Trips() {
         onComplete={handleWizardComplete}
       />
 
-      <TripEditDrawer
-        trip={selectedTrip}
-        open={detailPanelOpen}
-        onOpenChange={setDetailPanelOpen}
-        onConfirm={handleConfirmTripFromPanel}
-        onCancel={handleCancelTrip}
-      />
-
       {/* Delete Confirmation Dialog */}
       <Dialog open={deleteConfirmOpen} onOpenChange={setDeleteConfirmOpen}>
         <DialogContent className="sm:max-w-md">
@@ -988,9 +870,9 @@ export default function Trips() {
         }}
         meetingsNeedingTrips={agent.unbooked.map((m) => m.proposal)}
         onPlanMeeting={(proposal) => {
-          // The same planning flow as everywhere else, with the meeting attached.
-          stashPlannerPrefill(proposalQuery(proposal), proposal);
-          navigate("/dashboard");
+          // The same planning flow as everywhere else, with the meeting attached,
+          // in the planner window on this page.
+          openPlanner(proposalQuery(proposal), proposal);
         }}
         onConfirmTrip={(tripId) => {
           setCalendarViewOpen(false);
@@ -1024,38 +906,29 @@ export default function Trips() {
         trips={visibleLocalTrips}
         onBookMeeting={(proposal) => {
           // Reuse the normal planning flow rather than a second booking path;
-          // the meeting goes with it, so the trip stays linked to it.
-          stashPlannerPrefill(proposalQuery(proposal), proposal);
-          navigate("/dashboard");
+          // the meeting goes with it, so the trip stays linked to it. It opens
+          // in the planner window on this page instead of going to Home.
+          openPlanner(proposalQuery(proposal), proposal);
         }}
         onRebookTrip={(trip) => handleRebookClick(trip)}
-        onOpenExpenses={() => navigate("/expenses")}
+        onOpenExpenses={(trip) => {
+          // Open that trip's expense report. Expenses name their trip the way
+          // they were filed, which is usually but not always the destination.
+          const name = trip ? (agentExpenses.find((e) => e.tripId === trip.id)?.tripName || trip.destination) : "";
+          navigate(name ? `/expenses?report=${encodeURIComponent(name)}` : "/expenses");
+        }}
       />
 
       {/* Confirmed/Upcoming Trips Section - excludes cancelled and archived */}
-      {(upcomingBackendTrips.length > 0 || confirmedTrips.length > 0) && (
+      {confirmedTrips.length > 0 && (
         <div className="space-y-4">
           <div className="flex items-center gap-2">
             <h2 className="text-lg font-semibold text-foreground">Upcoming Trips</h2>
             <Badge variant="outline" className="text-xs bg-success/10 text-success border-success/20">
-              {upcomingBackendTrips.length + confirmedTrips.length}
+              {confirmedTrips.length}
             </Badge>
           </div>
           <div className="grid gap-4">
-            {/* Backend trips (non-cancelled) */}
-            {upcomingBackendTrips.map((trip, index) => (
-              <div 
-                key={trip.id}
-                className="animate-slide-up"
-                style={{ animationDelay: `${index * 50}ms` }}
-              >
-                <TripCard 
-                  trip={trip} 
-                  onClick={() => handleTripClick(trip)} 
-                  onDelete={(tripId) => handleDeleteClick(trips.find(t => t.id === tripId) as unknown as LocalTrip)}
-                />
-              </div>
-            ))}
             {/* Local confirmed trips */}
             {confirmedTrips.map((trip, index) => renderTripCard(trip, index))}
           </div>
@@ -1063,7 +936,7 @@ export default function Trips() {
       )}
 
       {/* Predictive disruption rerouting — Coming soon */}
-      {(upcomingBackendTrips.length > 0 || confirmedTrips.length > 0) && (
+      {confirmedTrips.length > 0 && (
         <Card className="border-dashed border-border/60 bg-secondary/20">
           <CardContent className="p-5 flex items-start gap-4">
             <div className="w-10 h-10 rounded-lg bg-indigo-50 dark:bg-indigo-950/30 flex items-center justify-center shrink-0">
@@ -1091,7 +964,7 @@ export default function Trips() {
 
 
       {/* Empty state when no active trips at all */}
-      {upcomingBackendTrips.length === 0 && confirmedTrips.length === 0 && draftTrips.length === 0 && cancelledTrips.length === 0 && (
+      {confirmedTrips.length === 0 && draftTrips.length === 0 && cancelledTrips.length === 0 && (
         <Card className="border-dashed border-2 border-border/50 bg-muted/20">
           <CardContent className="flex flex-col items-center justify-center py-16 space-y-4 text-center">
             <div className="w-16 h-16 rounded-full bg-muted/50 flex items-center justify-center">
@@ -1220,7 +1093,7 @@ export default function Trips() {
 
 
       {/* Cancelled Trips Section - with archive action */}
-      {(cancelledTrips.length > 0 || cancelledBackendTrips.length > 0) && (
+      {cancelledTrips.length > 0 && (
         <div className="space-y-4">
           <button
             onClick={() => setShowCancelled(!showCancelled)}
@@ -1232,7 +1105,7 @@ export default function Trips() {
               <ChevronDown className="w-4 h-4" />
             )}
             <h2 className="text-sm font-medium">
-              Cancelled Trips ({cancelledTrips.length + cancelledBackendTrips.length})
+              Cancelled Trips ({cancelledTrips.length})
             </h2>
           </button>
           {showCancelled && (

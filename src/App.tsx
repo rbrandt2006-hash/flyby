@@ -3,7 +3,7 @@ import { Toaster } from "@/components/ui/toaster";
 import { Toaster as Sonner } from "@/components/ui/sonner";
 import { TooltipProvider } from "@/components/ui/tooltip";
 import { QueryClient, QueryClientProvider } from "@tanstack/react-query";
-import { BrowserRouter, Routes, Route, Navigate, Outlet } from "react-router-dom";
+import { BrowserRouter, Routes, Route, Navigate, Outlet, useLocation } from "react-router-dom";
 import { AuthProvider, useAuth } from "@/contexts/AuthContext";
 import { UserProfileProvider } from "@/contexts/UserProfileContext";
 import { ThemeProvider } from "@/contexts/ThemeContext";
@@ -96,11 +96,25 @@ function ProtectedLayout() {
 
   return (
     <UserProfileProvider>
-      <AppLayout>
+      <AppLayout persistent={<PlannerHost />}>
         <Outlet />
       </AppLayout>
     </UserProfileProvider>
   );
+}
+
+/**
+ * Home and the trip planner, mounted once for every page of the app.
+ *
+ * The planner's chat window used to exist only on Home, so "Plan trip"
+ * anywhere else had to send the traveler there. Kept here, it opens on the page
+ * they're on, and a search or booking in progress survives moving between
+ * pages. On /dashboard it also shows the home page itself (that route renders
+ * nothing of its own).
+ */
+function PlannerHost() {
+  const { pathname } = useLocation();
+  return <Dashboard showHome={pathname === "/dashboard"} />;
 }
 
 function AdminLayout() {
@@ -150,7 +164,8 @@ function AppRoutes() {
       <Route path="/" element={<RootRoute />} />
 
       <Route element={<ProtectedLayout />}>
-        <Route path="/dashboard" element={<Dashboard />} />
+        {/* Home is drawn by PlannerHost in the layout, so it stays mounted. */}
+        <Route path="/dashboard" element={null} />
         <Route path="/trips" element={<Trips />} />
         <Route path="/trips/:tripId" element={<TripDetail />} />
         {/* Team and Company are one page: Travel and Company tabs. */}
