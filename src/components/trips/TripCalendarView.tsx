@@ -1,4 +1,4 @@
-import { useState, useMemo, useCallback } from "react";
+import { useState, useMemo, useCallback, useRef } from "react";
 import { createPortal } from "react-dom";
 import { motion, AnimatePresence } from "framer-motion";
 import { Button } from "@/components/ui/button";
@@ -205,6 +205,64 @@ export function TripCalendarView({
   const handleToday = () => {
     setCurrentDate(new Date());
   };
+
+  /**
+   * Scrolling moves through the calendar, as in Google Calendar: down for the
+   * next month (or week), up for the previous one. A month usually fits on the
+   * screen, so scrolling used to do nothing at all.
+   *
+   * When the view is taller than the window it scrolls normally first; only a
+   * scroll that starts at the top or bottom edge changes the month, so reaching
+   * the bottom mid-scroll doesn't jump ahead. One swipe moves one month: the
+   * trackpad keeps sending events after a swipe, and those are ignored until
+   * they stop.
+   */
+  const wheel = useRef({ total: 0, lastAt: 0, waitForQuiet: false, scrolled: false });
+  // The newest handler, so the listener (attached once) sees the current month.
+  const onWheel = useRef<(event: WheelEvent, el: HTMLDivElement) => void>(() => {});
+  onWheel.current = (event, el) => {
+    if (Math.abs(event.deltaY) <= Math.abs(event.deltaX)) return; // sideways: leave it to the browser
+    const g = wheel.current;
+    const now = performance.now();
+    const newGesture = now - g.lastAt > 220;
+    g.lastAt = now;
+    if (newGesture) {
+      g.total = 0;
+      g.scrolled = false;
+      g.waitForQuiet = false;
+    }
+    // The rest of the swipe that changed the month mustn't scroll the new one.
+    if (g.waitForQuiet) {
+      event.preventDefault();
+      return;
+    }
+
+    const down = event.deltaY > 0;
+    const roomToScroll = down ? el.scrollTop + el.clientHeight < el.scrollHeight - 1 : el.scrollTop > 0;
+    if (roomToScroll || g.scrolled) {
+      g.scrolled = true;
+      return;
+    }
+
+    g.total += event.deltaY;
+    if (Math.abs(g.total) < 60) return;
+    event.preventDefault();
+    if (g.total > 0) handleNext();
+    else handlePrev();
+    g.total = 0;
+    g.waitForQuiet = true;
+    el.scrollTop = 0;
+  };
+  // A native listener: React's wheel handler can't stop the browser scrolling.
+  const detachWheel = useRef<(() => void) | null>(null);
+  const scrollerRef = useCallback((el: HTMLDivElement | null) => {
+    detachWheel.current?.();
+    detachWheel.current = null;
+    if (!el) return;
+    const listener = (event: WheelEvent) => onWheel.current(event, el);
+    el.addEventListener("wheel", listener, { passive: false });
+    detachWheel.current = () => el.removeEventListener("wheel", listener);
+  }, []);
 
   // Generate calendar days
   const calendarDays = useMemo(() => {
@@ -434,7 +492,7 @@ export function TripCalendarView({
       </div>
 
       {/* Calendar grid / Timeline */}
-      <div className="flex-1 overflow-auto p-6">
+      <div ref={scrollerRef} className="flex-1 overflow-auto overscroll-contain p-6">
         {viewMode === "timeline" ? (
           /* Timeline View */
           <div className="space-y-1">
