@@ -20,6 +20,7 @@ import {
   Briefcase,
   ChevronLeft,
   ChevronRight,
+  Receipt,
 } from "lucide-react";
 import { GlassPanel } from "./GlassPanel";
 import { cn } from "@/lib/utils";
@@ -28,6 +29,141 @@ import { motion, AnimatePresence } from "framer-motion";
 import { TeamChatView } from "./TeamChatView";
 import { flightStatusTone, formatFlightTime, formatMoney } from "./teamTripFormat";
 import type { TeamTripFlight } from "./TeamMemberCard";
+import { expenseDay } from "@/services/expenseReport";
+
+const CATEGORY_NAMES: Record<string, string> = {
+  flight: "Flights", hotel: "Hotel", meals: "Meals", transportation: "Transportation",
+  entertainment: "Entertainment", office: "Office", other: "Other",
+};
+
+function shortDay(date: string) {
+  const day = expenseDay(date);
+  if (!day) return date;
+  const [y, m, d] = day.split("-").map(Number);
+  return new Date(y, m - 1, d).toLocaleDateString("en-US", { month: "short", day: "numeric" });
+}
+
+/** What they've spent on their current or next trip, against its budget. Company admins (and they themselves) only. */
+function MemberExpensesView({ member }: { member: TeamMember }) {
+  const trip = member.upcomingTrip;
+  const spend = trip?.spend;
+  if (!trip) {
+    return (
+      <GlassPanel className="p-8 rounded-2xl text-center">
+        <Receipt className="w-8 h-8 text-muted-foreground/30 mx-auto mb-3" />
+        <p className="text-sm text-muted-foreground">No trip right now. Spending shows here while they travel.</p>
+      </GlassPanel>
+    );
+  }
+  if (!spend) {
+    return (
+      <GlassPanel className="p-8 rounded-2xl text-center">
+        <Receipt className="w-8 h-8 text-muted-foreground/30 mx-auto mb-3" />
+        <p className="text-sm text-muted-foreground">Only your company's admins can see a teammate's spending.</p>
+      </GlassPanel>
+    );
+  }
+  const budget = spend.budget ?? null;
+  const over = budget !== null && spend.total > budget;
+  const share = budget ? Math.min(100, (spend.total / budget) * 100) : 0;
+  const largest = spend.byCategory?.[0]?.amount || 1;
+  return (
+    <div className="space-y-4">
+      <GlassPanel className="p-4 rounded-2xl space-y-3">
+        <div className="flex items-start justify-between gap-3">
+          <div>
+            <p className="text-xs text-muted-foreground">Spent on {trip.destination}</p>
+            <p className="text-2xl font-bold tabular-nums text-foreground">{formatMoney(spend.total, spend.currency, true)}</p>
+            <p className="text-xs text-muted-foreground">
+              {spend.count} expense{spend.count === 1 ? "" : "s"}
+              {budget !== null && <> · {formatMoney(budget, spend.currency)} budget</>}
+            </p>
+          </div>
+          {budget !== null && (
+            <Badge
+              variant="secondary"
+              className={cn(
+                "text-[10px] shrink-0",
+                over ? "bg-amber-500/10 text-amber-600 dark:text-amber-400" : "bg-emerald-500/10 text-emerald-600 dark:text-emerald-400",
+              )}
+            >
+              {over ? "Over budget" : "Under budget"}
+            </Badge>
+          )}
+        </div>
+        {budget !== null ? (
+          <>
+            <div className="h-2 rounded-full bg-muted overflow-hidden" role="progressbar" aria-valuenow={Math.round(share)} aria-valuemin={0} aria-valuemax={100} aria-label="Budget used">
+              <div className={cn("h-full rounded-full", over ? "bg-amber-500" : "bg-emerald-500")} style={{ width: `${Math.max(3, share)}%` }} />
+            </div>
+            <p className={cn("text-xs", over ? "text-amber-600 dark:text-amber-400" : "text-muted-foreground")}>
+              {over
+                ? `${formatMoney(spend.total - budget, spend.currency, true)} over budget`
+                : `${formatMoney(budget - spend.total, spend.currency, true)} left`}
+              <span className="text-muted-foreground">
+                {" "}· {spend.budgetSource === "trip" ? "budget set for this trip" : "your company's per-trip limit"}
+              </span>
+            </p>
+          </>
+        ) : (
+          <p className="text-xs text-muted-foreground">No budget set for this trip.</p>
+        )}
+      </GlassPanel>
+
+      {trip.policy && (
+        <GlassPanel className="p-4 rounded-2xl space-y-1.5">
+          <div className="flex items-center justify-between text-sm">
+            <span className="font-medium text-foreground">Travel policy</span>
+            <Badge
+              variant="secondary"
+              className={cn(
+                "text-[10px]",
+                trip.policy.within ? "bg-emerald-500/10 text-emerald-600 dark:text-emerald-400" : "bg-amber-500/10 text-amber-600 dark:text-amber-400",
+              )}
+            >
+              {trip.policy.within ? "In policy" : "Out of policy"}
+            </Badge>
+          </div>
+          {trip.policy.reasons.map((reason) => (
+            <p key={reason} className="text-xs text-amber-600 dark:text-amber-400">{reason}</p>
+          ))}
+        </GlassPanel>
+      )}
+
+      {(spend.byCategory?.length ?? 0) > 0 && (
+        <GlassPanel className="p-4 rounded-2xl space-y-2">
+          <p className="text-sm font-medium text-foreground">By category</p>
+          {spend.byCategory!.map((c) => (
+            <div key={c.category} className="grid grid-cols-[6.5rem_1fr_auto] items-center gap-2 text-xs">
+              <span className="text-muted-foreground truncate">{CATEGORY_NAMES[c.category] || c.category}</span>
+              <div className="h-1.5 rounded-full bg-muted overflow-hidden">
+                <div className="h-full rounded-full bg-primary/70" style={{ width: `${Math.max(4, (c.amount / largest) * 100)}%` }} />
+              </div>
+              <span className="tabular-nums font-medium text-foreground">{formatMoney(c.amount, spend.currency, true)}</span>
+            </div>
+          ))}
+        </GlassPanel>
+      )}
+
+      {(spend.items?.length ?? 0) > 0 && (
+        <GlassPanel className="rounded-2xl divide-y divide-border/20">
+          {spend.items!.map((item, i) => (
+            <div key={`${item.merchant}-${i}`} className="flex items-center gap-3 px-4 py-2.5 text-sm">
+              <span className="w-12 shrink-0 text-xs text-muted-foreground tabular-nums">{shortDay(item.date)}</span>
+              <div className="min-w-0 flex-1">
+                <p className="truncate font-medium text-foreground">{item.merchant}</p>
+                <p className="text-[11px] text-muted-foreground">
+                  {CATEGORY_NAMES[item.category] || item.category}{item.hasReceipt ? " · receipt" : ""}
+                </p>
+              </div>
+              <span className="tabular-nums font-medium text-foreground">{formatMoney(item.amount, spend.currency, true)}</span>
+            </div>
+          ))}
+        </GlassPanel>
+      )}
+    </div>
+  );
+}
 
 function FlightStatusBadge({ status }: { status: string | null }) {
   if (!status) return null;
@@ -50,24 +186,14 @@ function flightHeading(flight: TeamTripFlight) {
   return flight.leg === "return" ? "Flight home" : "Flight";
 }
 
-type DetailView = "main" | "message" | "itinerary" | "profile" | "calendar";
+type DetailView = "main" | "expenses" | "message" | "itinerary" | "profile" | "calendar";
 
 interface TeamMemberDetailPanelProps {
   member: TeamMember | null;
   open: boolean;
   onClose: () => void;
-}
-
-// Mock chat messages per member
-function getMockMessages(name: string, destination?: string) {
-  const dest = destination || "the office";
-  return [
-    { id: "1", sender: name, text: `Hey! Just wanted to let you know I'll be heading to ${dest} next week.`, time: "9:12 AM", isMe: false },
-    { id: "2", sender: "You", text: "Great, safe travels! Do you need anything before you go?", time: "9:14 AM", isMe: true },
-    { id: "3", sender: name, text: `I land at the airport around 3:15 PM. Hotel check-in is at 5 PM at the Marriott Downtown.`, time: "9:16 AM", isMe: false },
-    { id: "4", sender: "You", text: "Perfect. I'll send over the meeting agenda shortly.", time: "9:18 AM", isMe: true },
-    { id: "5", sender: name, text: "Sounds good! Looking forward to the Q1 planning session.", time: "9:20 AM", isMe: false },
-  ];
+  /** The company's name, for the profile. */
+  company?: string | null;
 }
 
 // ── Calendar mock data per member ──
@@ -83,19 +209,30 @@ interface CalendarEvent {
   participants?: string[];
 }
 
-function getMockCalendarEvents(memberId: string): CalendarEvent[] {
-  // No invented meetings. A member's schedule comes from real calendar data.
-  const eventsMap: Record<string, CalendarEvent[]> = {};
-  return eventsMap[memberId] || [];
+/** Their real trips as calendar entries: where and when, nothing invented. */
+function tripsAsEvents(trips: TeamMember["trips"]): CalendarEvent[] {
+  return (trips ?? []).map((trip, i) => ({
+    id: `trip-${i}`,
+    title: `Trip to ${trip.destination}`,
+    startDate: trip.startAt,
+    endDate: trip.endAt,
+    type: "travel" as const,
+    location: trip.destination,
+  }));
 }
 
 const DAYS = ["Sun", "Mon", "Tue", "Wed", "Thu", "Fri", "Sat"];
 const MONTHS = ["January", "February", "March", "April", "May", "June", "July", "August", "September", "October", "November", "December"];
 
-function MemberCalendarView({ memberId, memberName }: { memberId: string; memberName: string }) {
-  const [currentMonth, setCurrentMonth] = useState(() => new Date(2026, 1, 1)); // Feb 2026 default
+function thisMonth() {
+  const now = new Date();
+  return new Date(now.getFullYear(), now.getMonth(), 1);
+}
+
+function MemberCalendarView({ trips, memberName }: { trips: TeamMember["trips"]; memberName: string }) {
+  const [currentMonth, setCurrentMonth] = useState(thisMonth);
   const [selectedEvent, setSelectedEvent] = useState<CalendarEvent | null>(null);
-  const events = useMemo(() => getMockCalendarEvents(memberId), [memberId]);
+  const events = useMemo(() => tripsAsEvents(trips), [trips]);
 
   const year = currentMonth.getFullYear();
   const month = currentMonth.getMonth();
@@ -148,14 +285,16 @@ function MemberCalendarView({ memberId, memberName }: { memberId: string; member
 
   const prev = () => setCurrentMonth(new Date(year, month - 1, 1));
   const next = () => setCurrentMonth(new Date(year, month + 1, 1));
-  const today = () => setCurrentMonth(new Date(2026, 1, 1));
+  const today = () => setCurrentMonth(thisMonth());
 
   return (
     <div className="flex flex-col h-full">
       {/* Calendar header */}
       <div className="px-6 pb-3 border-b border-border/20">
         <h3 className="text-sm font-semibold text-foreground">{memberName}'s Calendar</h3>
-        <p className="text-xs text-muted-foreground">Travel & Meeting Schedule</p>
+        <p className="text-xs text-muted-foreground">
+          {events.length ? "Trips over the next three months" : "No trips in the next three months"}
+        </p>
       </div>
 
       <div className="flex-1 overflow-y-auto px-6 py-4 space-y-4">
@@ -331,13 +470,14 @@ function MemberCalendarView({ memberId, memberName }: { memberId: string; member
 function TabBar({ view, onChangeView }: { view: DetailView; onChangeView: (v: DetailView) => void }) {
   const tabs: { key: DetailView; label: string; icon: React.ReactNode }[] = [
     { key: "main", label: "Overview", icon: <User className="w-3.5 h-3.5" /> },
+    { key: "expenses", label: "Expenses", icon: <Receipt className="w-3.5 h-3.5" /> },
     { key: "message", label: "Message", icon: <MessageCircle className="w-3.5 h-3.5" /> },
     { key: "itinerary", label: "Itinerary", icon: <Route className="w-3.5 h-3.5" /> },
     { key: "calendar", label: "Calendar", icon: <Calendar className="w-3.5 h-3.5" /> },
     { key: "profile", label: "Profile", icon: <Briefcase className="w-3.5 h-3.5" /> },
   ];
   return (
-    <div className="flex gap-1 px-6 py-3 border-t border-border/20 bg-background/40">
+    <div className="flex gap-0.5 px-3 py-3 border-t border-border/20 bg-background/40">
       {tabs.map(t => (
         <button
           key={t.key}
@@ -355,7 +495,7 @@ function TabBar({ view, onChangeView }: { view: DetailView; onChangeView: (v: De
   );
 }
 
-export function TeamMemberDetailPanel({ member, open, onClose }: TeamMemberDetailPanelProps) {
+export function TeamMemberDetailPanel({ member, open, onClose, company }: TeamMemberDetailPanelProps) {
   const [view, setView] = useState<DetailView>("main");
   const overlayRef = useRef<HTMLDivElement>(null);
 
@@ -378,8 +518,14 @@ export function TeamMemberDetailPanel({ member, open, onClose }: TeamMemberDetai
   const today = new Date();
   today.setHours(0, 0, 0, 0);
   const travelingNow = !!trip && today >= trip.startAt && today <= trip.endAt;
+  let localTime: string | null = null;
+  if (member.timezone) {
+    try {
+      localTime = new Date().toLocaleTimeString("en-US", { hour: "numeric", minute: "2-digit", timeZone: member.timezone, timeZoneName: "short" });
+    } catch { /* an unknown zone name: leave it out */ }
+  }
 
-  const viewTitle = view === "main" ? "Overview" : view === "message" ? "Message" : view === "itinerary" ? "Itinerary" : view === "calendar" ? "Calendar" : "Profile";
+  const viewTitle = view === "main" ? "Overview" : view === "expenses" ? "Expenses" : view === "message" ? "Message" : view === "itinerary" ? "Itinerary" : view === "calendar" ? "Calendar" : "Profile";
 
   return (
     <AnimatePresence>
@@ -483,15 +629,21 @@ export function TeamMemberDetailPanel({ member, open, onClose }: TeamMemberDetai
                             {(trip.spend || trip.policy) && (
                               <div className="border-t border-border/20 pt-3 space-y-2">
                                 {trip.spend && (
-                                  <div className="flex items-baseline justify-between text-sm">
+                                  <button
+                                    type="button"
+                                    onClick={() => setView("expenses")}
+                                    className="w-full flex items-baseline justify-between text-sm rounded-md -mx-1 px-1 hover:bg-muted/40 transition-colors"
+                                    aria-label="See their expenses"
+                                  >
                                     <span className="text-muted-foreground">Spent so far</span>
                                     <span className="font-semibold text-foreground tabular-nums">
                                       {formatMoney(trip.spend.total, trip.spend.currency, true)}
                                       <span className="text-xs font-normal text-muted-foreground">
                                         {" "}· {trip.spend.count} expense{trip.spend.count === 1 ? "" : "s"}
                                       </span>
+                                      <ChevronRight className="inline w-3.5 h-3.5 ml-0.5 text-muted-foreground" />
                                     </span>
-                                  </div>
+                                  </button>
                                 )}
                                 {trip.policy && (
                                   <div className="text-sm">
@@ -523,6 +675,12 @@ export function TeamMemberDetailPanel({ member, open, onClose }: TeamMemberDetai
                           </GlassPanel>
                         )}
                       </div>
+                    </motion.div>
+                  )}
+
+                  {view === "expenses" && (
+                    <motion.div key="expenses" initial={{ opacity: 0, x: 12 }} animate={{ opacity: 1, x: 0 }} exit={{ opacity: 0, x: -12 }} transition={{ duration: 0.15 }} className="px-6 pb-6">
+                      <MemberExpensesView member={member} />
                     </motion.div>
                   )}
 
@@ -594,7 +752,7 @@ export function TeamMemberDetailPanel({ member, open, onClose }: TeamMemberDetai
 
                   {view === "calendar" && (
                     <motion.div key="calendar" initial={{ opacity: 0, x: 12 }} animate={{ opacity: 1, x: 0 }} exit={{ opacity: 0, x: -12 }} transition={{ duration: 0.15 }} className="flex flex-col h-full">
-                      <MemberCalendarView memberId={member.id} memberName={member.name} />
+                      <MemberCalendarView trips={member.trips} memberName={member.name} />
                     </motion.div>
                   )}
 
@@ -612,20 +770,30 @@ export function TeamMemberDetailPanel({ member, open, onClose }: TeamMemberDetai
                         <GlassPanel className="p-4 rounded-2xl space-y-3">
                           <div className="flex items-center gap-3 py-1">
                             <Briefcase className="w-4 h-4 text-muted-foreground" />
+                            <div><span className="text-xs text-muted-foreground">Role</span><p className="text-sm font-medium">{member.role}</p></div>
+                          </div>
+                          <div className="flex items-center gap-3 py-1">
+                            <Users className="w-4 h-4 text-muted-foreground" />
                             <div><span className="text-xs text-muted-foreground">Department</span><p className="text-sm font-medium">{member.team}</p></div>
                           </div>
-                          <div className="flex items-center gap-3 py-1">
-                            <MapPin className="w-4 h-4 text-muted-foreground" />
-                            <div><span className="text-xs text-muted-foreground">Office</span><p className="text-sm font-medium">San Francisco, CA</p></div>
-                          </div>
-                          <div className="flex items-center gap-3 py-1">
-                            <Mail className="w-4 h-4 text-muted-foreground" />
-                            <div><span className="text-xs text-muted-foreground">Email</span><p className="text-sm font-medium">{member.name.toLowerCase().replace(" ", ".")}@flyby.com</p></div>
-                          </div>
-                          <div className="flex items-center gap-3 py-1">
-                            <Phone className="w-4 h-4 text-muted-foreground" />
-                            <div><span className="text-xs text-muted-foreground">Phone</span><p className="text-sm font-medium">+1 (415) 555-0{member.id}42</p></div>
-                          </div>
+                          {company && (
+                            <div className="flex items-center gap-3 py-1">
+                              <Building2 className="w-4 h-4 text-muted-foreground" />
+                              <div><span className="text-xs text-muted-foreground">Company</span><p className="text-sm font-medium">{company}</p></div>
+                            </div>
+                          )}
+                          {localTime && (
+                            <div className="flex items-center gap-3 py-1">
+                              <Clock className="w-4 h-4 text-muted-foreground" />
+                              <div><span className="text-xs text-muted-foreground">Local time</span><p className="text-sm font-medium">{localTime}</p></div>
+                            </div>
+                          )}
+                          {!member.isSelf && (
+                            <button onClick={() => setView("message")} className="flex items-center gap-3 py-1 text-left w-full group">
+                              <Mail className="w-4 h-4 text-muted-foreground" />
+                              <div><span className="text-xs text-muted-foreground">Contact</span><p className="text-sm font-medium text-primary group-hover:underline">Send a message</p></div>
+                            </button>
+                          )}
                         </GlassPanel>
                         {member.upcomingTrip && (
                           <GlassPanel className="p-4 rounded-2xl">
@@ -633,7 +801,9 @@ export function TeamMemberDetailPanel({ member, open, onClose }: TeamMemberDetai
                               <Plane className="w-4 h-4 text-emerald-500" />
                               <span>Current Status</span>
                             </div>
-                            <Badge variant="secondary" className="bg-emerald-500/10 text-emerald-600 dark:text-emerald-400 text-xs">Traveling to {member.upcomingTrip.destination}</Badge>
+                            <Badge variant="secondary" className="bg-emerald-500/10 text-emerald-600 dark:text-emerald-400 text-xs">
+                              {travelingNow ? "Traveling to" : "Heading to"} {member.upcomingTrip.destination}
+                            </Badge>
                           </GlassPanel>
                         )}
                       </div>

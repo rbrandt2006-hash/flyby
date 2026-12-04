@@ -13,7 +13,7 @@ import { Skeleton } from "@/components/ui/skeleton";
 import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from "@/components/ui/select";
 import { cn } from "@/lib/utils";
 import type { Expense } from "@/hooks/useExpenses";
-import { buildExpenseReport, type ReportExpense } from "@/services/expenseReport";
+import { draftReport, expenseDay, expenseMonth, monthLabel, type ReportExpense } from "@/services/expenseReport";
 import {
   CompanyError, listApprovers, sendExpenseReport,
   type ApproversResult, type SentExpense,
@@ -23,7 +23,7 @@ interface ExpenseReportDialogProps {
   open: boolean;
   onOpenChange: (open: boolean) => void;
   expenses: Expense[];
-  /** Open on this trip's report, matched by the expenses' trip name. */
+  /** Open on this trip: the month of its latest expense, narrowed to the trip (matched by trip name). */
   initialTrip?: string | null;
   /** Refine changes an expense's category; that's saved on the expense itself. */
   onUpdateExpense: (id: string, updates: Partial<Expense>) => void;
@@ -53,10 +53,13 @@ function shortDate(iso: string): string {
 
 const tripOf = (e: Expense) => e.tripName || "Unassigned";
 
+const ALL_TRIPS = "__all__";
+
 /**
- * The expense report Flyby drafts for a trip: what's on it, what would get it
- * sent back, and the line items. The traveler can refine it (leave items out,
- * fix a category) and send it to a manager in their company, all at once.
+ * The expense report Flyby drafts for one month: what's on it, what would get
+ * it sent back, and the line items. It can be narrowed to one trip that month.
+ * The traveler can refine it (leave items out, fix a category) and send it to a
+ * manager in their company, all at once.
  */
 export function ExpenseReportDialog({
   open,
@@ -68,31 +71,52 @@ export function ExpenseReportDialog({
 }: ExpenseReportDialogProps) {
   const navigate = useNavigate();
 
-  // Trips with something still to report (anything not yet approved), most
-  // recent spending first.
-  const trips = useMemo(() => {
-    const latest = new Map<string, string>();
-    for (const e of expenses) {
-      if (e.status === "approved") continue;
-      const name = tripOf(e);
-      if (!latest.has(name) || (latest.get(name) as string) < e.date) latest.set(name, e.date);
-    }
-    return [...latest.entries()].sort((a, b) => (a[1] < b[1] ? 1 : -1)).map(([name]) => name);
-  }, [expenses]);
+  // Everything still to report (anything not yet approved), and the months it
+  // falls in, newest first. A report covers one month.
+  const reportable = useMemo(
+    () => expenses.filter((e) => e.status !== "approved" && expenseMonth(e.date)),
+    [expenses],
+  );
+  const months = useMemo(
+    () => [...new Set(reportable.map((e) => expenseMonth(e.date)))].sort().reverse(),
+    [reportable],
+  );
 
-  const [trip, setTrip] = useState<string>("");
+  const [month, setMonth] = useState<string>("");
+  const [tripFilter, setTripFilter] = useState<string>(ALL_TRIPS);
   const [step, setStep] = useState<Step>("review");
   const [excluded, setExcluded] = useState<Set<string>>(new Set());
 
-  // Each time it opens: the trip asked for (or the most recent), from the top.
+  // Each time it opens: the trip asked for (in the month of its latest
+  // expense), or else the most recent month, from the top.
   useEffect(() => {
     if (!open) return;
-    const wanted = initialTrip ? trips.find((t) => t.toLowerCase() === initialTrip.toLowerCase()) : undefined;
-    setTrip(wanted ?? trips[0] ?? "");
+    const wanted = initialTrip?.toLowerCase();
+    const forTrip = wanted ? reportable.filter((e) => tripOf(e).toLowerCase() === wanted) : [];
+    if (forTrip.length) {
+      const latest = forTrip.map((e) => expenseDay(e.date)).sort().pop() as string;
+      setMonth(latest.slice(0, 7));
+      setTripFilter(tripOf(forTrip[0]));
+    } else {
+      setMonth(months[0] ?? "");
+      setTripFilter(ALL_TRIPS);
+    }
     setStep("review");
     setExcluded(new Set());
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [open, initialTrip]);
+
+  // The trips with something to report in the chosen month.
+  const tripsThisMonth = useMemo(() => {
+    const names = new Set(reportable.filter((e) => expenseMonth(e.date) === month).map(tripOf));
+    return [...names].sort();
+  }, [reportable, month]);
+  const trip = tripFilter !== ALL_TRIPS && tripsThisMonth.includes(tripFilter) ? tripFilter : null;
+  const title = month ? `${monthLabel(month)}${trip ? ` · ${trip}` : ""}` : "";
+  const inScope = useCallback(
+    (e: Expense) => expenseMonth(e.date) === month && (!trip || tripOf(e) === trip),
+    [month, trip],
+  );
 
   const asReport = useCallback((e: Expense): ReportExpense => ({
     id: e.id,
@@ -105,10 +129,13 @@ export function ExpenseReportDialog({
   }), []);
 
   const byId = useMemo(() => new Map(expenses.map((e) => [e.id, e])), [expenses]);
-  const everything = useMemo(() => buildExpenseReport(trip, expenses.map(asReport)), [trip, expenses, asReport]);
+  const everything = useMemo(
+    () => draftReport(title, expenses.filter(inScope).map(asReport)),
+    [title, expenses, inScope, asReport],
+  );
   const report = useMemo(
-    () => buildExpenseReport(trip, expenses.filter((e) => !excluded.has(e.id)).map(asReport)),
-    [trip, expenses, excluded, asReport],
+    () => draftReport(title, expenses.filter((e) => inScope(e) && !excluded.has(e.id)).map(asReport)),
+    [title, expenses, inScope, excluded, asReport],
   );
 
   // Already with a manager: shown on the report, not sent a second time.
@@ -116,7 +143,7 @@ export function ExpenseReportDialog({
   const toSend = report.items.filter((i) => i.status !== "submitted");
   const sendTotal = toSend.reduce((sum, i) => sum + i.amount, 0);
 
-  const dates = report.items.map((i) => i.date).sort();
+  const dates = report.items.map((i) => expenseDay(i.date)).filter(Boolean).sort();
   const span = dates.length
     ? dates[0] === dates[dates.length - 1]
       ? shortDate(dates[0])
@@ -156,7 +183,7 @@ export function ExpenseReportDialog({
       const result = await sendExpenseReport(
         chosen.id,
         toSend.map((i) => i.id),
-        `${trip} expense report`,
+        `${title} expense report`,
         note,
       );
       onSent(result.expenses);
@@ -202,17 +229,17 @@ export function ExpenseReportDialog({
             {step === "send" ? "Send to supervisor" : step === "refine" ? "Refine report" : "Expense report"}
           </DialogTitle>
           <DialogDescription>
-            {trips.length === 0
+            {months.length === 0
               ? "Nothing to report yet."
               : step === "send"
-                ? `${toSend.length} expense${toSend.length === 1 ? "" : "s"} from ${trip}, ${money(sendTotal)}.`
+                ? `${toSend.length} expense${toSend.length === 1 ? "" : "s"} from ${title}, ${money(sendTotal)}.`
                 : step === "refine"
                   ? "Leave out anything that doesn't belong, and fix categories. Category changes are saved to the expense."
-                  : "Flyby put this together from the trip's expenses. Check it, refine it, then send it."}
+                  : "One month of expenses, put together by Flyby. Check it, refine it, then send it."}
           </DialogDescription>
         </DialogHeader>
 
-        {trips.length === 0 ? (
+        {months.length === 0 ? (
           <div className="px-6 py-10 text-center text-sm text-muted-foreground">
             Expenses show up here once they're added by hand, filed from a booking, or imported from a connected card.
             Approved expenses aren't reported again.
@@ -293,21 +320,32 @@ export function ExpenseReportDialog({
         ) : (
           <div className="overflow-y-auto">
             <div className="px-6 py-5 space-y-5">
-              {trips.length > 1 && (
-                <Select value={trip} onValueChange={(t) => { setTrip(t); setExcluded(new Set()); }}>
-                  <SelectTrigger className="w-full sm:w-72" aria-label="Trip">
+              <div className="flex flex-wrap gap-2">
+                <Select value={month} onValueChange={(m) => { setMonth(m); setTripFilter(ALL_TRIPS); setExcluded(new Set()); }}>
+                  <SelectTrigger className="w-full sm:w-52" aria-label="Month">
                     <SelectValue />
                   </SelectTrigger>
                   <SelectContent className="bg-background border">
-                    {trips.map((t) => <SelectItem key={t} value={t}>{t}</SelectItem>)}
+                    {months.map((m) => <SelectItem key={m} value={m}>{monthLabel(m)}</SelectItem>)}
                   </SelectContent>
                 </Select>
-              )}
+                {tripsThisMonth.length > 1 && (
+                  <Select value={trip ?? ALL_TRIPS} onValueChange={(t) => { setTripFilter(t); setExcluded(new Set()); }}>
+                    <SelectTrigger className="w-full sm:w-64" aria-label="Trip">
+                      <SelectValue />
+                    </SelectTrigger>
+                    <SelectContent className="bg-background border">
+                      <SelectItem value={ALL_TRIPS}>All trips</SelectItem>
+                      {tripsThisMonth.map((t) => <SelectItem key={t} value={t}>{t}</SelectItem>)}
+                    </SelectContent>
+                  </Select>
+                )}
+              </div>
 
               {/* The totals first */}
               <div className="flex flex-wrap items-end justify-between gap-3">
                 <div className="min-w-0">
-                  <p className="text-[11px] font-medium uppercase tracking-[0.14em] text-muted-foreground">{trip}</p>
+                  <p className="text-[11px] font-medium uppercase tracking-[0.14em] text-muted-foreground">{title}</p>
                   <p className="text-3xl font-bold tabular-nums mt-1">{money(report.total)}</p>
                   <p className="text-sm text-muted-foreground mt-0.5">
                     {report.count} expense{report.count === 1 ? "" : "s"}{span && ` · ${span}`}
@@ -377,7 +415,10 @@ export function ExpenseReportDialog({
                       <div className="min-w-0 flex-1">
                         <p className="truncate font-medium">{item.merchant}</p>
                         {step !== "refine" && (
-                          <p className="text-xs text-muted-foreground truncate">{CATEGORY_LABEL[item.category] || item.category}</p>
+                          <p className="text-xs text-muted-foreground truncate">
+                            {CATEGORY_LABEL[item.category] || item.category}
+                            {!trip && tripsThisMonth.length > 1 && item.tripName ? ` · ${item.tripName}` : ""}
+                          </p>
                         )}
                       </div>
                       {step === "refine" ? (
@@ -408,7 +449,7 @@ export function ExpenseReportDialog({
           </div>
         )}
 
-        {trips.length > 0 && step !== "send" && toSend.length === 0 && (
+        {months.length > 0 && step !== "send" && toSend.length === 0 && (
           <div className="flex items-center justify-between gap-3 px-6 py-3 border-t border-border/60 text-xs text-muted-foreground">
             <span>
               {report.items.length === 0
@@ -427,7 +468,7 @@ export function ExpenseReportDialog({
           </div>
         )}
 
-        {trips.length > 0 && (
+        {months.length > 0 && (
           <div className="flex gap-3 px-6 py-4 border-t border-border/60 bg-background">
             {step === "send" ? (
               <>

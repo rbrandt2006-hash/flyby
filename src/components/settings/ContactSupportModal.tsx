@@ -7,6 +7,7 @@ import { Textarea } from "@/components/ui/textarea";
 import { toast } from "sonner";
 import { Loader2, CheckCircle2 } from "lucide-react";
 import { useAuth } from "@/contexts/AuthContext";
+import { authedFetch } from "@/integrations/backend/client";
 
 interface ContactSupportModalProps {
   open: boolean;
@@ -31,12 +32,26 @@ export function ContactSupportModal({ open, onOpenChange }: ContactSupportModalP
 
     setIsLoading(true);
     try {
-      // Simulate sending support request
-      await new Promise(resolve => setTimeout(resolve, 1500));
+      // Emailed to Flyby support, with Reply-To set to them; they get a copy.
+      const response = await authedFetch("/api/support", {
+        method: "POST",
+        headers: { "Content-Type": "application/json" },
+        body: JSON.stringify({
+          name: name.trim(),
+          email: email.trim(),
+          message: message.trim(),
+          page: window.location.pathname,
+        }),
+      });
+      const body = await response.json().catch(() => ({}));
+      if (!response.ok) {
+        toast.error(body?.error || "Your message couldn't be sent. Try again in a minute.");
+        return;
+      }
       setIsSubmitted(true);
-      toast.success("Support request submitted");
-    } catch (error) {
-      toast.error("Failed to submit support request");
+      toast.success("Message sent to Flyby support");
+    } catch {
+      toast.error("Couldn't reach Flyby. Check your connection and try again.");
     } finally {
       setIsLoading(false);
     }
@@ -56,9 +71,9 @@ export function ContactSupportModal({ open, onOpenChange }: ContactSupportModalP
             <div className="w-16 h-16 rounded-full bg-success/10 flex items-center justify-center mb-4">
               <CheckCircle2 className="w-8 h-8 text-success" />
             </div>
-            <DialogTitle className="text-xl mb-2">Request Submitted</DialogTitle>
+            <DialogTitle className="text-xl mb-2">Message sent</DialogTitle>
             <DialogDescription className="mb-6">
-              Thank you for contacting us! Our support team will get back to you within 24 hours.
+              We'll reply to {email.trim() || "your email"}. A copy of your message is on its way to you.
             </DialogDescription>
             <Button onClick={handleClose} className="rounded-xl">
               Done

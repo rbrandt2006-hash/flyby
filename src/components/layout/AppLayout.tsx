@@ -7,8 +7,6 @@ import flybyLogo from "@/assets/flybyLogo";
 import { GlobalSearchDropdown } from "./GlobalSearchDropdown";
 import { useSessionTimeout } from "@/hooks/useSessionTimeout";
 import { useUserRole } from "@/hooks/useUserRole";
-import { useDemoMode } from "@/contexts/DemoModeContext";
-import { Switch } from "@/components/ui/switch";
 import { ExternalLink } from "lucide-react";
 import { toast } from "sonner";
 import { openConsole } from "@/services/consoleHandoff";
@@ -34,7 +32,6 @@ export default function AppLayout({ children, persistent }: {
   const { isAdmin } = useUserRole();
   // The company dashboard is the Company tab of the Team page, not its own item.
   const navItems = baseNavItems;
-  const { demoMode, toggleDemoMode } = useDemoMode();
   useSessionTimeout({ isAdmin });
 
   const [showIntro, setShowIntro] = useState(() => {
@@ -125,15 +122,6 @@ export default function AppLayout({ children, persistent }: {
                     <ExternalLink className="w-3 h-3" aria-hidden="true" />
                   </button>
                 )}
-                <label
-                  className="hidden md:flex items-center gap-2 text-xs font-medium text-muted-foreground cursor-pointer select-none"
-                  title="Toggle demo data on or off"
-                >
-                  <span className="uppercase tracking-wider">
-                    Demo data: {demoMode ? "ON" : "OFF"}
-                  </span>
-                  <Switch checked={demoMode} onCheckedChange={toggleDemoMode} aria-label="Toggle demo data" />
-                </label>
                 <div className="hidden lg:block">
                   <GlobalSearchDropdown />
                 </div>

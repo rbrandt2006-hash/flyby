@@ -30,6 +30,9 @@ export interface Expense {
   disputeFiledAt?: string;
   linkedChatId?: string;
   notes?: string;
+  /** The uploaded receipt (a photo or PDF) and its original file name. */
+  receiptUrl?: string;
+  receiptName?: string;
   currency?: string;
   /** Where it came from when not entered by hand — "plaid" for a card charge. */
   source?: "plaid";

@@ -40,6 +40,13 @@ export interface BackendSession {
 }
 
 /** A failure from any backend call. */
+/** A password sign-in that needs its second step: where the code went, and the challenge to send back with it. */
+export interface SignInChallenge {
+  challenge: string;
+  channel: "sms" | "email" | "log";
+  sentTo: string | null;
+}
+
 export interface BackendError {
   message: string;
   code?: string;

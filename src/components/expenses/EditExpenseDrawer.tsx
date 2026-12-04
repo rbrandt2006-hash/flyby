@@ -8,6 +8,7 @@ import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from "@
 import { Separator } from "@/components/ui/separator";
 import { Paperclip, X, FileText, Save } from "lucide-react";
 import type { DemoExpense } from "./demoExpenseData";
+import { ReceiptField, type Receipt } from "@/components/expenses/ReceiptField";
 
 interface EditExpenseDrawerProps {
   expense: DemoExpense | null;
@@ -33,7 +34,7 @@ export function EditExpenseDrawer({ expense, open, onOpenChange, onSave, trips }
   const [category, setCategory] = useState("");
   const [tripName, setTripName] = useState("");
   const [notes, setNotes] = useState("");
-  const [hasReceipt, setHasReceipt] = useState(false);
+  const [receipt, setReceipt] = useState<Receipt | null>(null);
   const [errors, setErrors] = useState<Record<string, string>>({});
 
   useEffect(() => {
@@ -44,7 +45,7 @@ export function EditExpenseDrawer({ expense, open, onOpenChange, onSave, trips }
       setCategory(expense.category);
       setTripName(expense.tripName);
       setNotes(expense.notes || "");
-      setHasReceipt(expense.hasReceipt);
+      setReceipt(expense.receiptUrl ? { url: expense.receiptUrl, name: expense.receiptName || "Receipt" } : null);
       setErrors({});
     }
   }, [expense]);
@@ -69,7 +70,9 @@ export function EditExpenseDrawer({ expense, open, onOpenChange, onSave, trips }
       category: category as DemoExpense["category"],
       tripName: tripName || expense.tripName,
       notes: notes.trim() || undefined,
-      hasReceipt,
+      hasReceipt: !!receipt,
+      receiptUrl: receipt?.url ?? "",
+      receiptName: receipt?.name ?? "",
     });
     onOpenChange(false);
   };
@@ -176,20 +179,7 @@ export function EditExpenseDrawer({ expense, open, onOpenChange, onSave, trips }
           {/* Receipt */}
           <div className="space-y-2">
             <Label>Receipt</Label>
-            {hasReceipt ? (
-              <div className="flex items-center gap-2 p-3 rounded-lg bg-primary/5 border border-primary/20">
-                <FileText className="w-4 h-4 text-primary" />
-                <span className="text-sm flex-1">receipt_attached.jpg</span>
-                <Button variant="ghost" size="icon" className="h-7 w-7" onClick={() => setHasReceipt(false)}>
-                  <X className="w-4 h-4" />
-                </Button>
-              </div>
-            ) : (
-              <Button variant="outline" className="w-full gap-2" onClick={() => setHasReceipt(true)}>
-                <Paperclip className="w-4 h-4" />
-                Upload receipt
-              </Button>
-            )}
+            <ReceiptField receipt={receipt} onChange={setReceipt} />
           </div>
         </div>
 

@@ -28,6 +28,7 @@ export function TwoFactorSetupModal({
   const [step, setStep] = useState<Step>(isEnabled ? "disable" : "phone");
   const [phoneNumber, setPhoneNumber] = useState("");
   const [verificationCode, setVerificationCode] = useState("");
+  const [sentNote, setSentNote] = useState<string | null>(null);
   const [isLoading, setIsLoading] = useState(false);
   const [resendDisabled, setResendDisabled] = useState(false);
   const [resendCountdown, setResendCountdown] = useState(0);
@@ -82,7 +83,14 @@ export function TwoFactorSetupModal({
         throw new Error(data.error);
       }
 
-      toast.success("Verification code sent to your phone");
+      setSentNote(
+        data?.channel === "email"
+          ? `We emailed a 6-digit code to ${data?.sentTo ?? "your account email"}. Texting isn't set up on Flyby yet, so codes come by email.`
+          : data?.channel === "log"
+            ? "Your 6-digit code is in the backend console (development server)."
+            : `We sent a 6-digit code to ${phoneNumber}. Enter it below.`,
+      );
+      toast.success(data?.channel === "email" ? "Verification code emailed to you" : "Verification code sent");
       setStep("verify");
       
       // Start resend countdown
@@ -250,7 +258,7 @@ export function TwoFactorSetupModal({
             <DialogHeader>
               <DialogTitle>Enter Verification Code</DialogTitle>
               <DialogDescription>
-                We sent a 6-digit code to {phoneNumber}. Enter it below.
+                {sentNote || `We sent a 6-digit code to ${phoneNumber}. Enter it below.`}
               </DialogDescription>
             </DialogHeader>
             
@@ -333,7 +341,7 @@ export function TwoFactorSetupModal({
               <div className="p-4 bg-success/10 border border-success/20 rounded-xl">
                 <p className="text-sm">
                   Your account is now protected with two-step verification.
-                  You'll receive a verification code via SMS when signing in from a new device.
+                  Each time you sign in with your password, Flyby asks for a code it sends you.
                 </p>
               </div>
 

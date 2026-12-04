@@ -22,6 +22,8 @@ export interface DemoExpense {
   category: "flight" | "hotel" | "meals" | "transportation" | "conference" | "other";
   status: "pending" | "approved" | "disputed";
   hasReceipt: boolean;
+  receiptUrl?: string;
+  receiptName?: string;
   notes?: string;
 }
 

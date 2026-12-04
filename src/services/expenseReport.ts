@@ -22,6 +22,7 @@ export interface ReportExpense {
 }
 
 export interface ExpenseReportDraft {
+  /** What the report covers: "November 2026", or "November 2026 · Chicago, IL". */
   tripName: string;
   /** Line items, newest first. */
   items: ReportExpense[];
@@ -48,10 +49,40 @@ export function buildExpenseReport(
   tripName: string,
   allExpenses: ReportExpense[],
 ): ExpenseReportDraft {
-  const items = allExpenses
-    .filter((e) => (e.tripName || "Unassigned") === tripName)
+  return draftReport(tripName, allExpenses.filter((e) => (e.tripName || "Unassigned") === tripName));
+}
+
+/**
+ * The day an expense happened, as "YYYY-MM-DD", whichever way its date was
+ * written ("2026-11-25", an ISO time, or "Nov 25, 2026"). Empty if unreadable.
+ */
+export function expenseDay(date: string): string {
+  const iso = /^(\d{4})-(\d{2})-(\d{2})/.exec(date || "");
+  if (iso) return `${iso[1]}-${iso[2]}-${iso[3]}`;
+  const d = new Date(date);
+  if (Number.isNaN(d.getTime())) return "";
+  return `${d.getFullYear()}-${String(d.getMonth() + 1).padStart(2, "0")}-${String(d.getDate()).padStart(2, "0")}`;
+}
+
+/** The month an expense falls in, as "YYYY-MM". */
+export const expenseMonth = (date: string) => expenseDay(date).slice(0, 7);
+
+/** "2026-11" as "November 2026". */
+export function monthLabel(month: string): string {
+  const [y, m] = month.split("-").map(Number);
+  if (!y || !m) return month;
+  return new Date(y, m - 1, 1).toLocaleDateString("en-US", { month: "long", year: "numeric" });
+}
+
+/**
+ * Build a report draft from the expenses given (already narrowed to one month,
+ * or one month and trip). Already-approved items are left out: a report is for
+ * what still needs sign-off.
+ */
+export function draftReport(tripName: string, chosen: ReportExpense[]): ExpenseReportDraft {
+  const items = chosen
     .filter((e) => e.status !== "approved")
-    .sort((a, b) => (a.date < b.date ? 1 : -1));
+    .sort((a, b) => (expenseDay(a.date) < expenseDay(b.date) ? 1 : -1));
 
   const total = items.reduce((sum, e) => sum + e.amount, 0);
 

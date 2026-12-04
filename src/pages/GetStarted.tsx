@@ -9,12 +9,13 @@ import { ArrowRight, Loader2, Briefcase, User } from "lucide-react";
 import { toast } from "sonner";
 import flybyLogo from "@/assets/flybyLogo";
 import { backend } from "@/integrations/backend/client";
+import type { SignInChallenge } from "@/integrations/backend/types";
 
 type Mode = "signup" | "signin";
 type EmailMode = "work" | "personal";
 
 export default function GetStarted() {
-  const { signUp, signIn, signInAsGuest } = useAuth();
+  const { signUp, signIn, verifySignInCode, signInAsGuest } = useAuth();
   const navigate = useNavigate();
 
   // Preserve ?next= (e.g. from the OAuth consent route) through sign-in / sign-up / guest.
@@ -31,6 +32,10 @@ export default function GetStarted() {
   const [loading, setLoading] = useState(false);
   // Google / Microsoft buttons appear only for providers the backend has set up.
   const [providers, setProviders] = useState<Array<"google" | "microsoft">>([]);
+  // Two-step verification: set after a correct password, until the code is in.
+  const [challenge, setChallenge] = useState<SignInChallenge | null>(null);
+  const [code, setCode] = useState("");
+  const [resending, setResending] = useState(false);
   const [redirecting, setRedirecting] = useState<"google" | "microsoft" | null>(null);
 
   useEffect(() => {
@@ -66,13 +71,42 @@ export default function GetStarted() {
         toast.success("Account created — let's set things up.");
         navigate("/onboarding", { replace: true });
       } else {
-        const { error } = await signIn(email.trim(), password);
+        const { error, mfa } = await signIn(email.trim(), password);
+        if (mfa) { setChallenge(mfa); setCode(""); return; }
         if (error) { toast.error(error.message); return; }
         navigate(postAuthTarget, { replace: true });
       }
     } finally {
       setLoading(false);
     }
+  };
+
+  const handleVerifyCode = async (e: React.FormEvent) => {
+    e.preventDefault();
+    if (!challenge || loading) return;
+    setLoading(true);
+    try {
+      const { error, expired } = await verifySignInCode(challenge.challenge, code.trim());
+      if (error) {
+        toast.error(error.message);
+        if (expired) { setChallenge(null); setCode(""); }
+        return;
+      }
+      navigate(postAuthTarget, { replace: true });
+    } finally {
+      setLoading(false);
+    }
+  };
+
+  const handleResendCode = async () => {
+    if (!challenge || resending) return;
+    setResending(true);
+    const { mfa, error } = await backend.auth.resendSignInCode(challenge.challenge);
+    setResending(false);
+    if (error || !mfa) { toast.error(error?.message ?? "Couldn't send a new code."); return; }
+    setChallenge(mfa);
+    setCode("");
+    toast.success("New code sent");
   };
 
   const handleGuest = () => {
@@ -127,6 +161,50 @@ export default function GetStarted() {
           </>
         )}
 
+        {challenge ? (
+          <form onSubmit={handleVerifyCode} className="space-y-4">
+            <div className="rounded-lg border border-border bg-muted/30 p-4 text-sm">
+              <p className="font-medium text-foreground">Enter your verification code</p>
+              <p className="text-muted-foreground mt-1">
+                {challenge.channel === "sms"
+                  ? `We texted a 6-digit code to ${challenge.sentTo ?? "your phone"}.`
+                  : challenge.channel === "email"
+                    ? `We emailed a 6-digit code to ${challenge.sentTo ?? "you"}.`
+                    : "Your 6-digit code is in the backend console (development server)."}
+                {" "}It works for 10 minutes.
+              </p>
+            </div>
+            <div className="space-y-1.5">
+              <Label htmlFor="code">Code</Label>
+              <Input
+                id="code"
+                inputMode="numeric"
+                autoComplete="one-time-code"
+                pattern="[0-9]{6}"
+                maxLength={6}
+                value={code}
+                onChange={(e) => setCode(e.target.value.replace(/\D/g, "").slice(0, 6))}
+                placeholder="123456"
+                required
+                autoFocus
+                className="tracking-[0.4em] text-lg font-semibold"
+              />
+            </div>
+            <Button type="submit" className="w-full gap-2" size="lg" disabled={loading || code.length !== 6}>
+              {loading ? <Loader2 className="w-4 h-4 animate-spin" /> : <>Verify and sign in <ArrowRight className="w-4 h-4" /></>}
+            </Button>
+            <div className="flex items-center justify-between text-sm">
+              <button type="button" onClick={handleResendCode} disabled={resending}
+                className="text-muted-foreground hover:text-foreground hover:underline disabled:opacity-50">
+                {resending ? "Sending…" : "Send a new code"}
+              </button>
+              <button type="button" onClick={() => { setChallenge(null); setCode(""); }}
+                className="text-muted-foreground hover:text-foreground hover:underline">
+                Use a different account
+              </button>
+            </div>
+          </form>
+        ) : (
         <form onSubmit={handleSubmit} className="space-y-4">
           {mode === "signup" && (
             <>
@@ -188,6 +266,7 @@ export default function GetStarted() {
             </>}
           </Button>
         </form>
+        )}
 
         <div className="text-center mt-5">
           <button

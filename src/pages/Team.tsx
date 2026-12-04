@@ -12,7 +12,6 @@ import { TeamMemberRow } from "@/components/team/TeamMemberRow";
 import { TeamMemberDetailPanel } from "@/components/team/TeamMemberDetailPanel";
 import { GlassPanel } from "@/components/team/GlassPanel";
 import { cn } from "@/lib/utils";
-import { useDemoMode } from "@/contexts/DemoModeContext";
 import { useTeam } from "@/hooks/useTeam";
 import { toast } from "sonner";
 
@@ -35,8 +34,6 @@ function relRange(startOffsetDays: number, durationDays: number) {
   };
 }
 
-// Mock team data — dates generated relative to today so the demo stays current.
-const mockTeamMembers: TeamMember[] = [];
 
 // Determine a member's current travel status based on today's date.
 // "traveling" = today is within the trip range (inclusive),
@@ -113,19 +110,15 @@ export default function TeamPage() {
 
 /** Where everyone in your company is traveling (the Team page as it was). */
 function TeamTravel() {
-  const { demoMode } = useDemoMode();
   const [selectedMember, setSelectedMember] = useState<TeamMember | null>(null);
   const [panelOpen, setPanelOpen] = useState(false);
   const [filter, setFilter] = useState<Filter>("all");
   const [search, setSearch] = useState("");
 
-  // Real workspace teammates from the backend. A real team needs more than one
-  // person, so a workspace with only you (or a personal account with none)
-  // falls back to the demo roster in demo mode rather than showing a lonely
-  // single card. When real teammates exist, they always win.
-  const { members: realMembers } = useTeam();
-  const hasRealTeam = realMembers.length >= 2;
-  const teamMembers = hasRealTeam ? realMembers : (demoMode ? mockTeamMembers : realMembers);
+  // The people in your company, from the backend. Nothing invented: a company
+  // with only you shows just you, and a personal account shows the invite card.
+  const { members: realMembers, company } = useTeam();
+  const teamMembers = realMembers;
 
   const handleMemberClick = (member: TeamMember) => {
     setSelectedMember(member);
@@ -366,6 +359,7 @@ function TeamTravel() {
       {/* Detail Panel */}
       <TeamMemberDetailPanel
         member={selectedMember}
+        company={company}
         open={panelOpen}
         onClose={() => setPanelOpen(false)}
       />

@@ -1,6 +1,6 @@
 import { useEffect, useState } from "react";
 import { backend, authedFetch } from "@/integrations/backend/client";
-import type { TeamMember, TeamTripFlight, TeamTripHotel } from "@/components/team/TeamMemberCard";
+import type { TeamMember, TeamTripFlight, TeamTripHotel, TeamTripSpend } from "@/components/team/TeamMemberCard";
 
 /**
  * Real workspace teammates from the backend, with where each is traveling.
@@ -16,6 +16,7 @@ import type { TeamMember, TeamTripFlight, TeamTripHotel } from "@/components/tea
  */
 export function useTeam() {
   const [members, setMembers] = useState<TeamMember[]>([]);
+  const [company, setCompany] = useState<string | null>(null);
   const [loading, setLoading] = useState(true);
 
   useEffect(() => {
@@ -36,7 +37,7 @@ export function useTeam() {
         }
         const body = await response.json();
         const mapped = (body?.members ?? []).map(mapMember);
-        if (active) { setMembers(mapped); setLoading(false); }
+        if (active) { setMembers(mapped); setCompany(body?.company ?? null); setLoading(false); }
       } catch {
         if (active) { setMembers([]); setLoading(false); }
       }
@@ -45,7 +46,7 @@ export function useTeam() {
     return () => { active = false; };
   }, []);
 
-  return { members, loading };
+  return { members, company, loading };
 }
 
 interface BackendMember {
@@ -55,13 +56,15 @@ interface BackendMember {
   team?: string;
   avatar?: string | null;
   isSelf?: boolean;
+  timezone?: string | null;
+  trips?: { destination: string; startDate: string; endDate: string }[];
   trip?: {
     destination: string;
     startDate: string | null;
     endDate: string | null;
     flight?: TeamTripFlight | null;
     hotel?: TeamTripHotel | null;
-    spend?: { total: number; currency: string; count: number } | null;
+    spend?: TeamTripSpend | null;
     policy?: { within: boolean; reasons: string[] } | null;
   } | null;
 }
@@ -97,12 +100,21 @@ function mapMember(m: BackendMember): TeamMember {
         }
       : undefined;
 
+  const trips = (m.trips ?? []).flatMap((t) => {
+    const startAt = parseISO(t.startDate);
+    const endAt = parseISO(t.endDate);
+    return startAt && endAt ? [{ destination: t.destination, startAt, endAt }] : [];
+  });
+
   return {
     id: m.id,
     name: m.name,
     role: m.role,
     team: m.team || "Team",
     avatar: m.avatar || undefined,
+    timezone: m.timezone ?? null,
+    trips,
+    isSelf: !!m.isSelf,
     upcomingTrip,
   };
 }

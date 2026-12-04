@@ -23,6 +23,7 @@
 
 import type {
   AuthChangeEvent,
+  SignInChallenge,
   BackendError,
   BackendResult,
   BackendSession,
@@ -557,8 +558,10 @@ const auth = {
     });
 
     if (!result.ok) {
+      // Two-step verification: the password was right, and a code was sent.
+      const mfa = result.body?.error === "mfa_required" ? (result.body?.mfa as SignInChallenge) : null;
       return {
-        data: { user: null, session: null },
+        data: { user: null, session: null, mfa },
         error: toError(
           result.body?.error_description ?? result.body?.message ?? "Invalid login credentials.",
           { status: result.status },
@@ -568,7 +571,43 @@ const auth = {
 
     writeStoredSession(result.body as BackendSession);
     emit("SIGNED_IN", currentSession);
-    return { data: { user: currentSession!.user, session: currentSession }, error: null };
+    return { data: { user: currentSession!.user, session: currentSession, mfa: null }, error: null };
+  },
+
+  /** The second step of a password sign-in: the code that was sent. Signs in when it's right. */
+  async verifySignInCode(challenge: string, code: string) {
+    const result = await request("/auth/v1/token?grant_type=mfa_code", {
+      method: "POST",
+      body: { challenge, code },
+      auth: false,
+    });
+    if (!result.ok) {
+      return {
+        error: toError(result.body?.error_description ?? result.body?.message ?? "That code didn't work.", {
+          status: result.status,
+        }),
+        expired: result.body?.error === "mfa_expired",
+      };
+    }
+    writeStoredSession(result.body as BackendSession);
+    emit("SIGNED_IN", currentSession);
+    return { error: null, expired: false };
+  },
+
+  /** Send a new sign-in code for the same challenge. */
+  async resendSignInCode(challenge: string) {
+    const result = await request("/auth/v1/token?grant_type=mfa_resend", {
+      method: "POST",
+      body: { challenge },
+      auth: false,
+    });
+    if (!result.ok) {
+      return {
+        mfa: null as SignInChallenge | null,
+        error: toError(result.body?.error_description ?? result.body?.message ?? "Couldn't send a new code."),
+      };
+    }
+    return { mfa: (result.body?.mfa ?? null) as SignInChallenge | null, error: null };
   },
 
   async signUp({

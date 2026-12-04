@@ -1,5 +1,5 @@
 import { createContext, useContext, useEffect, useState, ReactNode } from "react";
-import type { User, Session } from "@/integrations/backend/types";
+import type { User, Session, SignInChallenge } from "@/integrations/backend/types";
 import { backend } from "@/integrations/backend/client";
 
 const GUEST_KEY = "flyby_guest_session";
@@ -10,7 +10,9 @@ interface AuthContextType {
   loading: boolean;
   isGuest: boolean;
   signInAsGuest: () => void;
-  signIn: (email: string, password: string) => Promise<{ error: Error | null }>;
+  /** `mfa` is set when the password was right and a code was sent: finish with verifySignInCode. */
+  signIn: (email: string, password: string) => Promise<{ error: Error | null; mfa?: SignInChallenge | null }>;
+  verifySignInCode: (challenge: string, code: string) => Promise<{ error: Error | null; expired: boolean }>;
   signUp: (email: string, password: string, fullName: string) => Promise<{ error: Error | null }>;
   signOut: () => Promise<void>;
 }
@@ -89,12 +91,21 @@ export function AuthProvider({ children }: { children: ReactNode }) {
   };
 
   const signIn = async (email: string, password: string) => {
-    const { error } = await backend.auth.signInWithPassword({ email, password });
+    const { data, error } = await backend.auth.signInWithPassword({ email, password });
     if (!error) {
       localStorage.removeItem(GUEST_KEY);
       setIsGuest(false);
     }
-    return { error: error ? new Error(error.message) : null };
+    return { error: error ? new Error(error.message) : null, mfa: data?.mfa ?? null };
+  };
+
+  const verifySignInCode = async (challenge: string, code: string) => {
+    const { error, expired } = await backend.auth.verifySignInCode(challenge, code);
+    if (!error) {
+      localStorage.removeItem(GUEST_KEY);
+      setIsGuest(false);
+    }
+    return { error: error ? new Error(error.message) : null, expired };
   };
 
   const signUp = async (email: string, password: string, fullName: string) => {
@@ -118,7 +129,7 @@ export function AuthProvider({ children }: { children: ReactNode }) {
   };
 
   return (
-    <AuthContext.Provider value={{ user, session, loading, isGuest, signInAsGuest, signIn, signUp, signOut }}>
+    <AuthContext.Provider value={{ user, session, loading, isGuest, signInAsGuest, signIn, verifySignInCode, signUp, signOut }}>
       {children}
     </AuthContext.Provider>
   );

@@ -9,17 +9,14 @@ import { UserProfileProvider } from "@/contexts/UserProfileContext";
 import { ThemeProvider } from "@/contexts/ThemeContext";
 import { DemoModeProvider } from "@/contexts/DemoModeContext";
 import AppLayout from "@/components/layout/AppLayout";
-import { useUserRole } from "@/hooks/useUserRole";
 import GetStarted from "./pages/GetStarted";
 import Onboarding from "./pages/Onboarding";
 import Dashboard from "./pages/Dashboard";
-import AdminDashboard from "./pages/AdminDashboard";
 import Trips from "./pages/Trips";
 import TripDetail from "./pages/TripDetail";
 import Team from "./pages/Team";
 import Expenses from "./pages/Expenses";
 import Settings from "./pages/Settings";
-import IntegrationManage from "./pages/IntegrationManage";
 import Help from "./pages/Help";
 import NotFound from "./pages/NotFound";
 import Privacy from "./pages/Privacy";
@@ -117,22 +114,6 @@ function PlannerHost() {
   return <Dashboard showHome={pathname === "/dashboard"} />;
 }
 
-function AdminLayout() {
-  const { user, loading } = useAuth();
-  const { isAdmin, loading: roleLoading } = useUserRole();
-
-  if (loading || roleLoading) return <FullScreenSpinner />;
-  if (!user) return <Navigate to="/get-started" replace />;
-  if (!isAdmin) return <Navigate to="/dashboard" replace />;
-
-  return (
-    <UserProfileProvider>
-      <AppLayout>
-        <Outlet />
-      </AppLayout>
-    </UserProfileProvider>
-  );
-}
 
 function AppRoutes() {
   const { user, loading } = useAuth();
@@ -174,13 +155,14 @@ function AppRoutes() {
         <Route path="/company" element={<Navigate to="/team?tab=company" replace />} />
         <Route path="/expenses" element={<Expenses />} />
         <Route path="/settings" element={<Settings />} />
-        <Route path="/settings/integrations/:provider" element={<IntegrationManage />} />
+        {/* Integrations are managed in Settings; this older page only pretended to sync. */}
+        <Route path="/settings/integrations/:provider" element={<Navigate to="/settings#integrations" replace />} />
         <Route path="/help" element={<Help />} />
       </Route>
 
-      <Route element={<AdminLayout />}>
-        <Route path="/admin" element={<AdminDashboard />} />
-      </Route>
+      {/* The old admin page had no real data. Flyby admins use the console (the Console
+          button in the top bar); company admins use Team → Company. */}
+      <Route path="/admin" element={<Navigate to="/team?tab=company" replace />} />
 
       <Route path="*" element={<NotFound />} />
     </Routes>

@@ -1,4 +1,4 @@
-import { createContext, useContext, useEffect, useState, ReactNode } from "react";
+import { createContext, useContext, useEffect, ReactNode } from "react";
 
 interface DemoModeContextValue {
   demoMode: boolean;
@@ -10,31 +10,17 @@ const DemoModeContext = createContext<DemoModeContextValue | undefined>(undefine
 
 const STORAGE_KEY = "flyby_demo_mode";
 
+/**
+ * The old "Demo data" switch is gone from the app: Flyby shows real data only,
+ * plus the one sample trip a new account starts with (which can be deleted).
+ * `demoMode` stays true so that sample trip keeps showing where it always has.
+ */
 export function DemoModeProvider({ children }: { children: ReactNode }) {
-  const [demoMode, setDemoModeState] = useState<boolean>(() => {
-    if (typeof window === "undefined") return true;
-    try {
-      const raw = localStorage.getItem(STORAGE_KEY);
-      return raw === null ? true : raw === "true";
-    } catch {
-      return true;
-    }
-  });
-
   useEffect(() => {
-    try {
-      localStorage.setItem(STORAGE_KEY, String(demoMode));
-    } catch { /* ignore */ }
-  }, [demoMode]);
-
-  const setDemoMode = (value: boolean) => setDemoModeState(value);
-  const toggleDemoMode = () => setDemoModeState(v => !v);
-
-  return (
-    <DemoModeContext.Provider value={{ demoMode, setDemoMode, toggleDemoMode }}>
-      {children}
-    </DemoModeContext.Provider>
-  );
+    try { localStorage.removeItem(STORAGE_KEY); } catch { /* ignore */ }
+  }, []);
+  const value: DemoModeContextValue = { demoMode: true, setDemoMode: () => {}, toggleDemoMode: () => {} };
+  return <DemoModeContext.Provider value={value}>{children}</DemoModeContext.Provider>;
 }
 
 export function useDemoMode() {

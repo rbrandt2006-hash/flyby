@@ -8,8 +8,9 @@ import { Textarea } from "@/components/ui/textarea";
 import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from "@/components/ui/select";
 import { Switch } from "@/components/ui/switch";
 import { Card } from "@/components/ui/card";
-import { Paperclip, X, Check, FileText, ArrowRight } from "lucide-react";
+import { Check, FileText, ArrowRight } from "lucide-react";
 import type { Expense } from "@/hooks/useExpenses";
+import { ReceiptField, type Receipt } from "@/components/expenses/ReceiptField";
 
 interface AddExpenseModalProps {
   open: boolean;
@@ -42,7 +43,7 @@ export function AddExpenseModal({ open, onOpenChange, onSave }: AddExpenseModalP
   const [description, setDescription] = useState("");
   const [paymentMethod, setPaymentMethod] = useState<string>("");
   const [reimbursable, setReimbursable] = useState(false);
-  const [hasReceipt, setHasReceipt] = useState(false);
+  const [receipt, setReceipt] = useState<Receipt | null>(null);
   const [errors, setErrors] = useState<Record<string, string>>({});
 
   const validateForm = () => {
@@ -68,11 +69,13 @@ export function AddExpenseModal({ open, onOpenChange, onSave }: AddExpenseModalP
       date: new Date(date).toLocaleDateString("en-US", { month: "short", day: "numeric", year: "numeric" }),
       category: category as Expense["category"],
       description: description.trim() || `${category} expense`,
-      paymentMethod: paymentMethod === "corporate" ? "Corporate Amex ••4521" : 
-                     paymentMethod === "personal" ? "Personal Card" : "Cash",
+      paymentMethod: paymentMethod === "corporate" ? "Corporate card" :
+                     paymentMethod === "personal" ? "Personal card" :
+                     paymentMethod === "cash" ? "Cash" : "",
       reimbursable,
       status: submitNow ? "submitted" : "pending",
       location: "",
+      ...(receipt ? { receiptUrl: receipt.url, receiptName: receipt.name } : {}),
     };
     
     onSave(expenseData, submitNow);
@@ -88,7 +91,7 @@ export function AddExpenseModal({ open, onOpenChange, onSave }: AddExpenseModalP
     setDescription("");
     setPaymentMethod("");
     setReimbursable(false);
-    setHasReceipt(false);
+    setReceipt(null);
     setErrors({});
   };
 
@@ -230,31 +233,10 @@ export function AddExpenseModal({ open, onOpenChange, onSave }: AddExpenseModalP
                 <Switch checked={reimbursable} onCheckedChange={setReimbursable} />
               </div>
 
-              {/* Receipt upload simulation */}
+              {/* Receipt: a photo or PDF, uploaded to Flyby */}
               <div className="space-y-2">
                 <Label>Receipt</Label>
-                {hasReceipt ? (
-                  <div className="flex items-center gap-2 p-3 rounded-lg bg-primary/5 border border-primary/20">
-                    <FileText className="w-4 h-4 text-primary" />
-                    <span className="text-sm flex-1">receipt_image.jpg</span>
-                    <Button
-                      variant="ghost"
-                      size="icon-sm"
-                      onClick={() => setHasReceipt(false)}
-                    >
-                      <X className="w-4 h-4" />
-                    </Button>
-                  </div>
-                ) : (
-                  <Button
-                    variant="outline"
-                    className="w-full gap-2"
-                    onClick={() => setHasReceipt(true)}
-                  >
-                    <Paperclip className="w-4 h-4" />
-                    Upload receipt
-                  </Button>
-                )}
+                <ReceiptField receipt={receipt} onChange={setReceipt} />
               </div>
 
               {/* Actions */}

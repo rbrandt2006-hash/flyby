@@ -268,7 +268,9 @@ export default function Expenses() {
       date: e.date,
       category: toCategory(e.category),
       status: toStatus(e.status),
-      hasReceipt: false,
+      hasReceipt: !!e.receiptUrl,
+      receiptUrl: e.receiptUrl,
+      receiptName: e.receiptName,
       notes: e.notes,
     }));
   }, [expenses, profile]);
@@ -304,6 +306,9 @@ export default function Expenses() {
       ...(updates.amount !== undefined ? { amount: updates.amount } : {}),
       ...(updates.date !== undefined ? { date: updates.date } : {}),
       ...(updates.notes !== undefined ? { notes: updates.notes } : {}),
+      ...(updates.receiptUrl !== undefined
+        ? { receiptUrl: updates.receiptUrl || undefined, receiptName: updates.receiptName || undefined }
+        : {}),
       ...(updates.status !== undefined ? { status: updates.status } : {}),
       ...(updates.category !== undefined
         ? { category: toExpenseCategory(updates.category) }
@@ -323,6 +328,27 @@ export default function Expenses() {
   const liveApproved = useMemo(() => allExpenses.filter(e => e.status === "approved").reduce((s, e) => s + e.amount, 0), [allExpenses]);
   const liveDisputed = useMemo(() => allExpenses.filter(e => e.status === "disputed").reduce((s, e) => s + e.amount, 0), [allExpenses]);
   const liveTotal = useMemo(() => allExpenses.reduce((s, e) => s + e.amount, 0), [allExpenses]);
+
+  // What the summary cards' hover cards list: the real expenses behind each total.
+  const pendingBreakdown = useMemo(() => {
+    const pending = allExpenses.filter(e => e.status === "pending");
+    const counts = new Map<string, number>();
+    pending.forEach(e => counts.set(e.category, (counts.get(e.category) || 0) + 1));
+    const label: Record<string, [string, string]> = {
+      flight: ["flight", "flights"], hotel: ["hotel stay", "hotel stays"], meals: ["meal", "meals"],
+      transportation: ["ride or transit", "rides and transit"], conference: ["conference fee", "conference fees"],
+      other: ["other expense", "other expenses"],
+    };
+    const lines = [...counts.entries()]
+      .sort((a, b) => b[1] - a[1])
+      .map(([category, n]) => `${n} ${(label[category] || [category, category])[n === 1 ? 0 : 1]}`);
+    return { lines, missingReceipts: pending.filter(e => !e.hasReceipt).length };
+  }, [allExpenses]);
+  const recentByStatus = (status: DemoExpense["status"]) =>
+    allExpenses
+      .filter(e => e.status === status)
+      .sort((a, b) => (Date.parse(b.date) || 0) - (Date.parse(a.date) || 0))
+      .slice(0, 3);
 
   // Expand/Collapse state
   const [expandedTrips, setExpandedTrips] = useState<Set<string>>(() => {
@@ -527,10 +553,17 @@ export default function Expenses() {
               </TooltipTrigger>
               <TooltipContent side="bottom" className="max-w-[220px] p-3">
                 <p className="font-semibold text-xs mb-1.5">Pending breakdown</p>
-                <p className="text-xs text-muted-foreground">3 flights awaiting approval</p>
-                <p className="text-xs text-muted-foreground">2 hotel receipts missing</p>
-                <p className="text-xs text-muted-foreground">1 conference registration</p>
-                <p className="text-xs font-medium mt-1.5">Sarah K., Marcus J., Priya P.</p>
+                {pendingBreakdown.lines.length === 0 && (
+                  <p className="text-xs text-muted-foreground">Nothing pending.</p>
+                )}
+                {pendingBreakdown.lines.map((line) => (
+                  <p key={line} className="text-xs text-muted-foreground">{line}</p>
+                ))}
+                {pendingBreakdown.missingReceipts > 0 && (
+                  <p className="text-xs text-muted-foreground">
+                    {pendingBreakdown.missingReceipts} without a receipt
+                  </p>
+                )}
                 <p className="text-xs font-bold mt-1">Total: ${livePending.toLocaleString(undefined, { minimumFractionDigits: 2, maximumFractionDigits: 2 })}</p>
               </TooltipContent>
             </Tooltip>
@@ -557,9 +590,12 @@ export default function Expenses() {
               </TooltipTrigger>
               <TooltipContent side="bottom" className="max-w-[220px] p-3">
                 <p className="font-semibold text-xs mb-1.5">Recently approved</p>
-                <p className="text-xs text-muted-foreground">Julia C. – United Airlines $312</p>
-                <p className="text-xs text-muted-foreground">Priya P. – Edgewater Hotel $264</p>
-                <p className="text-xs text-muted-foreground">Alex R. – Capital Grille $218</p>
+                {recentByStatus("approved").length === 0 && (
+                  <p className="text-xs text-muted-foreground">Nothing approved yet.</p>
+                )}
+                {recentByStatus("approved").map((e) => (
+                  <p key={e.id} className="text-xs text-muted-foreground">{e.vendor} – ${e.amount.toLocaleString(undefined, { maximumFractionDigits: 2 })}</p>
+                ))}
                 <p className="text-xs font-bold mt-1">Total: ${liveApproved.toLocaleString(undefined, { minimumFractionDigits: 2, maximumFractionDigits: 2 })}</p>
               </TooltipContent>
             </Tooltip>
@@ -586,9 +622,12 @@ export default function Expenses() {
               </TooltipTrigger>
               <TooltipContent side="bottom" className="max-w-[240px] p-3">
                 <p className="font-semibold text-xs mb-1.5">Active disputes</p>
-                <p className="text-xs text-muted-foreground">Marcus J. – Marriott minibar $84</p>
-                <p className="text-xs text-muted-foreground">Sarah K. – Uber $64.80 no receipt</p>
-                <p className="text-xs text-muted-foreground">Priya P. – Peninsula Chicago $419 over policy</p>
+                {recentByStatus("disputed").length === 0 && (
+                  <p className="text-xs text-muted-foreground">No disputes.</p>
+                )}
+                {recentByStatus("disputed").map((e) => (
+                  <p key={e.id} className="text-xs text-muted-foreground">{e.vendor} – ${e.amount.toLocaleString(undefined, { maximumFractionDigits: 2 })}</p>
+                ))}
                 <p className="text-xs font-bold mt-1">Total: ${liveDisputed.toLocaleString(undefined, { minimumFractionDigits: 2, maximumFractionDigits: 2 })}</p>
               </TooltipContent>
             </Tooltip>
@@ -816,6 +855,11 @@ export default function Expenses() {
         open={!!viewingExpense}
         onOpenChange={(open) => { if (!open) setViewingExpense(null); }}
         onEdit={(expense) => { setViewingExpense(null); setEditingExpense(expense); }}
+        onAttachReceipt={(expense, receipt) => {
+          updateExpense(expense.id, { receiptUrl: receipt.url, receiptName: receipt.name });
+          setViewingExpense({ ...expense, hasReceipt: true, receiptUrl: receipt.url, receiptName: receipt.name });
+          toast.success("Receipt attached");
+        }}
         onDelete={(expense) => {
           setViewingExpense(null);
           deleteExpense(expense.id);

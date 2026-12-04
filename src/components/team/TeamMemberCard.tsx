@@ -18,6 +18,17 @@ export interface TeamTripFlight {
   status: string | null;
 }
 
+export interface TeamTripSpend {
+  total: number;
+  currency: string;
+  count: number;
+  byCategory?: { category: string; amount: number }[];
+  items?: { merchant: string; amount: number; category: string; date: string; status: string; hasReceipt: boolean }[];
+  /** The trip's own budget, or else the company's per-trip limit. */
+  budget?: number | null;
+  budgetSource?: "trip" | "policy" | null;
+}
+
 export interface TeamTripHotel {
   name: string;
   location: string;
@@ -32,6 +43,11 @@ export interface TeamMember {
   avatar?: string;
   role: string;
   team: string;
+  /** Their own time zone setting (IANA name), for "local time". */
+  timezone?: string | null;
+  /** Their trips over the next three months (where and when only). */
+  trips?: { destination: string; startAt: Date; endAt: Date }[];
+  isSelf?: boolean;
   upcomingTrip?: {
     destination: string;
     startDate: string;
@@ -40,8 +56,8 @@ export interface TeamMember {
     endAt: Date;
     flight?: TeamTripFlight | null;
     hotel?: TeamTripHotel | null;
-    /** Company admins (and the traveler) only: spent on this trip so far. */
-    spend?: { total: number; currency: string; count: number } | null;
+    /** Company admins (and the traveler) only: spent on this trip so far, against its budget. */
+    spend?: TeamTripSpend | null;
     /** Company admins (and the traveler) only: the trip against the travel policy. */
     policy?: { within: boolean; reasons: string[] } | null;
   };

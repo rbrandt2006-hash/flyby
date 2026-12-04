@@ -37,12 +37,12 @@ const faqData: FAQItem[] = [
   {
     category: "Getting Started",
     question: "How do I get started with FlyBy?",
-    answer: "Welcome to FlyBy! Start by connecting your calendar to automatically detect upcoming travel. Then, when you see a trip suggestion, click 'Plan Trip' to let our AI assistant find flights and hotels for you. You can customize preferences in Settings to personalize your experience."
+    answer: "Welcome to Flyby! Connect your Google or Outlook calendar in Settings → Integrations so Flyby can spot meetings that need a trip. Then open the planner (Plan trip, on any page) and tell it where and when you're going. It finds real flights and hotels and ranks them by your preferences, which you can set in Settings."
   },
   {
     category: "Getting Started",
     question: "How do I plan a trip?",
-    answer: "There are two ways to plan a trip: 1) Connect your calendar and click 'Plan Trip' on detected events, or 2) Go to the Trips page and click 'New Trip' to manually create one. Our AI will search for the best flight and hotel options based on your preferences."
+    answer: "Open the planner with Plan trip (it's on every page) and type the trip the way you'd say it, like \"Chicago next Tuesday for a 3 PM meeting\". Or, with your calendar connected, click Plan on a meeting that needs a trip. Flyby searches real flights and hotels and shows the best options for you to pick from."
   },
   {
     category: "Getting Started",
@@ -54,17 +54,17 @@ const faqData: FAQItem[] = [
   {
     category: "Booking & Trip Planning",
     question: "Can I book flights and hotels in one request?",
-    answer: "Yes! FlyBy's AI automatically bundles flights and hotels into a single trip plan. When you click 'Plan Trip', we search both at the same time and present you with coordinated options that work together."
+    answer: "Yes. The planner searches flights and hotels for the same trip together, and you can book both from the same plan. Nothing is booked until you confirm."
   },
   {
     category: "Booking & Trip Planning",
     question: "How do I modify a confirmed trip?",
-    answer: "Go to the Trips page, find your trip, and click on it to open the details panel. From there, you can click 'Modify Trip' to change flights, hotels, or dates. Note that changes may incur fees depending on the booking policies."
+    answer: "Flyby can't change or cancel a booked flight or hotel yet. Use the confirmation code on the trip's page with the airline or hotel, then update the trip in Flyby. Deleting a trip in Flyby doesn't cancel what was booked."
   },
   {
     category: "Booking & Trip Planning",
     question: "Can I save a trip without booking?",
-    answer: "Yes! Click 'Save as Draft' instead of 'Confirm Trip' to save your planned itinerary without booking. You can return to drafts anytime from the Trips page and confirm when ready."
+    answer: "Yes. A trip Flyby plans is saved on your Trips page before anything is booked, and nothing is booked or charged until you confirm it."
   },
   {
     category: "Booking & Trip Planning",
@@ -76,7 +76,7 @@ const faqData: FAQItem[] = [
   {
     category: "Payments & Billing",
     question: "How do I add a corporate card for bookings?",
-    answer: "Go to Settings → Travel Preferences → Expenses & Payments. Click 'Add Payment Method' and enter your corporate card details. Cards are encrypted and stored securely. Your company admin can also pre-configure cards for the entire team."
+    answer: "You pay on the secure checkout when you book, and Flyby never stores your card number. To bring a company card's charges into Flyby as expenses, go to Expenses → Connect card."
   },
   {
     category: "Payments & Billing",
@@ -88,12 +88,12 @@ const faqData: FAQItem[] = [
   {
     category: "Expense & Receipts",
     question: "How do I submit an expense report?",
-    answer: "Go to the Expenses page and click 'Add Expense'. Upload your receipt, enter the amount and category, and link it to a trip if applicable. Once all expenses are added, click 'Submit for Approval' to send to your manager."
+    answer: "On the Expenses page, add your expenses (attach a photo or PDF of each receipt), then click Expense report to review what Flyby put together and Send to supervisor. You can also send a single expense on its own with Send to supervisor. Supervisors are your company's admins in Flyby."
   },
   {
     category: "Expense & Receipts",
     question: "Can expenses be automatically matched to trips?",
-    answer: "Yes! Enable 'Auto-match expenses to trips' in Settings → Travel Preferences. FlyBy will automatically link credit card transactions to your confirmed trips based on date, location, and merchant."
+    answer: "Yes. With 'Auto-match expenses to trips' on in Settings, expenses are filed under the trip they happened on, by date and place. Trips you book through Flyby file their own flight and hotel expenses, and Expenses → Connect card brings in your card's charges."
   },
 
   // Account & Security
@@ -105,7 +105,7 @@ const faqData: FAQItem[] = [
   {
     category: "Account & Security",
     question: "How do I enable 2FA (two-factor authentication)?",
-    answer: "Go to Settings → Security & Privacy and toggle on 'Two-factor authentication'. You'll be prompted to enter your phone number and verify it with a code. Once enabled, you'll receive SMS codes when logging in from new devices."
+    answer: "Go to Settings → Security & Privacy and turn on two-step verification. Enter your phone number and the code Flyby sends you. After that, every sign-in with your password asks for a fresh code. Codes come by text, or by email until texting is set up on Flyby. Signing in with Google or Microsoft uses their own security instead."
   },
   {
     category: "Account & Security",
@@ -114,11 +114,6 @@ const faqData: FAQItem[] = [
   },
 
   // Integrations
-  {
-    category: "Integrations",
-    question: "How do Slack and Teams replies work?",
-    answer: "When connected, FlyBy sends trip notifications to your Slack/Teams. You can reply directly in the chat to modify trips, approve expenses, or ask questions. Commands like 'change hotel' or 'approve expense' are understood automatically."
-  },
   {
     category: "Integrations",
     question: "How do I connect my calendar?",

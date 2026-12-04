@@ -9,6 +9,7 @@ import {
 } from "lucide-react";
 import { cn } from "@/lib/utils";
 import type { DemoExpense } from "./demoExpenseData";
+import { ReceiptField, type Receipt as UploadedReceipt } from "@/components/expenses/ReceiptField";
 
 const categoryIcons: Record<string, typeof Plane> = {
   flight: Plane,
@@ -41,10 +42,12 @@ interface ExpenseViewDrawerProps {
   open: boolean;
   onOpenChange: (open: boolean) => void;
   onEdit: (expense: DemoExpense) => void;
+  /** Attach an uploaded receipt to the expense. */
+  onAttachReceipt?: (expense: DemoExpense, receipt: UploadedReceipt) => void;
   onDelete: (expense: DemoExpense) => void;
 }
 
-export function ExpenseViewDrawer({ expense, open, onOpenChange, onEdit, onDelete }: ExpenseViewDrawerProps) {
+export function ExpenseViewDrawer({ expense, open, onOpenChange, onEdit, onAttachReceipt, onDelete }: ExpenseViewDrawerProps) {
   if (!expense) return null;
 
   const CategoryIcon = categoryIcons[expense.category] || Receipt;
@@ -112,17 +115,21 @@ export function ExpenseViewDrawer({ expense, open, onOpenChange, onEdit, onDelet
                       <FileText className="w-5 h-5 text-primary" />
                     </div>
                     <div className="flex-1 min-w-0">
-                      <p className="text-sm font-medium truncate">receipt_{expense.vendor.toLowerCase().replace(/\s+/g, '_')}.jpg</p>
-                      <p className="text-xs text-muted-foreground">Uploaded · {expense.date}</p>
+                      <p className="text-sm font-medium truncate">{expense.receiptName || "Receipt"}</p>
+                      <p className="text-xs text-muted-foreground">Attached</p>
                     </div>
-                    <div className="flex items-center gap-1">
-                      <Button variant="ghost" size="icon" className="h-8 w-8">
-                        <Eye className="w-4 h-4" />
-                      </Button>
-                      <Button variant="ghost" size="icon" className="h-8 w-8">
-                        <Download className="w-4 h-4" />
-                      </Button>
-                    </div>
+                    {expense.receiptUrl && (
+                      <div className="flex items-center gap-1">
+                        <a href={expense.receiptUrl} target="_blank" rel="noreferrer" aria-label="Open receipt"
+                           className="h-8 w-8 inline-flex items-center justify-center rounded-md hover:bg-muted">
+                          <Eye className="w-4 h-4" />
+                        </a>
+                        <a href={expense.receiptUrl} download={expense.receiptName || true} aria-label="Download receipt"
+                           className="h-8 w-8 inline-flex items-center justify-center rounded-md hover:bg-muted">
+                          <Download className="w-4 h-4" />
+                        </a>
+                      </div>
+                    )}
                   </div>
                 </CardContent>
               </Card>
@@ -131,11 +138,10 @@ export function ExpenseViewDrawer({ expense, open, onOpenChange, onEdit, onDelet
                 <CardContent className="p-4 text-center">
                   <Paperclip className="w-5 h-5 mx-auto mb-2 text-muted-foreground/50" />
                   <p className="text-sm text-muted-foreground">No receipt uploaded yet.</p>
-                  {canEdit && (
-                    <Button variant="outline" size="sm" className="mt-2 gap-1.5 text-xs">
-                      <Paperclip className="w-3.5 h-3.5" />
-                      Upload receipt
-                    </Button>
+                  {canEdit && onAttachReceipt && (
+                    <div className="mt-2 max-w-[220px] mx-auto">
+                      <ReceiptField receipt={null} onChange={(receipt) => receipt && onAttachReceipt(expense, receipt)} />
+                    </div>
                   )}
                 </CardContent>
               </Card>
@@ -238,19 +244,12 @@ function getAIInsights(expense: DemoExpense): string[] {
   if (expense.status === "disputed") {
     insights.push("⚠️ This expense is currently under dispute and requires manager review.");
   }
-  if (expense.category === "flight" && expense.amount > 500) {
-    insights.push("✈️ This flight exceeds the typical booking price for this route. Consider reviewing for a policy exception.");
-  } else if (expense.category === "flight") {
-    insights.push("✈️ This flight is within company travel policy guidelines.");
-  }
-  if (expense.category === "hotel" && expense.amount > 400) {
-    insights.push("🏨 Hotel rate is above the average nightly rate for this destination.");
-  }
-  if (expense.category === "meals" && expense.amount > 200) {
-    insights.push("🍽️ Meal expense is above the per-person daily limit. Ensure attendee count justifies the total.");
-  }
+  // Only what's true of this expense: no invented prices, averages or rules.
   if (!expense.hasReceipt) {
-    insights.push("📎 No receipt attached. Company policy requires receipts for expenses over $25.");
+    insights.push("📎 No receipt attached yet. Upload one so whoever approves this can check it.");
+  }
+  if (expense.tripName === "Unassigned") {
+    insights.push("🧳 Not linked to a trip. Edit it to file it under the trip it was for.");
   }
   return insights.slice(0, 3);
 }

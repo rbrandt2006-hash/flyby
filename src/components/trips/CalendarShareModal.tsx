@@ -1,20 +1,15 @@
-import { useState } from "react";
+import { useMemo, useState } from "react";
 import { motion, AnimatePresence } from "framer-motion";
 import { Button } from "@/components/ui/button";
 import { Textarea } from "@/components/ui/textarea";
 import { Label } from "@/components/ui/label";
 import { Checkbox } from "@/components/ui/checkbox";
-import { 
-  X, 
-  Share2,
-  Check,
-  MessageSquare,
-  AlertTriangle,
-  ChevronDown
-} from "lucide-react";
-import { cn } from "@/lib/utils";
-import { format, parseISO, differenceInDays } from "date-fns";
+import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from "@/components/ui/select";
+import { X, Share2, Check, Mail, AlertTriangle, Copy } from "lucide-react";
+import { format, parseISO } from "date-fns";
 import type { LocalTrip } from "@/hooks/useTrips";
+import { useTeam } from "@/hooks/useTeam";
+import { messageTeammate } from "@/services/teamMessages";
 import { toast } from "sonner";
 
 interface TripConflict {
@@ -32,9 +27,31 @@ interface CalendarShareModalProps {
   dateRange: string;
 }
 
-// Mock channels for demo
-const mockChannels = [];
+function day(iso: string) {
+  try { return format(parseISO(iso), "EEE, MMM d"); } catch { return iso; }
+}
 
+/** The schedule as plain text: one line per trip, with the flight and hotel if asked. */
+function scheduleText(trips: LocalTrip[], details: boolean) {
+  if (!trips.length) return "No trips in this period.";
+  return trips
+    .slice()
+    .sort((a, b) => a.startDate.localeCompare(b.startDate))
+    .map((t) => {
+      const lines = [`• ${t.destination}: ${day(t.startDate)} – ${day(t.endDate)}${t.status === "confirmed" ? "" : ` (${t.status})`}`];
+      if (details && t.flight?.airline) {
+        lines.push(`   Flight: ${t.flight.airline}${t.flight.flightNumber ? ` ${t.flight.flightNumber}` : ""}`);
+      }
+      if (details && t.hotel?.name) lines.push(`   Hotel: ${t.hotel.name}`);
+      return lines.join("\n");
+    })
+    .join("\n");
+}
+
+/**
+ * Share your travel schedule: emailed to a teammate through Flyby (they reply
+ * to your email), or copied to paste anywhere.
+ */
 export function CalendarShareModal({ 
   open, 
   onClose, 
@@ -42,40 +59,47 @@ export function CalendarShareModal({
   conflicts,
   dateRange 
 }: CalendarShareModalProps) {
-  const [selectedChannel, setSelectedChannel] = useState<string | null>(null);
+  const { members } = useTeam();
+  const teammates = useMemo(() => members.filter((m) => !m.isSelf), [members]);
+  const [recipient, setRecipient] = useState<string>("");
   const [message, setMessage] = useState(() => {
-    const conflictText = conflicts.length > 0 
+    const conflictText = conflicts.length > 0
       ? `Conflicts: ${conflicts.length} overlapping trip(s) need attention.`
-      : "Conflicts: None";
-    return `Hi — here's my confirmed work travel schedule for ${dateRange}. Let me know if you want changes.\n\n${conflictText}`;
+      : "Conflicts: none";
+    return `Hi — here's my work travel schedule for ${dateRange}. Let me know if you want changes.\n\n${conflictText}`;
   });
   const [includeDetails, setIncludeDetails] = useState(true);
   const [includePending, setIncludePending] = useState(false);
   const [sending, setSending] = useState(false);
   const [sent, setSent] = useState(false);
-  const [channelDropdownOpen, setChannelDropdownOpen] = useState(false);
 
-  const handleSend = async () => {
-    if (!selectedChannel) {
-      toast.error("Please select a channel");
+  const fullText = (shared: LocalTrip[]) => `${message.trim()}\n\n${scheduleText(shared, includeDetails)}`;
+
+  const handleSend = async (shared: LocalTrip[]) => {
+    if (!recipient) {
+      toast.error("Choose who to send it to");
       return;
     }
-
     setSending(true);
-    
-    // Simulate sending message
-    await new Promise(resolve => setTimeout(resolve, 1500));
-    
-    setSending(false);
-    setSent(true);
-    
-    const channel = mockChannels.find(c => c.id === selectedChannel);
-    toast.success(`Shared to #${channel?.name}`);
-    
-    setTimeout(() => {
-      setSent(false);
-      onClose();
-    }, 1500);
+    try {
+      await messageTeammate(recipient, fullText(shared));
+      setSent(true);
+      toast.success(`Schedule sent to ${teammates.find((m) => m.id === recipient)?.name ?? "your teammate"}`);
+      setTimeout(() => { setSent(false); onClose(); }, 1200);
+    } catch (error) {
+      toast.error(error instanceof Error ? error.message : "The schedule couldn't be sent.");
+    } finally {
+      setSending(false);
+    }
+  };
+
+  const handleCopy = async (shared: LocalTrip[]) => {
+    try {
+      await navigator.clipboard.writeText(fullText(shared));
+      toast.success("Schedule copied");
+    } catch {
+      toast.error("Couldn't copy. Select the message and copy it by hand.");
+    }
   };
 
   const filteredTrips = includePending 
@@ -107,7 +131,7 @@ export function CalendarShareModal({
                 <Share2 className="w-5 h-5 text-primary" />
               </div>
               <div>
-                <h2 className="text-lg font-semibold text-foreground">Share with Manager</h2>
+                <h2 className="text-lg font-semibold text-foreground">Share your schedule</h2>
                 <p className="text-sm text-muted-foreground">{dateRange}</p>
               </div>
             </div>
@@ -121,61 +145,29 @@ export function CalendarShareModal({
 
           {/* Content */}
           <div className="p-6 space-y-5">
-            {/* Channel selection */}
+            {/* Who it goes to */}
             <div className="space-y-2">
-              <Label>Send to channel</Label>
-              <div className="relative">
-                <button
-                  onClick={() => setChannelDropdownOpen(!channelDropdownOpen)}
-                  className={cn(
-                    "w-full px-4 py-2.5 rounded-lg border border-input bg-background text-left flex items-center justify-between",
-                    "hover:border-primary/30 transition-colors"
-                  )}
-                >
-                  {selectedChannel ? (
-                    <span>
-                      #{mockChannels.find(c => c.id === selectedChannel)?.name}
-                      <span className="text-muted-foreground ml-2 text-sm">
-                        ({mockChannels.find(c => c.id === selectedChannel)?.platform})
-                      </span>
-                    </span>
-                  ) : (
-                    <span className="text-muted-foreground">Select a channel...</span>
-                  )}
-                  <ChevronDown className={cn(
-                    "w-4 h-4 text-muted-foreground transition-transform",
-                    channelDropdownOpen && "rotate-180"
-                  )} />
-                </button>
-
-                <AnimatePresence>
-                  {channelDropdownOpen && (
-                    <motion.div
-                      initial={{ opacity: 0, y: -8 }}
-                      animate={{ opacity: 1, y: 0 }}
-                      exit={{ opacity: 0, y: -8 }}
-                      className="absolute z-10 mt-1 w-full bg-popover border border-border rounded-lg shadow-lg overflow-hidden"
-                    >
-                      {mockChannels.map(channel => (
-                        <button
-                          key={channel.id}
-                          onClick={() => {
-                            setSelectedChannel(channel.id);
-                            setChannelDropdownOpen(false);
-                          }}
-                          className={cn(
-                            "w-full px-4 py-2.5 text-left flex items-center justify-between hover:bg-muted transition-colors",
-                            selectedChannel === channel.id && "bg-primary/5"
-                          )}
-                        >
-                          <span>#{channel.name}</span>
-                          <span className="text-xs text-muted-foreground">{channel.platform}</span>
-                        </button>
-                      ))}
-                    </motion.div>
-                  )}
-                </AnimatePresence>
-              </div>
+              <Label htmlFor="share-recipient">Send to</Label>
+              {teammates.length > 0 ? (
+                <Select value={recipient} onValueChange={setRecipient}>
+                  <SelectTrigger id="share-recipient">
+                    <SelectValue placeholder="Choose a teammate…" />
+                  </SelectTrigger>
+                  <SelectContent className="z-[70]">
+                    {teammates.map((m) => (
+                      <SelectItem key={m.id} value={m.id}>
+                        {m.name} <span className="text-muted-foreground">· {m.role}</span>
+                      </SelectItem>
+                    ))}
+                  </SelectContent>
+                </Select>
+              ) : (
+                <p className="text-sm text-muted-foreground">
+                  No teammates to send to yet. Join your company in Flyby (Team → Company) to share with them, or copy the
+                  schedule below.
+                </p>
+              )}
+              <p className="text-xs text-muted-foreground">It's emailed to them, and their reply comes to your email.</p>
             </div>
 
             {/* Message */}
@@ -185,7 +177,7 @@ export function CalendarShareModal({
                 value={message}
                 onChange={e => setMessage(e.target.value)}
                 rows={4}
-                placeholder="Add a message for your manager..."
+                placeholder="Add a note…"
                 className="resize-none"
               />
             </div>
@@ -226,7 +218,7 @@ export function CalendarShareModal({
               {conflicts.length > 0 && (
                 <div className="flex items-center gap-2 text-sm text-destructive">
                   <AlertTriangle className="w-4 h-4" />
-                  <span>{conflicts.length} conflict{conflicts.length !== 1 ? 's' : ''} will be highlighted</span>
+                  <span>{conflicts.length} conflict{conflicts.length !== 1 ? 's' : ''} mentioned in the note</span>
                 </div>
               )}
             </div>
@@ -234,10 +226,14 @@ export function CalendarShareModal({
 
           {/* Footer */}
           <div className="px-6 py-4 border-t border-border/40 bg-muted/30 flex items-center justify-end gap-3">
+            <Button variant="ghost" onClick={() => void handleCopy(filteredTrips)} className="mr-auto gap-2">
+              <Copy className="w-4 h-4" />
+              Copy schedule
+            </Button>
             <Button variant="outline" onClick={onClose}>
               Cancel
             </Button>
-            <Button onClick={handleSend} disabled={sending || !selectedChannel}>
+            <Button onClick={() => void handleSend(filteredTrips)} disabled={sending || !recipient}>
               {sending ? (
                 <>
                   <div className="w-4 h-4 border-2 border-primary-foreground/30 border-t-primary-foreground rounded-full animate-spin mr-2" />
@@ -246,12 +242,12 @@ export function CalendarShareModal({
               ) : sent ? (
                 <>
                   <Check className="w-4 h-4 mr-2" />
-                  Sent!
+                  Sent
                 </>
               ) : (
                 <>
-                  <MessageSquare className="w-4 h-4 mr-2" />
-                  Send to Channel
+                  <Mail className="w-4 h-4 mr-2" />
+                  Send
                 </>
               )}
             </Button>

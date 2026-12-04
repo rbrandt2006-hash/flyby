@@ -28,6 +28,9 @@ import { useTravelPolicy } from "@/hooks/useTravelPolicy";
 import { PolicyBadge } from "@/components/trips/PolicyBadge";
 import { AIReasoningPanel } from "@/components/trips/AIReasoningPanel";
 import type { HotelOption } from "@/components/chats/booking/types";
+import { SendToSupervisorModal } from "@/components/expenses/SendToSupervisorModal";
+import type { SentExpense } from "@/services/companyPortal";
+import type { Expense } from "@/hooks/useExpenses";
 
 type TabType = "overview" | "itinerary" | "expenses";
 
@@ -119,7 +122,9 @@ export default function TripDetail() {
   const navigate = useNavigate();
   const { user } = useAuth();
   const { trips: localTrips, updateTrip, reassessTrip } = useTrips();
-  const { addExpense } = useExpenses();
+  const { addExpense, updateExpense } = useExpenses();
+  // "Submit now" on a new expense: it goes to a manager through the same step as on Expenses.
+  const [sendingExpense, setSendingExpense] = useState<Expense | null>(null);
   // Seat and meal preferences: airlines take these from the traveler, so a
   // booked flight reminds them, with the confirmation to use.
   const { preferences: travelPrefs } = useTravelPreferences();
@@ -1081,11 +1086,36 @@ export default function TripDetail() {
           open={isAddExpenseOpen}
           onOpenChange={setIsAddExpenseOpen}
           onSave={(expenseData, submitNow) => {
-            addExpense({ ...expenseData, tripId: trip?.id, tripName: trip?.destination });
-            toast.success(submitNow ? "Expense submitted for approval" : "Expense added to trip");
+            // Saved as pending: it only counts as submitted once it's really with a manager.
+            const created = addExpense({
+              ...expenseData,
+              ...(submitNow ? { status: "pending" as const } : {}),
+              tripId: trip?.id,
+              tripName: trip?.destination,
+            });
             setIsAddExpenseOpen(false);
+            if (submitNow) setSendingExpense(created);
+            else toast.success("Expense added to trip");
           }}
         />
+        {sendingExpense && (
+          <SendToSupervisorModal
+            open={!!sendingExpense}
+            onOpenChange={(open) => { if (!open) setSendingExpense(null); }}
+            expenseId={sendingExpense.id}
+            expenseMerchant={sendingExpense.merchant}
+            expenseAmount={sendingExpense.amount}
+            onSent={(saved: SentExpense) => {
+              updateExpense(sendingExpense.id, {
+                status: saved.status as Expense["status"],
+                supervisorSentAt: saved.supervisorSentAt,
+                supervisorName: saved.supervisorName,
+                supervisorId: saved.supervisorId,
+                approval: saved.approval,
+              });
+            }}
+          />
+        )}
       </motion.div>
     </AnimatePresence>
   );
