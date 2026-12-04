@@ -4,6 +4,28 @@ import { Badge } from "@/components/ui/badge";
 import { MapPin, Calendar, Plane } from "lucide-react";
 import { cn } from "@/lib/utils";
 
+/** The flight that matters now on a teammate's trip: the one out, or once they're there, the one home. */
+export interface TeamTripFlight {
+  airline: string;
+  number: string;
+  from: string;
+  to: string;
+  departs: string | null;
+  arrives: string | null;
+  leg: "outbound" | "return";
+  cabin: string | null;
+  /** Only when something reported it ("On time", "Delayed 40 min"); never assumed. */
+  status: string | null;
+}
+
+export interface TeamTripHotel {
+  name: string;
+  location: string;
+  pricePerNight?: number | null;
+  nights?: number | null;
+  reserved: boolean;
+}
+
 export interface TeamMember {
   id: string;
   name: string;
@@ -16,6 +38,12 @@ export interface TeamMember {
     endDate: string;
     startAt: Date;
     endAt: Date;
+    flight?: TeamTripFlight | null;
+    hotel?: TeamTripHotel | null;
+    /** Company admins (and the traveler) only: spent on this trip so far. */
+    spend?: { total: number; currency: string; count: number } | null;
+    /** Company admins (and the traveler) only: the trip against the travel policy. */
+    policy?: { within: boolean; reasons: string[] } | null;
   };
 }
 

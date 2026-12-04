@@ -26,6 +26,29 @@ import { cn } from "@/lib/utils";
 import type { TeamMember } from "./TeamMemberCard";
 import { motion, AnimatePresence } from "framer-motion";
 import { TeamChatView } from "./TeamChatView";
+import { flightStatusTone, formatFlightTime, formatMoney } from "./teamTripFormat";
+import type { TeamTripFlight } from "./TeamMemberCard";
+
+function FlightStatusBadge({ status }: { status: string | null }) {
+  if (!status) return null;
+  const tone = flightStatusTone(status);
+  return (
+    <Badge
+      variant="secondary"
+      className={cn(
+        "ml-auto text-[10px]",
+        tone === "good" && "bg-emerald-500/10 text-emerald-600 dark:text-emerald-400",
+        tone === "bad" && "bg-amber-500/10 text-amber-600 dark:text-amber-400",
+      )}
+    >
+      {status}
+    </Badge>
+  );
+}
+
+function flightHeading(flight: TeamTripFlight) {
+  return flight.leg === "return" ? "Flight home" : "Flight";
+}
 
 type DetailView = "main" | "message" | "itinerary" | "profile" | "calendar";
 
@@ -45,37 +68,6 @@ function getMockMessages(name: string, destination?: string) {
     { id: "4", sender: "You", text: "Perfect. I'll send over the meeting agenda shortly.", time: "9:18 AM", isMe: true },
     { id: "5", sender: name, text: "Sounds good! Looking forward to the Q1 planning session.", time: "9:20 AM", isMe: false },
   ];
-}
-
-// Mock itinerary data
-function getMockItinerary(_name: string, trip?: { destination: string; startDate: string; endDate: string }) {
-  if (!trip) return null;
-  return {
-    flight: {
-      airline: "United Airlines",
-      flightNumber: "UA 214",
-      departure: "2:45 PM",
-      arrival: "5:30 PM",
-      from: "SFO",
-      to: trip.destination.includes("New York") ? "JFK" : trip.destination.slice(0, 3).toUpperCase(),
-      gate: "B22",
-      seat: "12A",
-      status: "On time" as const,
-    },
-    hotel: {
-      name: "Marriott Downtown",
-      address: `411 University St, ${trip.destination}`,
-      checkIn: trip.startDate,
-      checkOut: trip.endDate,
-      confirmation: "MRT-2847291",
-      room: "1204",
-    },
-    meetings: [
-      { title: "Q1 Planning Review", time: "10:00 AM – 12:00 PM", attendees: 6 },
-      { title: "Client Presentation", time: "2:00 PM – 3:30 PM", attendees: 8 },
-      { title: "Team Sync", time: "4:30 PM – 5:00 PM", attendees: 3 },
-    ],
-  };
 }
 
 // ── Calendar mock data per member ──
@@ -380,7 +372,12 @@ export function TeamMemberDetailPanel({ member, open, onClose }: TeamMemberDetai
   if (!member) return null;
 
   const initials = member.name.split(" ").map((n) => n[0]).join("").toUpperCase();
-  const itinerary = getMockItinerary(member.name, member.upcomingTrip);
+  const trip = member.upcomingTrip;
+  const flight = trip?.flight ?? null;
+  const hotel = trip?.hotel ?? null;
+  const today = new Date();
+  today.setHours(0, 0, 0, 0);
+  const travelingNow = !!trip && today >= trip.startAt && today <= trip.endAt;
 
   const viewTitle = view === "main" ? "Overview" : view === "message" ? "Message" : view === "itinerary" ? "Itinerary" : view === "calendar" ? "Calendar" : "Profile";
 
@@ -436,22 +433,93 @@ export function TeamMemberDetailPanel({ member, open, onClose }: TeamMemberDetai
                           <h2 className="text-xl font-bold text-foreground">{member.name}</h2>
                           <p className="text-sm text-muted-foreground">{member.role} · {member.team}</p>
                         </div>
-                        {member.upcomingTrip && (
-                          <GlassPanel className="w-full p-4 rounded-2xl space-y-3">
+                        {trip && (
+                          <GlassPanel className="w-full p-4 rounded-2xl space-y-3 text-left">
                             <div className="flex items-center gap-2 text-sm font-medium text-foreground">
                               <Plane className="w-4 h-4 text-emerald-500" />
-                              <span>Upcoming Trip</span>
+                              <span>{travelingNow ? "Traveling now" : "Upcoming trip"}</span>
                             </div>
-                            <div className="space-y-2">
-                              <div className="flex items-center gap-2 justify-center">
+                            <div className="space-y-1.5">
+                              <div className="flex items-center gap-2">
                                 <MapPin className="w-4 h-4 text-muted-foreground" />
-                                <span className="font-medium text-foreground">{member.upcomingTrip.destination}</span>
+                                <span className="font-medium text-foreground">{trip.destination}</span>
                               </div>
-                              <div className="flex items-center gap-2 justify-center text-sm text-muted-foreground">
+                              <div className="flex items-center gap-2 text-sm text-muted-foreground">
                                 <Calendar className="w-4 h-4" />
-                                <span>{member.upcomingTrip.startDate} – {member.upcomingTrip.endDate}</span>
+                                <span>{trip.startDate} – {trip.endDate}</span>
                               </div>
                             </div>
+                            {flight && (
+                              <div className="flex items-start gap-2 text-sm border-t border-border/20 pt-3">
+                                <Plane className="w-4 h-4 text-muted-foreground mt-0.5" />
+                                <div className="min-w-0 flex-1">
+                                  <p className="font-medium text-foreground">
+                                    {flight.airline} {flight.number}
+                                    {flight.from && flight.to && <span className="text-muted-foreground font-normal"> · {flight.from} → {flight.to}</span>}
+                                  </p>
+                                  {flight.departs && (
+                                    <p className="text-xs text-muted-foreground">
+                                      {flightHeading(flight)} departs {formatFlightTime(flight.departs)}
+                                    </p>
+                                  )}
+                                </div>
+                                <FlightStatusBadge status={flight.status} />
+                              </div>
+                            )}
+                            {hotel && (
+                              <div className="flex items-start gap-2 text-sm">
+                                <Building2 className="w-4 h-4 text-muted-foreground mt-0.5" />
+                                <div className="min-w-0">
+                                  <p className="font-medium text-foreground">{hotel.name}</p>
+                                  {hotel.pricePerNight ? (
+                                    <p className="text-xs text-muted-foreground">
+                                      {formatMoney(hotel.pricePerNight)}/night
+                                      {hotel.nights ? ` · ${hotel.nights} night${hotel.nights === 1 ? "" : "s"}` : ""}
+                                    </p>
+                                  ) : null}
+                                </div>
+                              </div>
+                            )}
+                            {(trip.spend || trip.policy) && (
+                              <div className="border-t border-border/20 pt-3 space-y-2">
+                                {trip.spend && (
+                                  <div className="flex items-baseline justify-between text-sm">
+                                    <span className="text-muted-foreground">Spent so far</span>
+                                    <span className="font-semibold text-foreground tabular-nums">
+                                      {formatMoney(trip.spend.total, trip.spend.currency, true)}
+                                      <span className="text-xs font-normal text-muted-foreground">
+                                        {" "}· {trip.spend.count} expense{trip.spend.count === 1 ? "" : "s"}
+                                      </span>
+                                    </span>
+                                  </div>
+                                )}
+                                {trip.policy && (
+                                  <div className="text-sm">
+                                    <div className="flex items-center justify-between">
+                                      <span className="text-muted-foreground">Travel policy</span>
+                                      <Badge
+                                        variant="secondary"
+                                        className={cn(
+                                          "text-[10px]",
+                                          trip.policy.within
+                                            ? "bg-emerald-500/10 text-emerald-600 dark:text-emerald-400"
+                                            : "bg-amber-500/10 text-amber-600 dark:text-amber-400",
+                                        )}
+                                      >
+                                        {trip.policy.within ? "In policy" : "Out of policy"}
+                                      </Badge>
+                                    </div>
+                                    {trip.policy.reasons.length > 0 && (
+                                      <ul className="mt-1.5 space-y-0.5 text-xs text-amber-600 dark:text-amber-400">
+                                        {trip.policy.reasons.map((reason) => (
+                                          <li key={reason}>{reason}</li>
+                                        ))}
+                                      </ul>
+                                    )}
+                                  </div>
+                                )}
+                              </div>
+                            )}
                           </GlassPanel>
                         )}
                       </div>
@@ -469,59 +537,56 @@ export function TeamMemberDetailPanel({ member, open, onClose }: TeamMemberDetai
                       <h3 className="text-sm font-semibold text-foreground mb-4">
                         {member.upcomingTrip ? `${member.upcomingTrip.destination} Trip` : "No Trip Scheduled"}
                       </h3>
-                      {itinerary ? (
+                      {flight || hotel ? (
                         <div className="space-y-4">
-                          <GlassPanel className="p-4 rounded-2xl space-y-3">
-                            <div className="flex items-center gap-2 text-sm font-medium text-foreground">
-                              <Plane className="w-4 h-4 text-primary" />
-                              <span>Flight</span>
-                              <Badge variant="secondary" className="ml-auto text-[10px] bg-emerald-500/10 text-emerald-600 dark:text-emerald-400">{itinerary.flight.status}</Badge>
-                            </div>
-                            <div className="grid grid-cols-2 gap-2 text-sm">
-                              <div><span className="text-muted-foreground text-xs">Airline</span><p className="font-medium">{itinerary.flight.airline}</p></div>
-                              <div><span className="text-muted-foreground text-xs">Flight</span><p className="font-medium">{itinerary.flight.flightNumber}</p></div>
-                              <div><span className="text-muted-foreground text-xs">Departs</span><p className="font-medium">{itinerary.flight.from} · {itinerary.flight.departure}</p></div>
-                              <div><span className="text-muted-foreground text-xs">Arrives</span><p className="font-medium">{itinerary.flight.to} · {itinerary.flight.arrival}</p></div>
-                              <div><span className="text-muted-foreground text-xs">Gate</span><p className="font-medium">{itinerary.flight.gate}</p></div>
-                              <div><span className="text-muted-foreground text-xs">Seat</span><p className="font-medium">{itinerary.flight.seat}</p></div>
-                            </div>
-                          </GlassPanel>
-                          <GlassPanel className="p-4 rounded-2xl space-y-3">
-                            <div className="flex items-center gap-2 text-sm font-medium text-foreground">
-                              <Building2 className="w-4 h-4 text-primary" />
-                              <span>Hotel</span>
-                            </div>
-                            <div className="space-y-2 text-sm">
-                              <div><span className="text-muted-foreground text-xs">Hotel</span><p className="font-medium">{itinerary.hotel.name}</p></div>
-                              <div><span className="text-muted-foreground text-xs">Address</span><p className="font-medium">{itinerary.hotel.address}</p></div>
-                              <div className="grid grid-cols-2 gap-2">
-                                <div><span className="text-muted-foreground text-xs">Room</span><p className="font-medium">{itinerary.hotel.room}</p></div>
-                                <div><span className="text-muted-foreground text-xs">Confirmation</span><p className="font-medium">{itinerary.hotel.confirmation}</p></div>
+                          {flight && (
+                            <GlassPanel className="p-4 rounded-2xl space-y-3">
+                              <div className="flex items-center gap-2 text-sm font-medium text-foreground">
+                                <Plane className="w-4 h-4 text-primary" />
+                                <span>{flightHeading(flight)}</span>
+                                <FlightStatusBadge status={flight.status} />
                               </div>
-                            </div>
-                          </GlassPanel>
-                          <GlassPanel className="p-4 rounded-2xl space-y-3">
-                            <div className="flex items-center gap-2 text-sm font-medium text-foreground">
-                              <Users className="w-4 h-4 text-primary" />
-                              <span>Meetings</span>
-                            </div>
-                            <div className="space-y-2">
-                              {itinerary.meetings.map((m, i) => (
-                                <div key={i} className="flex items-center justify-between py-2 border-b border-border/20 last:border-0">
-                                  <div>
-                                    <p className="text-sm font-medium">{m.title}</p>
-                                    <p className="text-xs text-muted-foreground">{m.time}</p>
+                              <div className="grid grid-cols-2 gap-2 text-sm">
+                                <div><span className="text-muted-foreground text-xs">Airline</span><p className="font-medium">{flight.airline || "—"}</p></div>
+                                <div><span className="text-muted-foreground text-xs">Flight</span><p className="font-medium">{flight.number || "—"}</p></div>
+                                <div><span className="text-muted-foreground text-xs">Departs</span><p className="font-medium">{flight.from}{flight.departs ? ` · ${formatFlightTime(flight.departs)}` : ""}</p></div>
+                                <div><span className="text-muted-foreground text-xs">Arrives</span><p className="font-medium">{flight.to}{flight.arrives ? ` · ${formatFlightTime(flight.arrives)}` : ""}</p></div>
+                                {flight.cabin && (
+                                  <div><span className="text-muted-foreground text-xs">Cabin</span><p className="font-medium capitalize">{flight.cabin.replace("_", " ")}</p></div>
+                                )}
+                              </div>
+                            </GlassPanel>
+                          )}
+                          {hotel && (
+                            <GlassPanel className="p-4 rounded-2xl space-y-3">
+                              <div className="flex items-center gap-2 text-sm font-medium text-foreground">
+                                <Building2 className="w-4 h-4 text-primary" />
+                                <span>Hotel</span>
+                                {hotel.reserved && (
+                                  <Badge variant="secondary" className="ml-auto text-[10px]">Reserved</Badge>
+                                )}
+                              </div>
+                              <div className="space-y-2 text-sm">
+                                <div><span className="text-muted-foreground text-xs">Hotel</span><p className="font-medium">{hotel.name}</p></div>
+                                {hotel.location && (
+                                  <div><span className="text-muted-foreground text-xs">Address</span><p className="font-medium">{hotel.location}</p></div>
+                                )}
+                                {(hotel.pricePerNight || hotel.nights) && (
+                                  <div className="grid grid-cols-2 gap-2">
+                                    {hotel.pricePerNight ? <div><span className="text-muted-foreground text-xs">Rate</span><p className="font-medium">{formatMoney(hotel.pricePerNight)}/night</p></div> : null}
+                                    {hotel.nights ? <div><span className="text-muted-foreground text-xs">Nights</span><p className="font-medium">{hotel.nights}</p></div> : null}
                                   </div>
-                                  <Badge variant="secondary" className="text-[10px]">{m.attendees} people</Badge>
-                                </div>
-                              ))}
-                            </div>
-                          </GlassPanel>
+                                )}
+                              </div>
+                            </GlassPanel>
+                          )}
                         </div>
                       ) : (
                         <GlassPanel className="p-8 rounded-2xl text-center">
                           <Calendar className="w-8 h-8 text-muted-foreground/30 mx-auto mb-3" />
-                          <p className="text-sm text-muted-foreground">No upcoming trip scheduled</p>
+                          <p className="text-sm text-muted-foreground">
+                            {member.upcomingTrip ? "No flight or hotel on this trip yet" : "No upcoming trip scheduled"}
+                          </p>
                         </GlassPanel>
                       )}
                     </motion.div>

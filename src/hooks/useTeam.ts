@@ -1,12 +1,13 @@
 import { useEffect, useState } from "react";
 import { backend, authedFetch } from "@/integrations/backend/client";
-import type { TeamMember } from "@/components/team/TeamMemberCard";
+import type { TeamMember, TeamTripFlight, TeamTripHotel } from "@/components/team/TeamMemberCard";
 
 /**
  * Real workspace teammates from the backend, with where each is traveling.
  *
  * `/api/team` returns the people in the caller's company plus each one's
- * soonest current-or-upcoming trip. This maps that into the `TeamMember` shape
+ * soonest current-or-upcoming trip, with its flight and hotel (and, for company
+ * admins, what's been spent and whether it's within policy). This maps that into the `TeamMember` shape
  * the Team view renders, turning ISO trip dates into the display strings and
  * `Date` objects the status logic compares against.
  *
@@ -54,7 +55,15 @@ interface BackendMember {
   team?: string;
   avatar?: string | null;
   isSelf?: boolean;
-  trip?: { destination: string; startDate: string | null; endDate: string | null } | null;
+  trip?: {
+    destination: string;
+    startDate: string | null;
+    endDate: string | null;
+    flight?: TeamTripFlight | null;
+    hotel?: TeamTripHotel | null;
+    spend?: { total: number; currency: string; count: number } | null;
+    policy?: { within: boolean; reasons: string[] } | null;
+  } | null;
 }
 
 function fmt(date: Date): string {
@@ -81,6 +90,10 @@ function mapMember(m: BackendMember): TeamMember {
           endDate: fmt(end),
           startAt: start,
           endAt: end,
+          flight: m.trip.flight ?? null,
+          hotel: m.trip.hotel ?? null,
+          spend: m.trip.spend ?? null,
+          policy: m.trip.policy ?? null,
         }
       : undefined;
 
