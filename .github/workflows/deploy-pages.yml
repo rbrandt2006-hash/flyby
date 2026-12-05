@@ -5,12 +5,10 @@
 # (GitHub then sends the old github.io address there automatically).
 #
 # IMPORTANT — the backend:
-#   The built site is static; it can't run the Flask backend. It calls whatever
-#   VITE_API_URL points at. Right now that's http://localhost:8659, so the
-#   deployed site only works on a machine that's running `python main.py`
-#   locally. When you host the backend, set a repository variable named
-#   VITE_API_URL (Settings → Secrets and variables → Actions → Variables) to its
-#   URL, e.g. https://api.yourdomain.com — no code change needed.
+#   The built site is static; it calls the Flask backend at VITE_API_URL (set in
+#   the Build step below): https://api.flybyai.net, Flyby's own AWS server.
+#   If the backend ever moves, change it there and add the new origin to the
+#   CSP connect-src in index.html.
 #
 # One-time setup in the repo: Settings → Pages → Build and deployment →
 # Source: "GitHub Actions".
@@ -56,12 +54,12 @@ jobs:
 
       - name: Build
         env:
-          # Backend the deployed site talks to: the AWS EC2 deployment behind
-          # nginx + Certbot. Override by setting a VITE_API_URL repository
-          # variable (Settings -> Secrets and variables -> Actions -> Variables).
-          # NOTE: this origin must also be listed in index.html's CSP
-          # connect-src, or the browser will block every API call.
-          VITE_API_URL: ${{ vars.VITE_API_URL || 'https://hungerheros.opencodingsociety.com' }}
+          # Backend the deployed site talks to: Flyby's own AWS server behind
+          # nginx + Certbot. Set here on purpose (not from a repository
+          # variable), so an old variable can't point the site at a retired
+          # server. This origin must also be in index.html's CSP connect-src,
+          # or the browser blocks every API call.
+          VITE_API_URL: https://api.flybyai.net
           # Path the site is served from, worked out by the step above:
           # "/flyby/" on rbrandt2006-hash.github.io, "/" on flybyai.net.
           # A VITE_BASE repository variable overrides it if ever needed.
