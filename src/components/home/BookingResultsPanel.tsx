@@ -9,7 +9,6 @@ import { format } from "date-fns";
 import { cn } from "@/lib/utils";
 import type { Flight } from "@/components/flights/FlightResults";
 import type { HotelOption } from "@/components/chats/booking/types";
-import { FlightBookingModal } from "@/components/booking/FlightBookingModal";
 import { UnitedHandoff } from "@/components/flights/UnitedHandoff";
 import { UNITED, type ExternalBooking, type HandoffSearch } from "@/services/airlineHandoff";
 import { isLiveFlightId, type DateHint, type FlightAdvice, type RankingSummary } from "@/services/duffelFlights";
@@ -196,7 +195,6 @@ export function BookingResultsPanel({
   const hidInvented = allFlights.length > 0 && flights.length === 0;
   const topFlight = flights[0];
   const topHotel = hotels[0];
-  const [bookingFlight, setBookingFlight] = useState<Flight | null>(null);
 
   // Why there's nothing to show, when there isn't. An older saved conversation
   // carries no reason, so it gets the "couldn't reach" explanation.
@@ -319,11 +317,8 @@ export function BookingResultsPanel({
                   <p className="font-bold">${f.price}</p>
                   <p className="text-[11px] text-muted-foreground">{f.tripType === "round_trip" ? "round trip" : "one way"}</p>
                   <div className="flex items-center gap-1.5 mt-1 justify-end">
-                    <Button size="sm" variant={isLiveFlightId(f.id) ? "outline" : "default"} onClick={() => onSelectFlight(f)}>Select</Button>
-                    {/* Real Duffel offers can be booked directly. */}
-                    {isLiveFlightId(f.id) && (
-                      <Button size="sm" onClick={() => setBookingFlight(f)}>Book</Button>
-                    )}
+                    {/* One action: Select goes on to the hotel step, then confirm and book. */}
+                    <Button size="sm" onClick={() => onSelectFlight(f)}>Select</Button>
                   </div>
                 </div>
               </div>
@@ -376,11 +371,6 @@ export function BookingResultsPanel({
           Listing hotels here let people pick one before a flight and skip that
           step, which was confusing. Flights only here keeps the flow clear. */}
 
-      <FlightBookingModal
-        open={bookingFlight !== null}
-        onOpenChange={(open) => { if (!open) setBookingFlight(null); }}
-        flight={bookingFlight}
-      />
     </motion.div>
   );
 }
