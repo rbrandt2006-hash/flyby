@@ -36,27 +36,41 @@ export default function GetStarted() {
   const [challenge, setChallenge] = useState<SignInChallenge | null>(null);
   const [code, setCode] = useState("");
   const [resending, setResending] = useState(false);
-  const [redirecting, setRedirecting] = useState<"google" | "microsoft" | null>(null);
+  const [redirecting, setRedirecting] = useState<"google" | "microsoft" | "staff" | null>(null);
+  // The Flyby team's Google Workspace domain, when team sign-in is available.
+  const [staffDomain, setStaffDomain] = useState<string | null>(null);
 
   useEffect(() => {
     let active = true;
-    backend.auth.oauthProviders().then((list) => { if (active) setProviders(list); });
+    backend.auth.oauthSignInOptions().then(({ providers: list, staffDomain: domain }) => {
+      if (!active) return;
+      setProviders(list);
+      setStaffDomain(domain);
+    });
     return () => { active = false; };
   }, []);
 
-  const handleProvider = (provider: "google" | "microsoft") => {
-    setRedirecting(provider);
+  const handleProvider = (provider: "google" | "microsoft", staff = false) => {
+    setRedirecting(staff ? "staff" : provider);
     // Remember where they were heading; the provider round-trip loses it.
     try {
       if (safeNext) sessionStorage.setItem("flyby_oauth_next", safeNext);
       else sessionStorage.removeItem("flyby_oauth_next");
     } catch { /* ignore */ }
-    window.location.href = backend.auth.oauthSignInUrl(provider);
+    window.location.href = backend.auth.oauthSignInUrl(provider, { staff });
   };
+
+  // @flybyai.net addresses are set up by a Flyby admin and only use team
+  // sign-in; the email form isn't for them (the backend refuses them too).
+  const isStaffEmail = !!staffDomain && email.trim().toLowerCase().endsWith(`@${staffDomain}`);
 
   const handleSubmit = async (e: React.FormEvent) => {
     e.preventDefault();
     if (loading) return;
+    if (isStaffEmail) {
+      toast.error(`@${staffDomain} accounts sign in with “Flyby team? Sign in with your @${staffDomain} account”.`);
+      return;
+    }
     setLoading(true);
     try {
       if (mode === "signup") {
@@ -151,6 +165,22 @@ export default function GetStarted() {
                   Continue with {provider === "google" ? "Google" : "Microsoft"}
                 </Button>
               ))}
+              {staffDomain && providers.includes("google") && (
+                <button
+                  type="button"
+                  className="flex w-full items-center justify-center gap-2 pt-1 text-sm text-muted-foreground transition-colors hover:text-foreground disabled:opacity-50"
+                  disabled={redirecting !== null}
+                  onClick={() => handleProvider("google", true)}
+                >
+                  {redirecting === "staff" && <Loader2 className="w-3.5 h-3.5 animate-spin" />}
+                  <span>
+                    Flyby team?{" "}
+                    <span className="font-medium text-foreground underline-offset-4 hover:underline">
+                      Sign in with your @{staffDomain} account
+                    </span>
+                  </span>
+                </button>
+              )}
             </div>
             <div className="relative my-5">
               <div className="absolute inset-0 flex items-center"><div className="w-full border-t border-border" /></div>
@@ -243,6 +273,19 @@ export default function GetStarted() {
           <div className="space-y-1.5">
             <Label htmlFor="email">{mode === "signup" && emailMode === "work" ? "Work email" : "Email"}</Label>
             <Input id="email" type="email" value={email} onChange={(e) => setEmail(e.target.value)} placeholder="you@company.com" required />
+            {isStaffEmail && (
+              <div role="status" className="rounded-lg border border-border bg-muted/30 p-3 text-xs text-muted-foreground">
+                @{staffDomain} accounts are set up by a Flyby admin and don't use this form.{" "}
+                <button
+                  type="button"
+                  onClick={() => handleProvider("google", true)}
+                  disabled={redirecting !== null}
+                  className="font-medium text-foreground underline-offset-4 hover:underline"
+                >
+                  Sign in with your @{staffDomain} account
+                </button>
+              </div>
+            )}
           </div>
 
           <div className="space-y-1.5">
@@ -259,7 +302,7 @@ export default function GetStarted() {
             )}
           </div>
 
-          <Button type="submit" className="w-full gap-2" size="lg" disabled={loading}>
+          <Button type="submit" className="w-full gap-2" size="lg" disabled={loading || isStaffEmail}>
             {loading ? <Loader2 className="w-4 h-4 animate-spin" /> : <>
               {mode === "signup" ? "Create account" : "Sign in"}
               <ArrowRight className="w-4 h-4" />

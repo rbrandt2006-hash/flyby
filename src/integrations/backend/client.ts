@@ -505,20 +505,29 @@ const auth = {
    * runs the provider's sign-in and comes back to /signed-in with a
    * one-time code — never with tokens in the address bar.
    */
-  oauthSignInUrl(provider: "google" | "microsoft") {
+  oauthSignInUrl(provider: "google" | "microsoft", options: { staff?: boolean } = {}) {
     const returnTo = encodeURIComponent(appBaseUrl());
-    return backendUrl(`/auth/v1/authorize?provider=${provider}&flow=app&return_to=${returnTo}`);
+    // Flyby team sign-in: Google offers only the team's Workspace accounts,
+    // which sign in through the Flyby portal.
+    const staff = options.staff && provider === "google" ? "&staff=1" : "";
+    return backendUrl(`/auth/v1/authorize?provider=${provider}&flow=app&return_to=${returnTo}${staff}`);
   },
 
-  /** Which sign-in providers the backend has set up. */
-  async oauthProviders(): Promise<Array<"google" | "microsoft">> {
+  /**
+   * Which sign-in providers the backend has set up, and the Flyby team's
+   * Workspace domain when team sign-in is available.
+   */
+  async oauthSignInOptions(): Promise<{ providers: Array<"google" | "microsoft">; staffDomain: string | null }> {
     try {
       const response = await fetch(backendUrl("/auth/v1/providers"));
-      if (!response.ok) return [];
+      if (!response.ok) return { providers: [], staffDomain: null };
       const body = await response.json();
-      return Array.isArray(body?.providers) ? body.providers : [];
+      return {
+        providers: Array.isArray(body?.providers) ? body.providers : [],
+        staffDomain: typeof body?.staff?.domain === "string" ? body.staff.domain : null,
+      };
     } catch {
-      return [];
+      return { providers: [], staffDomain: null };
     }
   },
 
