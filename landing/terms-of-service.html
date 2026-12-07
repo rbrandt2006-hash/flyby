@@ -24,6 +24,7 @@ a:focus-visible{outline:2px solid var(--blue);outline-offset:2px;border-radius:3
 .top-inner{display:flex;align-items:center;justify-content:space-between;height:64px}
 .brand{display:flex;align-items:center;gap:10px;color:var(--ink);font-weight:650;letter-spacing:-.02em;text-decoration:none}
 .brand img{width:26px;height:26px}
+.brand img.brand-wordmark{width:auto;height:30px}
 .back{font-size:.9rem;color:var(--ink-3);text-decoration:none}
 .back:hover{color:var(--ink)}
 .page{padding-top:56px;padding-bottom:72px}
@@ -47,7 +48,7 @@ strong{color:var(--ink);font-weight:600}
 
 <header class="top">
   <div class="top-inner">
-    <a class="brand" href="./"><img src="flybylogo.png" alt="" width="26" height="26"/>Flyby AI</a>
+    <a class="brand" href="./"><img class="brand-wordmark" src="flyby-wordmark.png" alt="Flyby" width="94" height="30"/></a>
     <a class="back" href="./">Back to flybyai.net</a>
   </div>
 </header>

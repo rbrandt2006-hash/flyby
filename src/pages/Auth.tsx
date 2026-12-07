@@ -131,7 +131,7 @@ export default function Auth() {
             title: "Account created",
             description: isAdminSignup 
               ? "Welcome! Your admin account is being set up. Please verify your email."
-              : "Welcome to FlyBy! Please verify your email."
+              : "Welcome to Flyby! Please verify your email."
           });
           navigate("/");
         }

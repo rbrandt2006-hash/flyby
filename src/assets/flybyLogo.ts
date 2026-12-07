@@ -10,7 +10,7 @@
  * build, so this is correct in both.
  */
 const flybyLogo = {
-  url: `${import.meta.env.BASE_URL}flyby-ai-logo.png`,
+  url: `${import.meta.env.BASE_URL}flyby-ai-logo.png?v=3`,
   alt: "Flyby AI",
 };
 

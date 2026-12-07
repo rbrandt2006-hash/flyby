@@ -49,7 +49,7 @@ const platforms: { id: Platform; label: string; icon: React.ReactNode; color: st
   },
   {
     id: "flyby",
-    label: "FlyBy",
+    label: "Flyby",
     icon: <Hash className="w-5 h-5" />,
     color: "text-primary",
   },

@@ -502,6 +502,7 @@ section{position:relative}
 .footer-top{padding-bottom:3rem}
 .footer-brand .logo-mark{display:flex;align-items:center;gap:.55rem;margin-bottom:1rem}
 .footer-brand .logo-mark img{width:26px;height:26px;object-fit:contain;mix-blend-mode:multiply}
+.footer-brand .logo-mark img.logo-wordmark{width:auto;height:32px;mix-blend-mode:normal}
 .footer-brand .logo-mark span{font-size:1.1rem;font-weight:600;letter-spacing:-.035em;color:var(--ink)}
 .footer-brand p{max-width:310px;font-size:.92rem;line-height:1.6;color:var(--ink-3)}
 .footer-bottom{display:flex;align-items:center;justify-content:space-between;padding:1.5rem 0;border-top:1px solid var(--line-soft);font-size:.84rem;color:var(--ink-4)}
@@ -637,6 +638,8 @@ section{position:relative}
 .nav:not(.scrolled) .nav-logo{color:#fff}
 .nav:not(.scrolled) .nav-logo-ai{color:rgba(255,255,255,.7)}
 .nav:not(.scrolled) .nav-logo img{mix-blend-mode:normal;background:#fff;border-radius:7px;padding:3px}
+/* The Flyby wordmark sits on a white pill, so it reads over the blue hero and the frosted bar alike. */
+.nav .nav-logo img.nav-wordmark{width:auto;height:34px;padding:4px 10px;border-radius:10px;background:#fff;mix-blend-mode:normal}
 .nav:not(.scrolled) .nav-links a{color:rgba(255,255,255,.88)}
 .nav:not(.scrolled) .nav-links a:hover{color:#fff;background:rgba(255,255,255,.14)}
 .nav:not(.scrolled) .nav-hamburger span{background:#fff}
@@ -655,8 +658,7 @@ section{position:relative}
 <nav class="nav" id="navbar">
   <div class="nav-inner">
     <a href="#hero" class="nav-logo">
-      <img src="flybylogo.png" alt="Flyby AI logo" width="28" height="28"/>
-      <span>flyby <span class="nav-logo-ai">AI</span></span>
+      <img class="nav-wordmark" src="flyby-wordmark.png" alt="Flyby" width="107" height="34"/>
     </a>
     <ul class="nav-links">
       <li><a href="#features">Platform</a></li>
@@ -1036,7 +1038,7 @@ section{position:relative}
             <div class="sm-msg">
               <div class="sm-av"><img src="flybylogo.png" alt=""/></div>
               <div>
-                <div class="sm-name">flyby-bot <span class="sm-app">APP</span><span class="sm-time">9:04 AM</span></div>
+                <div class="sm-name">Flyby <span class="sm-app">APP</span><span class="sm-time">9:04 AM</span></div>
                 <div class="sm-text">Daily travel digest: <strong>7 active trips</strong> across 4 countries. Julia Chen lands in London at 2:20 PM. <strong>$0 pending expenses</strong>, all reconciled.</div>
                 <div class="sm-actions">
                   <span class="sm-btn primary">View trips</span>
@@ -1449,8 +1451,7 @@ section{position:relative}
     <div class="footer-top">
       <div class="footer-brand">
         <div class="logo-mark">
-          <img src="flybylogo.png" alt="Flyby AI logo" width="26" height="26"/>
-          <span>flyby AI</span>
+          <img class="logo-wordmark" src="flyby-wordmark.png" alt="Flyby" width="100" height="32"/>
         </div>
         <p>AI-powered corporate travel and expense management. Plan trips in seconds, not hours.</p>
       </div>
@@ -1460,7 +1461,7 @@ section{position:relative}
       <nav class="footer-legal" aria-label="Legal"><a href="privacy-policy.html">Privacy Policy</a><a href="terms-of-service.html">Terms of Service</a></nav>
     </div>
   </div>
-  <div class="footer-wordmark" aria-hidden="true">flyby</div>
+  <div class="footer-wordmark" aria-hidden="true">Flyby</div>
 </footer>
 
 <div class="waitlist-scrim" aria-hidden="true"></div>

@@ -261,7 +261,7 @@ function generatePrintableContent(
           <p style="margin: 4px 0 0; color: #6b7280;">${dateRange}</p>
         </div>
         <div style="text-align: right;">
-          <div style="font-size: 20px; font-weight: bold;">flyby</div>
+          <div style="font-size: 20px; font-weight: bold;">Flyby</div>
           <div style="font-size: 12px; color: #6b7280;">Generated ${format(new Date(), 'MMM d, yyyy')}</div>
         </div>
       </div>

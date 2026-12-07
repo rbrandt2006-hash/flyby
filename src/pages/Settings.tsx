@@ -569,14 +569,14 @@ export default function Settings() {
             id="appearance"
             icon={Palette}
             title="Appearance"
-            description="Customize how FlyBy looks"
+            description="Customize how Flyby looks"
             isLoading={isLoading}
           >
             <div className="space-y-4">
               <div className="space-y-2">
                 <Label>Theme</Label>
                 <p className="text-sm text-muted-foreground mb-3">
-                  Choose how FlyBy appears. Select a theme or let it follow your system settings.
+                  Choose how Flyby appears. Select a theme or let it follow your system settings.
                 </p>
                 <ThemeSelector />
               </div>

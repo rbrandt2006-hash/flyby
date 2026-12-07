@@ -29,9 +29,9 @@ interface ProductTourModalProps {
 const tourSteps = [
   {
     icon: Sparkles,
-    title: "Welcome to FlyBy",
+    title: "Welcome to Flyby",
     description: "Your AI-powered corporate travel command center. Let's take a quick tour of the key features that will transform how you manage business travel.",
-    tip: "FlyBy uses AI to automatically plan trips based on your calendar and preferences.",
+    tip: "Flyby uses AI to automatically plan trips based on your calendar and preferences.",
   },
   {
     icon: Plane,
@@ -42,7 +42,7 @@ const tourSteps = [
   {
     icon: Calendar,
     title: "Smart Calendar Integration",
-    description: "FlyBy syncs with your calendar to detect upcoming travel needs and proactively suggests trip plans before you even ask.",
+    description: "Flyby syncs with your calendar to detect upcoming travel needs and proactively suggests trip plans before you even ask.",
     tip: "Connect your Google or Outlook calendar in Settings → Integrations.",
   },
   {
@@ -66,7 +66,7 @@ const tourSteps = [
   {
     icon: Settings,
     title: "Personalize Your Experience",
-    description: "Set your seat preferences, meal choices, favorite airlines, and hotel brands. FlyBy remembers and applies them to every booking.",
+    description: "Set your seat preferences, meal choices, favorite airlines, and hotel brands. Flyby remembers and applies them to every booking.",
     tip: "You're already here! Explore Settings to customize everything.",
   },
 ];

@@ -36,7 +36,7 @@ const faqData: FAQItem[] = [
   // Getting Started
   {
     category: "Getting Started",
-    question: "How do I get started with FlyBy?",
+    question: "How do I get started with Flyby?",
     answer: "Welcome to Flyby! Connect your Google or Outlook calendar in Settings → Integrations so Flyby can spot meetings that need a trip. Then open the planner (Plan trip, on any page) and tell it where and when you're going. It finds real flights and hotels and ranks them by your preferences, which you can set in Settings."
   },
   {
@@ -117,14 +117,14 @@ const faqData: FAQItem[] = [
   {
     category: "Integrations",
     question: "How do I connect my calendar?",
-    answer: "Go to Settings → Integrations and click 'Connect' next to Google Calendar or Outlook. Authorize FlyBy to read your calendar events. Once connected, travel-related events will appear as trip suggestions on your dashboard."
+    answer: "Go to Settings → Integrations and click 'Connect' next to Google Calendar or Outlook. Authorize Flyby to read your calendar events. Once connected, travel-related events will appear as trip suggestions on your dashboard."
   },
 
   // Troubleshooting
   {
     category: "Troubleshooting",
     question: "My calendar events aren't syncing. What should I do?",
-    answer: "First, check that your calendar is still connected in Settings → Integrations. Try disconnecting and reconnecting. Ensure FlyBy has permission to read your calendar. If using Outlook, verify your company allows third-party calendar access."
+    answer: "First, check that your calendar is still connected in Settings → Integrations. Try disconnecting and reconnecting. Ensure Flyby has permission to read your calendar. If using Outlook, verify your company allows third-party calendar access."
   },
   {
     category: "Troubleshooting",
@@ -233,7 +233,7 @@ export default function Help() {
         <div className="relative">
           <Search className="absolute left-4 top-1/2 -translate-y-1/2 w-5 h-5 text-muted-foreground" />
           <Input
-            placeholder="Search FlyBy help..."
+            placeholder="Search Flyby help..."
             value={searchQuery}
             onChange={(e) => setSearchQuery(e.target.value)}
             className="h-14 pl-12 pr-4 rounded-2xl text-lg bg-card border-2 focus:border-primary"
