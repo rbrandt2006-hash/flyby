@@ -40,13 +40,9 @@ import { CalendarSyncDialog } from "@/components/calendar/CalendarSyncDialog";
 import { DateHintRow, PickAdvice } from "@/components/home/BookingResultsPanel";
 import type { HotelOption } from "@/components/chats/booking/types";
 import { RefineModal } from "@/components/home/RefineModal";
-import { KPIDrawer, type KPIType } from "@/components/home/KPIDrawer";
 import type { CalendarEvent } from "@/services/mockCalendarService";
 import { cn } from "@/lib/utils";
 import { getRandomHeadline } from "@/data/heroHeadlines";
-import { TravelerDetailPanel } from "@/components/home/TravelerDetailPanel";
-import { TripSpendSlideOver, getTripSpendData } from "@/components/home/TripSpendSlideOver";
-import { getTopHighCostDemoTrips } from "@/data/demoTrips";
 import { Dialog, DialogContent, DialogHeader, DialogTitle, DialogDescription, DialogFooter } from "@/components/ui/dialog";
 import { useDemoMode } from "@/contexts/DemoModeContext";
 
@@ -527,8 +523,6 @@ const travelJourneyStatuses = [
 ];
 
 // No fabricated colleagues. Populated from real team travel data when available.
-const teamTraveling = [];
-
 /**
  * Home, and the trip planner.
  *
@@ -577,9 +571,6 @@ export default function Dashboard({ showHome = true }: { showHome?: boolean } = 
   const [needsDestination, setNeedsDestination] = useState(false);
   
   const [isRefineOpen, setIsRefineOpen] = useState(false);
-  const [kpiDrawer, setKpiDrawer] = useState<{ open: boolean; type: KPIType }>({ open: false, type: "upcomingTrips" });
-  const [selectedTraveler, setSelectedTraveler] = useState<typeof teamTraveling[number] | null>(null);
-  const [selectedSpendTrip, setSelectedSpendTrip] = useState<ReturnType<typeof getTripSpendData>>(null);
   const [deleteDialogOpen, setDeleteDialogOpen] = useState(false);
   const [tripToDelete, setTripToDelete] = useState<{ id: string; destination: string } | null>(null);
   const [removedIds, setRemovedIds] = useState<Set<string>>(new Set());
@@ -1636,7 +1627,7 @@ export default function Dashboard({ showHome = true }: { showHome?: boolean } = 
    * reservation — it becomes "reserved", and an expense, only once the hotel
    * actually confirms.
    */
-  const handleSaveDraft = async (booking: { charged?: number; order?: BookingResult["order"]; provider?: BookingResult["provider"] }) => {
+  const handleSaveDraft = async (booking: { charged?: number; order?: BookingResult["order"]; provider?: BookingResult["provider"]; billing?: BookingResult["billing"] }) => {
     const paidAmount = booking.charged;
     if (!planResult || isBooking) return;
     const idempotencyKey = buildIdempotencyKey(planResult);
@@ -1775,8 +1766,12 @@ export default function Dashboard({ showHome = true }: { showHome?: boolean } = 
             category: "flight",
             status: "pending",
             location: planResult.destination,
-            paymentMethod: viaRouteStack ? "Paid on RouteStack" : "Booked in Flyby",
-            reimbursable: true,
+            // Billed to the company by invoice: the traveler paid nothing, so
+            // there's nothing to reimburse.
+            paymentMethod: booking.billing?.company
+              ? `Billed to ${booking.billing.company}`
+              : viaRouteStack ? "Paid on RouteStack" : "Booked in Flyby",
+            reimbursable: !booking.billing,
             tripId: created.id,
             tripName: planResult.destination,
             tripDates,
@@ -2326,21 +2321,7 @@ export default function Dashboard({ showHome = true }: { showHome?: boolean } = 
       </Dialog>
 
       {/* ─── KPI Drawer ─── */}
-      <KPIDrawer open={kpiDrawer.open} onOpenChange={open => setKpiDrawer(prev => ({ ...prev, open }))} type={kpiDrawer.type} />
 
-      {/* Traveler Detail Panel */}
-      <TravelerDetailPanel
-        traveler={selectedTraveler}
-        open={!!selectedTraveler}
-        onClose={() => setSelectedTraveler(null)}
-      />
-
-      {/* Trip Spend Slide-Over */}
-      <TripSpendSlideOver
-        trip={selectedSpendTrip}
-        open={!!selectedSpendTrip}
-        onClose={() => setSelectedSpendTrip(null)}
-      />
 
       {/* ─── Refine Modal ─── */}
       {planResult && <RefineModal open={isRefineOpen} onOpenChange={setIsRefineOpen} destination={planResult.destination} dates={planResult.dates} flights={(planResult as TripPlan & { _flights?: Flight[] })._flights} hotels={(planResult as TripPlan & { _hotels?: HotelOption[] })._hotels} currentFlight={planResult.flight} currentHotel={planResult.hotel} currentCost={planResult.estimatedCost} nights={Math.max(1, Math.ceil((planResult.endDate.getTime() - planResult.startDate.getTime()) / (1000 * 60 * 60 * 24)))} onSave={handleRefineSave} />}
@@ -2378,6 +2359,7 @@ export default function Dashboard({ showHome = true }: { showHome?: boolean } = 
               charged: Number.isFinite(charged) && charged > 0 ? charged : undefined,
               order: result.order,
               provider: result.provider,
+              billing: result.billing,
             });
           }
         }}

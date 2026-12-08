@@ -1,7 +1,6 @@
 import { useCallback, useEffect } from "react";
 import { useBackendCollection, backendAuthHeaders } from "./useBackendCollection";
 import { backend, backendUrl } from "@/integrations/backend/client";
-import { DEMO_TRIPS, demoDate } from "@/data/demoTrips";
 
 export interface TripTimelineEvent {
   id: string;
@@ -144,54 +143,11 @@ export interface LocalTrip {
 }
 
 const STORAGE_KEY = "flyby_local_trips";
-const DEMO_SEED_KEY = "flyby_demo_seeded_v4";
-
-// Demo trips are derived from the shared seed in src/data/demoTrips.ts so
-// the same trips appear consistently across the Dashboard, Admin Dashboard,
-// Trip Spend slide-over, and AI Expense Insights.
-function getDemoTrips(): LocalTrip[] {
-  const now = new Date().toISOString();
-  return DEMO_TRIPS.map((seed, i) => {
-    const isConfirmed = i === 0; // mark the first as confirmed/approved for variety
-    return {
-      id: seed.id,
-      destination: seed.destination,
-      startDate: demoDate.iso(seed.startOffsetDays),
-      endDate: demoDate.iso(seed.endOffsetDays),
-      purpose: seed.purpose,
-      status: (isConfirmed ? "confirmed" : "draft") as LocalTrip["status"],
-      approvalStatus: (isConfirmed ? "approved" : "none") as ApprovalStatus,
-      calendarEventId: null,
-      calendarSyncError: null,
-      participants: [],
-      chatId: null,
-      flight: {
-        airline: seed.airline,
-        departTime: seed.departTime,
-        returnTime: seed.returnTime,
-        flightNumber: seed.flightNumber,
-        departureAirport: seed.originAirport,
-        arrivalAirport: seed.destinationAirport,
-        // What was "paid" for the flight — Rebook compares new fares against it.
-        price: seed.expenses.airfare,
-      },
-      hotel: { name: seed.hotelName, location: seed.hotelLocation },
-      estimatedCost: seed.estimatedCost,
-      confidenceLevel: 90,
-      aiReasoning: {
-        costEfficiency: { score: 88, label: "High", detail: `Below average for ${seed.destination}` },
-        timeEfficiency: { score: 90, label: "Excellent", detail: "Direct flight" },
-        policyCompliance: { score: 100, label: "Compliant", detail: "Within budget" },
-        riskLevel: { score: 12, label: "Low", detail: "No advisories" },
-        summary: `Optimized trip to ${seed.destination} with ${seed.airline} and ${seed.hotelName}.`,
-      },
-      timeline: [{ id: `evt_${seed.id}`, type: "created", description: "Trip created", timestamp: now }],
-      decisions: [],
-      createdAt: now,
-      updatedAt: now,
-      ...(isConfirmed ? { confirmedAt: now, approvedAt: now } : {}),
-    };
-  });
+// Sample trips (ids starting "demo_") were added to every account before launch.
+// They're never created now, and any left in an account or a browser cache is
+// dropped here (and so deleted from the account on the next save).
+function withoutSampleTrips(trips: LocalTrip[]): LocalTrip[] {
+  return trips.filter((trip) => !String(trip?.id || "").startsWith("demo_"));
 }
 
 /**
@@ -293,16 +249,13 @@ async function fetchTripReasoning(trip: LocalTrip): Promise<TripAIReasoning | nu
 
 export function useTrips() {
   // Trips live in the backend, cached locally so the first paint is instant.
-  // On a brand-new account the server has nothing, so the demo set is seeded
-  // once and then saved like any other change.
+  // A new account starts with no trips: only real ones are shown.
   const [trips, setTrips, tripsReady] = useBackendCollection<LocalTrip[]>({
     endpoint: "trips",
     payloadKey: "trips",
     cacheKey: STORAGE_KEY,
     initial: [],
-    seed: getDemoTrips,
-    isEmpty: (rows) => !Array.isArray(rows) || rows.length === 0,
-    transform: withPlausibleDates,
+    transform: (rows) => withoutSampleTrips(withPlausibleDates(rows)),
   });
 
   // Replace placeholder assessments with real ones. Runs wherever the trips are

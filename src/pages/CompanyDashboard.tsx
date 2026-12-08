@@ -1,5 +1,5 @@
 import { useCallback, useEffect, useMemo, useState } from "react";
-import { Building2, Copy, Loader2, Plane, Receipt, RefreshCw, ShieldCheck, UserMinus, Users } from "lucide-react";
+import { Building2, Copy, ExternalLink, FileText, Loader2, Plane, Receipt, RefreshCw, ShieldCheck, UserMinus, Users } from "lucide-react";
 import { toast } from "sonner";
 import { Badge } from "@/components/ui/badge";
 import { Button } from "@/components/ui/button";
@@ -14,8 +14,10 @@ import {
 import { CompanyPortalCard } from "@/components/company/CompanyPortalCard";
 import { announceCompanyChange, useCompanyPortal } from "@/hooks/useCompanyPortal";
 import {
-  CompanyError, decideApproval, getMember, listApprovals, listMembers, removeMember, rotateJoinCode, setMemberRole,
-  type ApprovalItem, type CompanyMember, type MemberExpense, type MemberTrip, type Portal,
+  CompanyError, decideApproval, getCompanyBilling, getMember, listApprovals, listMembers, removeMember, rotateJoinCode,
+  setMemberRole,
+  type ApprovalItem, type BillingInvoice, type CompanyBilling, type CompanyMember, type MemberExpense, type MemberTrip,
+  type Portal,
 } from "@/services/companyPortal";
 
 /** $388.80, $1,200 — cents only when there are some. */
@@ -78,12 +80,16 @@ function AdminDashboard() {
   // if it can't load, the rest of the dashboard still shows.
   const [approvals, setApprovals] = useState<{ waiting: ApprovalItem[]; decided: ApprovalItem[] } | null>(null);
   const [approvalsError, setApprovalsError] = useState<string | null>(null);
+  // Invoice billing, when Flyby bills this company. Optional: the rest of the
+  // dashboard never waits on it or fails because of it.
+  const [billing, setBilling] = useState<CompanyBilling | null>(null);
 
   const load = useCallback(async () => {
     setError(null);
     const approvalsCall = listApprovals()
       .then((result) => { setApprovals(result); setApprovalsError(null); })
       .catch((err) => setApprovalsError(err instanceof CompanyError ? err.message : "Couldn't load expense approvals."));
+    getCompanyBilling().then(setBilling).catch(() => setBilling(null));
     try {
       const result = await listMembers();
       setPortal(result.portal);
@@ -183,6 +189,11 @@ function AdminDashboard() {
         />
         <Stat label="Total spend" value={money(totals.spend)} numeric />
       </div>
+
+      {/* Invoice billing (only when Flyby bills this company) */}
+      {billing && (billing.enabled || billing.invoices.length > 0 || billing.recentCharges.length > 0) && (
+        <BillingCard billing={billing} />
+      )}
 
       {/* Expenses sent for approval */}
       <ApprovalsCard
@@ -312,6 +323,113 @@ function AdminDashboard() {
         </AlertDialogContent>
       </AlertDialog>
     </div>
+  );
+}
+
+const INVOICE_STATUS: Record<BillingInvoice["status"], { label: string; tone: string }> = {
+  sending: { label: "Sending", tone: "text-muted-foreground border-border" },
+  open: { label: "Due", tone: "text-warning border-warning/30" },
+  paid: { label: "Paid", tone: "text-success border-success/30" },
+  payment_failed: { label: "Payment failed", tone: "text-destructive border-destructive/30" },
+  past_due: { label: "Overdue", tone: "text-destructive border-destructive/30" },
+  uncollectible: { label: "Uncollectible", tone: "text-destructive border-destructive/30" },
+  void: { label: "Voided", tone: "text-muted-foreground border-border" },
+  failed: { label: "Not sent", tone: "text-muted-foreground border-border" },
+};
+
+function periodLabel(period: string): string {
+  if (/^\d{4}-\d{2}$/.test(period)) {
+    const [y, m] = period.split("-").map(Number);
+    return new Date(y, m - 1, 1).toLocaleDateString(undefined, { month: "long", year: "numeric" });
+  }
+  const d = new Date(`${period}T12:00:00`);
+  return Number.isNaN(d.getTime()) ? period : `Through ${d.toLocaleDateString(undefined, { month: "short", day: "numeric", year: "numeric" })}`;
+}
+
+function BillingCard({ billing }: { billing: CompanyBilling }) {
+  return (
+    <Card className="overflow-hidden">
+      <div className="px-5 py-4 border-b border-border flex items-center gap-2 flex-wrap">
+        <FileText className="w-4 h-4 text-muted-foreground" />
+        <h2 className="font-semibold">Billing</h2>
+        {billing.enabled && (
+          <Badge variant="outline" className="font-normal text-success border-success/30">Invoiced monthly</Badge>
+        )}
+      </div>
+      <CardContent className="p-5 space-y-5">
+        <p className="text-sm text-muted-foreground">
+          {billing.enabled
+            ? <>Flights your team books are billed to {billing.company} on one monthly invoice{billing.email ? <>, sent to <span className="text-foreground">{billing.email}</span></> : null}. Travelers don't pay by card.</>
+            : <>Invoice billing is off. Travelers pay for flights with their own card.</>}
+        </p>
+        <div className="grid grid-cols-1 sm:grid-cols-3 gap-3">
+          <div className="rounded-xl border border-border p-3">
+            <p className="text-xs text-muted-foreground">This month</p>
+            <p className="text-lg font-semibold tabular-nums">{money(billing.monthSpend)}</p>
+            {billing.limitUsd ? <p className="text-xs text-muted-foreground">of {money(billing.limitUsd)} monthly limit</p> : null}
+          </div>
+          <div className="rounded-xl border border-border p-3">
+            <p className="text-xs text-muted-foreground">Not invoiced yet</p>
+            <p className="text-lg font-semibold tabular-nums">{money(billing.unbilled.amount)}</p>
+            <p className="text-xs text-muted-foreground">{billing.unbilled.count} booking{billing.unbilled.count === 1 ? "" : "s"}</p>
+          </div>
+          <div className="rounded-xl border border-border p-3">
+            <p className="text-xs text-muted-foreground">Due on open invoices</p>
+            <p className={`text-lg font-semibold tabular-nums ${billing.outstanding > 0 ? "text-warning" : ""}`}>{money(billing.outstanding)}</p>
+            <p className="text-xs text-muted-foreground">Due {billing.termsDays} days after each invoice</p>
+          </div>
+        </div>
+
+        {billing.invoices.length > 0 && (
+          <div>
+            <h3 className="text-xs font-semibold uppercase tracking-wide text-muted-foreground mb-2">Invoices</h3>
+            <div className="divide-y divide-border rounded-xl border border-border">
+              {billing.invoices.map((inv) => {
+                const status = INVOICE_STATUS[inv.status] ?? INVOICE_STATUS.open;
+                return (
+                  <div key={inv.id} className="flex items-center gap-3 px-3 py-2.5 text-sm">
+                    <div className="min-w-0 flex-1">
+                      <p className="font-medium truncate">{periodLabel(inv.period)}{inv.number ? ` · ${inv.number}` : ""}</p>
+                      <p className="text-xs text-muted-foreground">
+                        {inv.charges} booking{inv.charges === 1 ? "" : "s"}{inv.dueDate ? ` · due ${inv.dueDate}` : ""}
+                      </p>
+                    </div>
+                    <Badge variant="outline" className={`font-normal ${status.tone}`}>{status.label}</Badge>
+                    <span className="tabular-nums font-medium w-24 text-right">{money(inv.amount)}</span>
+                    {inv.hostedUrl ? (
+                      <a href={inv.hostedUrl} target="_blank" rel="noopener noreferrer"
+                        className="inline-flex items-center gap-1 text-primary text-xs font-medium hover:underline">
+                        View <ExternalLink className="w-3 h-3" />
+                      </a>
+                    ) : <span className="w-10" />}
+                  </div>
+                );
+              })}
+            </div>
+          </div>
+        )}
+
+        {billing.recentCharges.length > 0 && (
+          <div>
+            <h3 className="text-xs font-semibold uppercase tracking-wide text-muted-foreground mb-2">Recent bookings billed to {billing.company}</h3>
+            <div className="divide-y divide-border rounded-xl border border-border">
+              {billing.recentCharges.slice(0, 10).map((c) => (
+                <div key={c.id} className="flex items-center gap-3 px-3 py-2.5 text-sm">
+                  <Plane className="w-4 h-4 text-muted-foreground shrink-0" />
+                  <div className="min-w-0 flex-1">
+                    <p className="truncate">{c.description}</p>
+                    <p className="text-xs text-muted-foreground truncate">
+                      {[c.traveler, c.bookingReference ? `Ref ${c.bookingReference}` : null, c.status === "unbilled" ? "Not invoiced yet" : "Invoiced"].filter(Boolean).join(" · ")}
+                    </p>
+                  </div>
+                  <span className="tabular-nums font-medium">{money(c.amount)}</span>
+                </div>
+              ))}
+            </div>
+          </div>
+        )}
+      </CardContent>
+    </Card>
   );
 }
 

@@ -290,11 +290,11 @@ function RequestPortalDialog({ open, onOpenChange }: { open: boolean; onOpenChan
         <form onSubmit={submit} className="space-y-4">
           <div className="space-y-1.5">
             <Label htmlFor="portal-name">Company name</Label>
-            <Input id="portal-name" value={form.name} onChange={set("name")} placeholder="Acme Corporation" required />
+            <Input id="portal-name" value={form.name} onChange={set("name")} placeholder="Your company name" required />
           </div>
           <div className="space-y-1.5">
             <Label htmlFor="portal-website">Company website</Label>
-            <Input id="portal-website" value={form.website} onChange={set("website")} placeholder="acme.com" required />
+            <Input id="portal-website" value={form.website} onChange={set("website")} placeholder="yourcompany.com" required />
             <p className="text-xs text-muted-foreground">Used to verify the company. It's quickest when your Flyby email is at this domain.</p>
           </div>
           <div className="grid grid-cols-1 sm:grid-cols-2 gap-3">

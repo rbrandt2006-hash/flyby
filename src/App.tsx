@@ -15,7 +15,8 @@ import Dashboard from "./pages/Dashboard";
 import Trips from "./pages/Trips";
 import TripDetail from "./pages/TripDetail";
 import Team from "./pages/Team";
-import Expenses from "./pages/Expenses";
+// Expenses is behind "Coming soon" for launch (card linking is still Plaid sandbox).
+import ExpensesComingSoon from "./components/expenses/ExpensesComingSoon";
 import Settings from "./pages/Settings";
 import Help from "./pages/Help";
 import NotFound from "./pages/NotFound";
@@ -153,7 +154,7 @@ function AppRoutes() {
         <Route path="/team" element={<Team />} />
         {/* Old address (emails, links): the same page on its Company tab. */}
         <Route path="/company" element={<Navigate to="/team?tab=company" replace />} />
-        <Route path="/expenses" element={<Expenses />} />
+        <Route path="/expenses" element={<ExpensesComingSoon />} />
         <Route path="/settings" element={<Settings />} />
         {/* Integrations are managed in Settings; this older page only pretended to sync. */}
         <Route path="/settings/integrations/:provider" element={<Navigate to="/settings#integrations" replace />} />

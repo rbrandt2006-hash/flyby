@@ -8,7 +8,7 @@ import { Label } from "@/components/ui/label";
 import type { Flight } from "@/components/flights/FlightResults";
 import {
   bookRealFlight, getDuffelStatus, authedOffer, getComponentKey,
-  isCheckoutFlight, startFlightCheckout, checkFlightBooking,
+  isCheckoutFlight, startFlightCheckout, checkFlightBooking, normalizePhone,
   type Passenger, type BookingResult, type DuffelStatus, type DuffelOffer, type PendingFlightCheckout,
 } from "@/services/duffelFlights";
 import { useUserProfileContext } from "@/contexts/UserProfileContext";
@@ -203,7 +203,7 @@ export function FlightBookingModal({ open, onOpenChange, flight, onBooked, onChe
     // find the booking afterwards.
     ? Boolean(passengers[0]?.given_name.trim() && passengers[0]?.family_name.trim())
     : passengers.every(
-      (p, i) => p.given_name.trim() && p.family_name.trim() && p.born_on && p.email.trim() && p.phone_number.trim()
+      (p, i) => p.given_name.trim() && p.family_name.trim() && p.born_on && p.email.trim() && normalizePhone(p.phone_number)
         && (!needsPassport || passportComplete(passports[i] ?? blankPassport())),
     );
 
@@ -211,10 +211,13 @@ export function FlightBookingModal({ open, onOpenChange, flight, onBooked, onChe
   // only when this fare requires them.
   const passengersForOrder = (): Passenger[] =>
     passengers.map((p, i) => {
-      if (!needsPassport) return p;
+      // Airlines only take "+<country code><number>".
+      const phone = normalizePhone(p.phone_number) ?? p.phone_number.trim();
+      if (!needsPassport) return { ...p, phone_number: phone };
       const passport = passports[i] ?? blankPassport();
       return {
         ...p,
+        phone_number: phone,
         identity_documents: [{
           type: "passport" as const,
           unique_identifier: passport.number.trim(),
@@ -224,11 +227,21 @@ export function FlightBookingModal({ open, onOpenChange, flight, onBooked, onChe
       };
     });
 
+  // No card step when the traveler's company is billed by invoice (Flyby's
+  // Duffel balance pays, the company gets a monthly invoice), or in Duffel test
+  // mode with balance payments (Duffel's fake test balance). Never otherwise.
+  const plan = status?.payment;
+  const billedTo = plan?.method === "company_billing" ? (plan.company || "your company") : null;
+  const testBalance = !billedTo && (plan
+    ? plan.method === "test_balance"
+    : !!status && !status.live && status.paymentType === "balance");
+
   // Review → payment: fetch the card-form client key.
   const goToPayment = async () => {
     setStep("payment");
     setKeyError(null);
     setCardValid(false);
+    if (billedTo || testBalance) return;
     const { clientKey: key, error: err } = await getComponentKey();
     if (!key) {
       setKeyError(err || "unavailable");
@@ -269,6 +282,24 @@ export function FlightBookingModal({ open, onOpenChange, flight, onBooked, onChe
       setPaying(false);
       setResult({ ok: false, error: "Payment couldn't be processed. Please try again." });
       setStep("done");
+    }
+  };
+
+  // No card: billed to the company, or (test mode) Duffel's test balance.
+  const bookWithoutCard = async () => {
+    if (!flight) return;
+    setPaying(true);
+    setStep("booking");
+    const res = await bookRealFlight(flight.id, passengersForOrder());
+    setPaying(false);
+    setResult(res);
+    setStep("done");
+    onBooked?.(res);
+    if (res.ok) {
+      toast.success(billedTo ? `Flight booked, billed to ${billedTo}` : "Test flight booked",
+        { description: `Confirmation ${res.order?.bookingReference}` });
+    } else {
+      toast.error("Booking not completed", { description: res.error });
     }
   };
 
@@ -328,6 +359,8 @@ export function FlightBookingModal({ open, onOpenChange, flight, onBooked, onChe
   };
 
   const fare = offer?.price ?? flight?.price ?? 0;
+  // Billed to the company: would this fare go past what's left of its monthly limit?
+  const overCompanyLimit = !!billedTo && plan?.remainingUsd != null && fare > plan.remainingUsd;
   const currency = offer?.currency ?? "USD";
   const travelerCount = viaCheckout ? Math.max(1, offer?.passengerCount || 1) : passengers.length;
   const travelerName = `${passengers[0]?.given_name ?? ""} ${passengers[0]?.family_name ?? ""}`.trim();
@@ -439,7 +472,20 @@ export function FlightBookingModal({ open, onOpenChange, flight, onBooked, onChe
                     </div>
                     <div className="space-y-1.5">
                       <Label>Phone</Label>
-                      <Input value={p.phone_number} onChange={(e) => updatePassenger(i, { phone_number: e.target.value })} placeholder="+14155550123" />
+                      <Input
+                        type="tel"
+                        value={p.phone_number}
+                        onChange={(e) => updatePassenger(i, { phone_number: e.target.value })}
+                        onBlur={() => {
+                          const phone = normalizePhone(p.phone_number);
+                          if (phone && phone !== p.phone_number) updatePassenger(i, { phone_number: phone });
+                        }}
+                        placeholder="+1 858 555 0123"
+                        aria-invalid={p.phone_number.trim() !== "" && !normalizePhone(p.phone_number)}
+                      />
+                      {p.phone_number.trim() !== "" && !normalizePhone(p.phone_number) && (
+                        <p className="text-xs text-warning">Add the country code, like +1 for the US.</p>
+                      )}
                     </div>
                     <div className="space-y-1.5 col-span-2">
                       <Label>Email</Label>
@@ -546,7 +592,54 @@ export function FlightBookingModal({ open, onOpenChange, flight, onBooked, onChe
 
           {step === "payment" && (
             <motion.div key="payment" initial={{ opacity: 0, x: 8 }} animate={{ opacity: 1, x: 0 }} className="space-y-4">
-              {keyError ? (
+              {billedTo ? (
+                <>
+                  <div className="rounded-xl bg-primary/10 border border-primary/30 p-3 text-sm space-y-1">
+                    <p className="font-medium">Billed to {billedTo}. No card needed</p>
+                    <p className="text-muted-foreground">
+                      This ${fare.toLocaleString()} flight goes on {billedTo}'s monthly Flyby invoice.
+                      You won't be charged.
+                    </p>
+                    {plan?.remainingUsd != null && (
+                      <p className="text-muted-foreground">
+                        ${plan.remainingUsd.toLocaleString()} left of {billedTo}'s monthly travel limit.
+                      </p>
+                    )}
+                  </div>
+                  {overCompanyLimit && (
+                    <div className="rounded-xl bg-warning/10 border border-warning/30 p-3 text-sm">
+                      <p className="font-medium text-warning">Over the monthly limit</p>
+                      <p className="text-muted-foreground">
+                        This flight costs more than what's left of {billedTo}'s limit this month. Ask your company admin, or pick a cheaper flight.
+                      </p>
+                    </div>
+                  )}
+                  <div className="flex gap-2">
+                    <Button variant="ghost" disabled={paying} onClick={() => setStep("review")}>Back</Button>
+                    <Button className="flex-1 gap-2" disabled={paying || overCompanyLimit} onClick={bookWithoutCard}>
+                      {paying ? <Loader2 className="w-4 h-4 animate-spin" /> : <Check className="w-4 h-4" />}
+                      Book flight
+                    </Button>
+                  </div>
+                </>
+              ) : testBalance ? (
+                <>
+                  <div className="rounded-xl bg-primary/10 border border-primary/30 p-3 text-sm space-y-1">
+                    <p className="font-medium">Test mode: no card needed</p>
+                    <p className="text-muted-foreground">
+                      Duffel's test balance pays for this booking. It creates a test order with a test
+                      confirmation code. Nothing real is booked or charged.
+                    </p>
+                  </div>
+                  <div className="flex gap-2">
+                    <Button variant="ghost" disabled={paying} onClick={() => setStep("review")}>Back</Button>
+                    <Button className="flex-1 gap-2" disabled={paying} onClick={bookWithoutCard}>
+                      {paying ? <Loader2 className="w-4 h-4 animate-spin" /> : <Check className="w-4 h-4" />}
+                      Book test flight
+                    </Button>
+                  </div>
+                </>
+              ) : keyError ? (
                 <div className="rounded-xl bg-warning/10 border border-warning/30 p-3 text-sm space-y-1">
                   <p className="font-medium text-warning">Card payment isn't available</p>
                   <p className="text-muted-foreground">

@@ -257,7 +257,7 @@ export function BlockEditorPanel({
                 <Input
                   value={meetingData.clientName || ""}
                   onChange={(e) => updateField("clientName" as keyof ItineraryBlock, e.target.value)}
-                  placeholder="Acme Corp"
+                  placeholder="Company name"
                 />
               </div>
               <div className="space-y-2">

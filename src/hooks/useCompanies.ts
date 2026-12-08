@@ -10,18 +10,6 @@ export interface ClientCompany {
 }
 
 const STORAGE_KEY = "flyby_client_companies";
-const SEED_KEY = "flyby_client_companies_seeded_v1";
-
-function seedCompanies(): ClientCompany[] {
-  const now = new Date().toISOString();
-  return [
-    { id: "co_acme", name: "Acme Corp", industry: "Manufacturing", createdAt: now },
-    { id: "co_globex", name: "Globex Inc.", industry: "Logistics", createdAt: now },
-    { id: "co_initech", name: "Initech", industry: "Software", createdAt: now },
-    { id: "co_umbrella", name: "Umbrella Health", industry: "Healthcare", createdAt: now },
-    { id: "co_stark", name: "Stark Industries", industry: "Aerospace", createdAt: now },
-  ];
-}
 
 export function useCompanies() {
   // The client companies a traveler visits, stored per user in the backend.
@@ -29,9 +17,9 @@ export function useCompanies() {
     endpoint: "client-companies",
     payloadKey: "companies",
     cacheKey: STORAGE_KEY,
+    // Starts empty: travelers add their own clients. (It used to start with five
+    // made-up companies; the backend removes those where they were never used.)
     initial: [],
-    seed: seedCompanies,
-    isEmpty: (rows) => !Array.isArray(rows) || rows.length === 0,
   });
 
   const addCompany = useCallback((name: string, extra?: Partial<ClientCompany>): ClientCompany => {

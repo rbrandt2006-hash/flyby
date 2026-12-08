@@ -106,9 +106,12 @@ export function HotelBookingModal({ open, onOpenChange, hotel, guestDefaults, on
   defaultsRef.current = { profile, guestDefaults };
 
   const hotelId = hotel?.id ?? null;
+  // Whether the rooms were already reloaded once because prices expired.
+  const refreshedRef = useRef(false);
   useEffect(() => {
     if (!open || !hotelId) return;
     let active = true;
+    refreshedRef.current = false;
     setStep("loading");
     setError(null);
     setResult(null);
@@ -160,18 +163,55 @@ export function HotelBookingModal({ open, onOpenChange, hotel, guestDefaults, on
     ? guest.given_name.trim() && guest.family_name.trim()
     : guest.given_name.trim() && guest.family_name.trim() && guest.email.trim() && guest.phone_number.trim();
 
+  // The prices from this search timed out, not the room. Load the rooms again
+  // for current prices, keep the same room if it's still offered, and let them
+  // confirm again. Only once: if it happens straight after, the search itself
+  // is too old.
+  const reloadRoomsAfterExpiry = async (chosen: HotelRate) => {
+    if (!hotelId || refreshedRef.current) {
+      setError("These hotel prices keep expiring. Search the trip again to get current ones. Nothing was reserved.");
+      setStep("unavailable");
+      return;
+    }
+    refreshedRef.current = true;
+    setStep("loading");
+    const fresh = await fetchHotelRates(hotelId);
+    if (fresh.rates.length === 0) {
+      setError(fresh.error === "search_expired"
+        ? "These hotel prices have expired. Search the trip again to get current ones."
+        : "Couldn't load this hotel's rooms right now. Nothing was reserved.");
+      setStep("unavailable");
+      return;
+    }
+    const same = fresh.rates.find((r) => r.roomName === chosen.roomName
+      && r.boardType === chosen.boardType && r.refundable === chosen.refundable) ?? fresh.rates[0];
+    setRates(fresh.rates);
+    setRateId(same.id);
+    setQuote(null);
+    setError(null);
+    setStep("rates");
+    toast.message("Prices updated", { description: "The earlier prices expired. Check the room and confirm again." });
+  };
+
   // Lock the chosen rate. The quote, not the search list, is the real price.
   const goToReview = async () => {
     if (!selectedRate) return;
     setStep("quoting");
     const { quote: q, error: quoteError } = await createHotelQuote(selectedRate.id);
     if (!q) {
-      setError(
-        quoteError === "rate_unavailable"
-          ? "That room rate was just taken. Choose another."
-          : "Couldn't confirm the price for that room. Nothing was reserved.",
-      );
-      // Rates may be stale now — drop the one that failed and let them pick again.
+      if (quoteError === "offer_expired") {
+        await reloadRoomsAfterExpiry(selectedRate);
+        return;
+      }
+      if (quoteError !== "rate_unavailable") {
+        // Not the room's fault (network, or the provider): keep every room.
+        setError(null);
+        setStep("rates");
+        toast.error("Couldn't check the price right now. Nothing was reserved.", { description: "Try again in a moment." });
+        return;
+      }
+      setError("That room rate was just taken. Choose another.");
+      // That rate is gone — drop it and let them pick another.
       const remaining = rates.filter((r) => r.id !== selectedRate.id);
       if (remaining.length === 0) { setStep("unavailable"); return; }
       setRates(remaining);
@@ -243,6 +283,10 @@ export function HotelBookingModal({ open, onOpenChange, hotel, guestDefaults, on
     const res = await startHotelCheckout(selectedRate.id);
     if (!res.checkoutUrl) {
       tab?.close();
+      if (res.error === "offer_expired") {
+        await reloadRoomsAfterExpiry(selectedRate);
+        return;
+      }
       const taken = res.error === "rate_unavailable";
       setError(taken
         ? "That room rate was just taken. Choose another."

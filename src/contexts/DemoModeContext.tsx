@@ -11,15 +11,14 @@ const DemoModeContext = createContext<DemoModeContextValue | undefined>(undefine
 const STORAGE_KEY = "flyby_demo_mode";
 
 /**
- * The old "Demo data" switch is gone from the app: Flyby shows real data only,
- * plus the one sample trip a new account starts with (which can be deleted).
- * `demoMode` stays true so that sample trip keeps showing where it always has.
+ * The old "Demo data" switch is gone: Flyby shows real data only. `demoMode` is
+ * false, so any leftover sample trip (ids starting "demo_") stays hidden.
  */
 export function DemoModeProvider({ children }: { children: ReactNode }) {
   useEffect(() => {
     try { localStorage.removeItem(STORAGE_KEY); } catch { /* ignore */ }
   }, []);
-  const value: DemoModeContextValue = { demoMode: true, setDemoMode: () => {}, toggleDemoMode: () => {} };
+  const value: DemoModeContextValue = { demoMode: false, setDemoMode: () => {}, toggleDemoMode: () => {} };
   return <DemoModeContext.Provider value={value}>{children}</DemoModeContext.Provider>;
 }
 

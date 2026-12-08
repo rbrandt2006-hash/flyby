@@ -337,6 +337,10 @@ export interface DuffelStatus {
   live: boolean;
   bookingEnabled: boolean;
   maxBookingUsd: number;
+  /** "card" (traveler pays) or "balance" (Duffel balance; in test mode, a fake one). */
+  paymentType?: string;
+  /** How this traveler pays for a Duffel flight. */
+  payment?: PaymentPlan;
   /** Airlines sold through RouteStack's checkout instead of Duffel ("UA", "EK"). */
   routestackAirlines?: string[];
 }
@@ -391,8 +395,42 @@ export interface Passenger {
   }>;
 }
 
+/**
+ * How the signed-in traveler pays for a Duffel flight:
+ * - "card": their own card (Duffel's card form)
+ * - "company_billing": no card; Flyby bills their company by monthly invoice
+ * - "test_balance": test mode only, Duffel's fake balance
+ */
+export interface PaymentPlan {
+  method: "card" | "company_billing" | "test_balance";
+  company?: string;
+  /** Left of the company's monthly travel limit, or null for no limit. */
+  remainingUsd?: number | null;
+  limitUsd?: number | null;
+}
+
+/**
+ * A phone number as airlines require it ("+18585550123"), or null if it can't
+ * be told. Accepts "(858) 555-0123", "+1 858 555 0123", "0044 20 7946 0958".
+ * Ten digits with no country code are taken as a US/Canada number. The backend
+ * applies the same rule.
+ */
+export function normalizePhone(raw: string): string | null {
+  const text = (raw || "").trim();
+  if (!text) return null;
+  const digits = text.replace(/\D/g, "");
+  let candidate: string | null = null;
+  if (text.startsWith("+")) candidate = `+${digits}`;
+  else if (digits.startsWith("00")) candidate = `+${digits.slice(2)}`;
+  else if (digits.length === 10) candidate = `+1${digits}`;
+  else if (digits.length === 11 && digits.startsWith("1")) candidate = `+${digits}`;
+  return candidate && /^\+[1-9]\d{7,14}$/.test(candidate) ? candidate : null;
+}
+
 export interface BookingResult {
   ok: boolean;
+  /** Set when the flight was billed to the traveler's company instead of a card. */
+  billing?: { method: "company_billing"; company: string } | null;
   order?: {
     id: string;
     bookingReference: string;
@@ -435,7 +473,7 @@ export async function bookRealFlight(
     if (!response.ok) {
       return { ok: false, error: body?.error || "Booking failed.", code: body?.code };
     }
-    return { ok: true, order: body.order };
+    return { ok: true, order: body.order, billing: body.billing ?? null };
   } catch {
     return { ok: false, error: "Couldn't reach the booking service." };
   }

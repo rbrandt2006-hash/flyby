@@ -1,16 +1,5 @@
-// SINGLE SOURCE OF TRUTH for demo trips.
-//
-// All four demo-data consumers read from this module so the same trip names,
-// destinations, travelers, dates and costs show up consistently:
-//   - getDemoTrips() in src/hooks/useTrips.ts (seeded LocalTrips)
-//   - "Upcoming high-cost trips" widget on src/pages/Dashboard.tsx
-//   - mockPendingApprovals & mockTopDestinations on src/pages/AdminDashboard.tsx
-//   - getTripSpendData() in src/components/home/TripSpendSlideOver.tsx
-//   - AI Expense Insights strings in src/components/expenses/AIExpenseInsights.tsx
-//
-// Trip *names* here also match the `tripName` values used in
-// src/components/expenses/demoExpenseData.ts, so expense rows tie back to
-// real demo trips.
+// Formerly the sample trips every account started with. Empty since launch:
+// Flyby shows only real trips. Kept as a module so older imports still resolve.
 
 import { demoExpenses } from "@/components/expenses/demoExpenseData";
 
@@ -62,37 +51,12 @@ export interface DemoTripSeed {
   };
 }
 
-// A SINGLE sample trip, kept on purpose.
-//
-// Everything else fake has been removed from Flyby. This one booked trip exists
-// so the rebooking flow can be exercised end-to-end — pick "Rebook" on it and a
-// live flight search runs for this exact route and date — without having to pay
-// for a real ticket first. It carries a full flight (airline, number, both
-// airports, price) because that is what Rebook reads.
-export const DEMO_TRIPS: DemoTripSeed[] = [
-  {
-    id: "demo_sample_booked_trip",
-    name: "Sample Booked Trip",
-    destination: "New York, NY",
-    route: "SFO \u2192 JFK",
-    origin: "San Francisco, CA",
-    originAirport: "SFO",
-    destinationAirport: "JFK",
-    purpose: "Sample trip for testing rebooking",
-    traveler: "You",
-    travelerInitials: "YO",
-    startOffsetDays: 18,
-    endOffsetDays: 22,
-    estimatedCost: 640,
-    airline: "Delta Air Lines",
-    flightNumber: "DL422",
-    departTime: "7:30 AM",
-    returnTime: "6:15 PM",
-    hotelName: "The Standard High Line",
-    hotelLocation: "Meatpacking, NYC",
-    expenses: { airfare: 312, hotel: 328, meals: 0, transport: 0, misc: 0 },
-  },
-];
+// No sample trips. Flyby shows only real trips: ones the traveler planned or
+// booked. (A sample "Sample Booked Trip" used to be added to every account; it was
+// removed for launch, and leftover copies, with ids starting "demo_", are hidden
+// in the app and deleted from accounts.) The helpers below stay so older
+// imports keep working; they now return nothing.
+export const DEMO_TRIPS: DemoTripSeed[] = [];
 
 /** Lookup a seed trip by id. */
 export function getDemoTripSeed(id: string): DemoTripSeed | undefined {

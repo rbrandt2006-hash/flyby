@@ -114,6 +114,62 @@ async function call<T>(path: string, init: RequestInit = {}): Promise<T> {
   return body as T;
 }
 
+export interface BillingCharge {
+  id: string;
+  description: string;
+  traveler: string | null;
+  travelDate: string | null;
+  bookingReference: string | null;
+  amount: number;
+  currency: string;
+  status: "unbilled" | "invoiced" | "void";
+  createdAt: string | null;
+}
+
+export interface BillingInvoice {
+  id: string;
+  period: string;
+  amount: number;
+  currency: string;
+  charges: number;
+  status: "sending" | "open" | "paid" | "payment_failed" | "past_due" | "void" | "failed" | "uncollectible";
+  number: string | null;
+  hostedUrl: string | null;
+  pdfUrl: string | null;
+  dueDate: string | null;
+  createdAt: string | null;
+  paidAt: string | null;
+}
+
+/** The company's invoice billing, for its admins (flights booked without a card, and the invoices). */
+export interface CompanyBilling {
+  company: string;
+  /** Billing by invoice is on for this company (and on the server). */
+  enabled: boolean;
+  email: string;
+  limitUsd: number | null;
+  termsDays: number;
+  monthSpend: number;
+  unbilled: { amount: number; count: number };
+  outstanding: number;
+  recentCharges: BillingCharge[];
+  invoices: BillingInvoice[];
+}
+
+export async function getCompanyBilling(): Promise<CompanyBilling> {
+  let response: Response;
+  try {
+    response = await authedFetch("/api/billing/company");
+  } catch {
+    throw new CompanyError("Couldn't reach Flyby. Check your connection and try again.", "network");
+  }
+  const body = await response.json().catch(() => ({}));
+  if (!response.ok) {
+    throw new CompanyError(body?.error || "Couldn't load billing.", body?.code || String(response.status));
+  }
+  return body as CompanyBilling;
+}
+
 export async function getCompany(): Promise<CompanyState | null> {
   if (!backend.getCurrentSession()) return null;
   try {
