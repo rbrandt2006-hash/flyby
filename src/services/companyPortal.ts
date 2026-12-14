@@ -120,7 +120,16 @@ export interface BillingCharge {
   traveler: string | null;
   travelDate: string | null;
   bookingReference: string | null;
+  /** What the booking cost, whoever paid it. */
   amount: number;
+  /** Flyby's service fee on it, and the rate it was booked at. */
+  fee?: number;
+  feePercent?: number | null;
+  /** "traveler": paid on the supplier's checkout, so only the fee is invoiced. */
+  paidBy?: "flyby" | "traveler";
+  /** What it adds to the invoice: the cost Flyby paid plus the fee. */
+  total?: number;
+  kind?: string;
   currency: string;
   status: "unbilled" | "invoiced" | "void";
   createdAt: string | null;
@@ -130,6 +139,8 @@ export interface BillingInvoice {
   id: string;
   period: string;
   amount: number;
+  /** Of which Flyby's service fees. */
+  fee?: number;
   currency: string;
   charges: number;
   status: "sending" | "open" | "paid" | "payment_failed" | "past_due" | "void" | "failed" | "uncollectible";
@@ -149,8 +160,11 @@ export interface CompanyBilling {
   email: string;
   limitUsd: number | null;
   termsDays: number;
+  /** Flyby's service fee on each booking, in percent (5 = 5%). */
+  feePercent?: number;
   monthSpend: number;
-  unbilled: { amount: number; count: number };
+  unbilled: { amount: number; count: number; fees?: number };
+  thisYear?: { year: number; bookings: number; booked: number; fees: number };
   outstanding: number;
   recentCharges: BillingCharge[];
   invoices: BillingInvoice[];

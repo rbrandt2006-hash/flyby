@@ -7,7 +7,7 @@ import { Input } from "@/components/ui/input";
 import { Label } from "@/components/ui/label";
 import type { Flight } from "@/components/flights/FlightResults";
 import {
-  bookRealFlight, getDuffelStatus, authedOffer, getComponentKey,
+  bookRealFlight, getDuffelStatus, authedOffer, getComponentKey, serviceFee,
   isCheckoutFlight, startFlightCheckout, checkFlightBooking, normalizePhone,
   type Passenger, type BookingResult, type DuffelStatus, type DuffelOffer, type PendingFlightCheckout,
 } from "@/services/duffelFlights";
@@ -359,8 +359,14 @@ export function FlightBookingModal({ open, onOpenChange, flight, onBooked, onChe
   };
 
   const fare = offer?.price ?? flight?.price ?? 0;
-  // Billed to the company: would this fare go past what's left of its monthly limit?
-  const overCompanyLimit = !!billedTo && plan?.remainingUsd != null && fare > plan.remainingUsd;
+  // Billed to the company: Flyby's service fee goes on the same invoice.
+  const feePercent = billedTo ? (offer?.companyBilling?.feePercent ?? plan?.feePercent ?? 0) : 0;
+  const fee = billedTo ? (offer?.companyBilling?.fee ?? serviceFee(fare, feePercent)) : 0;
+  const billedTotal = billedTo ? (offer?.companyBilling?.total ?? Math.round((fare + fee) * 100) / 100) : fare;
+  const feeLabel = `${feePercent.toLocaleString()}%`;
+  const cents = (n: number) => n.toLocaleString(undefined, { minimumFractionDigits: 2, maximumFractionDigits: 2 });
+  // Billed to the company: would this booking (fee included) go past what's left of its monthly limit?
+  const overCompanyLimit = !!billedTo && !viaCheckout && plan?.remainingUsd != null && billedTotal > plan.remainingUsd;
   const currency = offer?.currency ?? "USD";
   const travelerCount = viaCheckout ? Math.max(1, offer?.passengerCount || 1) : passengers.length;
   const travelerName = `${passengers[0]?.given_name ?? ""} ${passengers[0]?.family_name ?? ""}`.trim();
@@ -551,13 +557,24 @@ export function FlightBookingModal({ open, onOpenChange, flight, onBooked, onChe
                     value={offer.loyalty.map((l) => `${l.airlineCode} ···${l.accountEnding}`).join(", ") + " · added to traveler 1"}
                   />
                 ) : null}
-                <Row label={flight?.tripType === "round_trip" ? "Total fare (round trip)" : "Total fare (one way)"} value={`$${fare.toLocaleString()} ${currency}`} emphasize />
+                <Row label={flight?.tripType === "round_trip" ? "Total fare (round trip)" : "Total fare (one way)"} value={`$${fare.toLocaleString()} ${currency}`} emphasize={!fee} />
+                {fee > 0 && (
+                  <>
+                    <Row label={`Flyby service fee (${feeLabel})`} value={`$${cents(fee)} ${currency}`} />
+                    {viaCheckout ? (
+                      <Row label={`Billed to ${billedTo}`} value={`The $${cents(fee)} fee, on the monthly invoice`} />
+                    ) : (
+                      <Row label={`Total billed to ${billedTo}`} value={`$${cents(billedTotal)} ${currency}`} emphasize />
+                    )}
+                  </>
+                )}
               </div>
 
               {viaCheckout ? (
                 <div className="rounded-xl bg-primary/5 border border-primary/20 p-3 text-xs text-muted-foreground">
                   You'll pay on RouteStack's secure checkout in a new tab. It confirms the final price before
                   you pay, and Flyby never sees your card. The flight is booked once RouteStack confirms it.
+                  {fee > 0 && <> Flyby's {feeLabel} service fee goes on {billedTo}'s monthly invoice once it's booked.</>}
                 </div>
               ) : status && !status.bookingEnabled ? (
                 <div className="rounded-xl bg-warning/10 border border-warning/30 p-3 text-sm">
@@ -597,8 +614,11 @@ export function FlightBookingModal({ open, onOpenChange, flight, onBooked, onChe
                   <div className="rounded-xl bg-primary/10 border border-primary/30 p-3 text-sm space-y-1">
                     <p className="font-medium">Billed to {billedTo}. No card needed</p>
                     <p className="text-muted-foreground">
-                      This ${fare.toLocaleString()} flight goes on {billedTo}'s monthly Flyby invoice.
-                      You won't be charged.
+                      {fee > 0
+                        ? <>This ${fare.toLocaleString()} flight plus Flyby's {feeLabel} service fee (${cents(fee)}),
+                            ${cents(billedTotal)} in all, goes on {billedTo}'s monthly Flyby invoice.</>
+                        : <>This ${fare.toLocaleString()} flight goes on {billedTo}'s monthly Flyby invoice.</>}
+                      {" "}You won't be charged.
                     </p>
                     {plan?.remainingUsd != null && (
                       <p className="text-muted-foreground">
@@ -610,7 +630,7 @@ export function FlightBookingModal({ open, onOpenChange, flight, onBooked, onChe
                     <div className="rounded-xl bg-warning/10 border border-warning/30 p-3 text-sm">
                       <p className="font-medium text-warning">Over the monthly limit</p>
                       <p className="text-muted-foreground">
-                        This flight costs more than what's left of {billedTo}'s limit this month. Ask your company admin, or pick a cheaper flight.
+                        This flight{fee > 0 ? " and its service fee come to" : " costs"} more than what's left of {billedTo}'s limit this month. Ask your company admin, or pick a cheaper flight.
                       </p>
                     </div>
                   )}

@@ -359,7 +359,8 @@ function BillingCard({ billing }: { billing: CompanyBilling }) {
       <CardContent className="p-5 space-y-5">
         <p className="text-sm text-muted-foreground">
           {billing.enabled
-            ? <>Flights your team books are billed to {billing.company} on one monthly invoice{billing.email ? <>, sent to <span className="text-foreground">{billing.email}</span></> : null}. Travelers don't pay by card.</>
+            ? <>Flights your team books are billed to {billing.company} on one monthly invoice{billing.email ? <>, sent to <span className="text-foreground">{billing.email}</span></> : null}. Travelers don't pay by card.
+                {billing.feePercent ? <> Each booking carries Flyby's {billing.feePercent.toLocaleString()}% service fee, listed on the invoice. Hotels and United or Emirates flights are paid on RouteStack's checkout, so only the fee is invoiced for those.</> : null}</>
             : <>Invoice billing is off. Travelers pay for flights with their own card.</>}
         </p>
         <div className="grid grid-cols-1 sm:grid-cols-3 gap-3">
@@ -419,10 +420,13 @@ function BillingCard({ billing }: { billing: CompanyBilling }) {
                   <div className="min-w-0 flex-1">
                     <p className="truncate">{c.description}</p>
                     <p className="text-xs text-muted-foreground truncate">
-                      {[c.traveler, c.bookingReference ? `Ref ${c.bookingReference}` : null, c.status === "unbilled" ? "Not invoiced yet" : "Invoiced"].filter(Boolean).join(" · ")}
+                      {[c.traveler, c.bookingReference ? `Ref ${c.bookingReference}` : null,
+                        c.paidBy === "traveler" ? `${money(c.amount)} paid by card` : null,
+                        c.fee ? `${money(c.fee)} Flyby fee` : null,
+                        c.status === "unbilled" ? "Not invoiced yet" : "Invoiced"].filter(Boolean).join(" · ")}
                     </p>
                   </div>
-                  <span className="tabular-nums font-medium">{money(c.amount)}</span>
+                  <span className="tabular-nums font-medium">{money(c.total ?? c.amount)}</span>
                 </div>
               ))}
             </div>

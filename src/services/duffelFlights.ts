@@ -76,6 +76,23 @@ export interface DuffelOffer {
   changeable?: boolean | null;
   refundable?: boolean | null;
   ranking?: FlightRanking;
+  /** Set when the traveler's company is billed: Flyby's service fee on this fare, and the total billed. */
+  companyBilling?: CompanyFee;
+}
+
+/** Flyby's service fee on a booking billed to the traveler's company. */
+export interface CompanyFee {
+  company: string;
+  feePercent: number;
+  amount: number;
+  fee: number;
+  total: number;
+}
+
+/** Flyby's fee in dollars on `amount`, rounded to the cent like the backend (half a cent up). */
+export function serviceFee(amount: number, feePercent?: number | null): number {
+  if (!feePercent || !amount) return 0;
+  return Math.round((Math.round(amount * 100) * feePercent) / 100) / 100;
 }
 
 /**
@@ -407,6 +424,8 @@ export interface PaymentPlan {
   /** Left of the company's monthly travel limit, or null for no limit. */
   remainingUsd?: number | null;
   limitUsd?: number | null;
+  /** Flyby's service fee on each booking billed to the company, in percent (5 = 5%). */
+  feePercent?: number;
 }
 
 /**
@@ -430,7 +449,7 @@ export function normalizePhone(raw: string): string | null {
 export interface BookingResult {
   ok: boolean;
   /** Set when the flight was billed to the traveler's company instead of a card. */
-  billing?: { method: "company_billing"; company: string } | null;
+  billing?: ({ method: "company_billing"; company: string } & Partial<CompanyFee>) | null;
   order?: {
     id: string;
     bookingReference: string;

@@ -6,7 +6,7 @@ import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
 import { Label } from "@/components/ui/label";
 import type { HotelOption } from "@/components/chats/booking/types";
-import { getDuffelStatus, getComponentKey, type DuffelStatus } from "@/services/duffelFlights";
+import { getDuffelStatus, getComponentKey, serviceFee, type DuffelStatus } from "@/services/duffelFlights";
 import {
   bookHotel, checkHotelBooking, createHotelQuote, fetchHotelRates, isCheckoutHotel, startHotelCheckout,
   type HotelBookingResult, type HotelQuote, type HotelRate, type PendingHotelCheckout,
@@ -334,6 +334,12 @@ export function HotelBookingModal({ open, onOpenChange, hotel, guestDefaults, on
 
   const currency = quote?.currency || selectedRate?.currency || hotel?.currency || "USD";
   const total = quote?.totalPrice ?? selectedRate?.totalPrice ?? hotel?.totalPrice ?? 0;
+  // A traveler whose company Flyby bills: they pay RouteStack for the stay, and
+  // Flyby's service fee goes on the company's monthly invoice.
+  const plan = status?.payment;
+  const feeCompany = viaCheckout && plan?.method === "company_billing" ? (plan.company || "your company") : null;
+  const feePercent = feeCompany ? (plan?.feePercent ?? 0) : 0;
+  const hotelFee = feeCompany ? serviceFee(total, feePercent) : 0;
   const dueAtHotel = quote?.dueAtAccommodation ?? selectedRate?.dueAtAccommodation ?? 0;
 
   return (
@@ -476,6 +482,7 @@ export function HotelBookingModal({ open, onOpenChange, hotel, guestDefaults, on
                 <div className="rounded-xl bg-primary/5 border border-primary/20 p-3 text-xs text-muted-foreground">
                   You'll pay {money(total, currency)} on RouteStack's secure checkout, powered by Stripe, in a new tab.
                   Flyby never sees your card. The hotel is reserved once RouteStack confirms your booking.
+                  {hotelFee > 0 && <> Flyby's {feePercent.toLocaleString()}% service fee ({money(hotelFee, currency)}) goes on {feeCompany}'s monthly invoice once it's reserved.</>}
                 </div>
               ) : status && !status.bookingEnabled ? (
                 <div className="rounded-xl bg-warning/10 border border-warning/30 p-3 text-sm">
