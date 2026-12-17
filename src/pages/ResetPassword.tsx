@@ -140,7 +140,7 @@ export default function ResetPassword() {
 
   if (tokenError) {
     return (
-      <div className="min-h-screen bg-gradient-hero flex items-center justify-center p-4">
+      <div className="min-h-screen bg-background flex items-center justify-center p-4">
         <div className="w-full max-w-md animate-fade-in">
           <div className="flex items-center justify-center mb-8">
             <img 
@@ -150,9 +150,9 @@ export default function ResetPassword() {
             />
           </div>
 
-          <Card className="border-border/50 shadow-xl">
+          <Card>
             <CardHeader className="text-center pb-4">
-              <CardTitle className="text-2xl text-destructive">Link Expired</CardTitle>
+              <CardTitle className="text-2xl text-destructive">Link expired</CardTitle>
               <CardDescription className="text-base">
                 This reset link has expired. Please request a new one.
               </CardDescription>
@@ -163,7 +163,7 @@ export default function ResetPassword() {
                 size="lg" 
                 onClick={() => navigate("/forgot-password")}
               >
-                Request New Link
+                Request new link
               </Button>
             </CardContent>
           </Card>
@@ -174,7 +174,7 @@ export default function ResetPassword() {
 
   if (success) {
     return (
-      <div className="min-h-screen bg-gradient-hero flex items-center justify-center p-4">
+      <div className="min-h-screen bg-background flex items-center justify-center p-4">
         <div className="w-full max-w-md animate-fade-in">
           <div className="flex items-center justify-center mb-8">
             <img 
@@ -184,14 +184,12 @@ export default function ResetPassword() {
             />
           </div>
 
-          <Card className="border-border/50 shadow-xl">
+          <Card>
             <CardHeader className="text-center pb-4">
               <div className="flex justify-center mb-4">
-                <div className="w-16 h-16 rounded-full bg-success/20 flex items-center justify-center">
-                  <Check className="w-8 h-8 text-success" />
-                </div>
+                <Check className="w-8 h-8 text-success shrink-0" />
               </div>
-              <CardTitle className="text-2xl">Password Updated</CardTitle>
+              <CardTitle className="text-2xl">Password updated</CardTitle>
               <CardDescription className="text-base">
                 Your password has been updated successfully. Redirecting to login...
               </CardDescription>
@@ -203,7 +201,7 @@ export default function ResetPassword() {
   }
 
   return (
-    <div className="min-h-screen bg-gradient-hero flex items-center justify-center p-4">
+    <div className="min-h-screen bg-background flex items-center justify-center p-4">
       <div className="w-full max-w-md animate-fade-in">
         <div className="flex items-center justify-center mb-8">
           <img 
@@ -213,9 +211,9 @@ export default function ResetPassword() {
           />
         </div>
 
-        <Card className="border-border/50 shadow-xl">
+        <Card>
           <CardHeader className="text-center pb-4">
-            <CardTitle className="text-2xl">Set New Password</CardTitle>
+            <CardTitle className="text-2xl">Set a new password</CardTitle>
             <CardDescription className="text-base">
               Create a strong password for your account
             </CardDescription>
@@ -224,7 +222,7 @@ export default function ResetPassword() {
           <CardContent>
             <form onSubmit={handleSubmit} className="space-y-4">
               <div className="space-y-2">
-                <Label htmlFor="password">New Password</Label>
+                <Label htmlFor="password">New password</Label>
                 <div className="relative">
                   <Input
                     id="password"
@@ -271,7 +269,7 @@ export default function ResetPassword() {
               </div>
 
               <div className="space-y-2">
-                <Label htmlFor="confirmPassword">Confirm New Password</Label>
+                <Label htmlFor="confirmPassword">Confirm New password</Label>
                 <div className="relative">
                   <Input
                     id="confirmPassword"

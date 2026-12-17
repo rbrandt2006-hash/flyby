@@ -394,9 +394,7 @@ export function FlightBookingModal({ open, onOpenChange, flight, onBooked, onChe
 
           {step === "unavailable" && (
             <motion.div key="unavailable" initial={{ opacity: 0 }} animate={{ opacity: 1 }} className="py-8 text-center space-y-3">
-              <div className="w-12 h-12 rounded-full bg-muted flex items-center justify-center mx-auto">
-                <ShieldAlert className="w-6 h-6 text-muted-foreground" />
-              </div>
+              <ShieldAlert className="w-6 h-6 text-muted-foreground mx-auto shrink-0" />
               <p className="text-sm font-medium">Booking isn't available for this flight</p>
               <p className="text-sm text-muted-foreground">
                 {error || "Booking isn't available for this flight right now. Search again to get a current fare."}
@@ -707,9 +705,7 @@ export function FlightBookingModal({ open, onOpenChange, flight, onBooked, onChe
 
           {step === "checkout" && (
             <motion.div key="checkout" initial={{ opacity: 0, x: 8 }} animate={{ opacity: 1, x: 0 }} className="py-4 text-center space-y-4">
-              <div className="w-12 h-12 rounded-full bg-primary/10 flex items-center justify-center mx-auto">
-                <ExternalLink className="w-6 h-6 text-primary" />
-              </div>
+              <ExternalLink className="w-6 h-6 text-muted-foreground mx-auto shrink-0" />
               <div className="space-y-1">
                 <p className="font-semibold">Finish paying on RouteStack</p>
                 <p className="text-sm text-muted-foreground">
@@ -746,10 +742,8 @@ export function FlightBookingModal({ open, onOpenChange, flight, onBooked, onChe
             <motion.div key="done" initial={{ opacity: 0, scale: 0.96 }} animate={{ opacity: 1, scale: 1 }} className="py-6 text-center space-y-3">
               {result.ok ? (
                 <>
-                  <div className="w-14 h-14 rounded-full bg-success/10 flex items-center justify-center mx-auto">
-                    <Check className="w-7 h-7 text-success" />
-                  </div>
-                  <p className="text-lg font-bold">Flight booked</p>
+                  <Check className="w-7 h-7 text-success mx-auto shrink-0" />
+                  <p className="text-lg font-semibold">Flight booked</p>
                   <p className="text-sm text-muted-foreground">
                     Confirmation <span className="font-mono font-semibold text-foreground">{result.order?.bookingReference}</span>
                   </p>
@@ -759,10 +753,8 @@ export function FlightBookingModal({ open, onOpenChange, flight, onBooked, onChe
                 </>
               ) : (
                 <>
-                  <div className="w-14 h-14 rounded-full bg-destructive/10 flex items-center justify-center mx-auto">
-                    <ShieldAlert className="w-7 h-7 text-destructive" />
-                  </div>
-                  <p className="text-lg font-bold">Not booked</p>
+                  <ShieldAlert className="w-7 h-7 text-destructive mx-auto shrink-0" />
+                  <p className="text-lg font-semibold">Not booked</p>
                   <p className="text-sm text-muted-foreground">{result.error}</p>
                 </>
               )}
@@ -779,7 +771,7 @@ function Row({ label, value, emphasize }: { label: string; value: string; emphas
   return (
     <div className="flex items-center justify-between px-4 py-2.5">
       <span className="text-xs text-muted-foreground">{label}</span>
-      <span className={emphasize ? "text-sm font-bold" : "text-sm font-medium"}>{value}</span>
+      <span className={emphasize ? "text-sm font-semibold" : "text-sm font-medium"}>{value}</span>
     </div>
   );
 }

@@ -31,21 +31,21 @@ export function TeamMemberRow({ member, onClick }: TeamMemberRowProps) {
   const tone = flightStatusTone(flight?.status);
 
   const statusConfig = {
-    traveling: { label: "Traveling", className: "bg-success/15 text-success border-success/20" },
-    upcoming: { label: "Upcoming", className: "bg-primary/15 text-primary border-primary/20" },
-    returned: { label: "Returned", className: "bg-muted/40 text-muted-foreground border-border/30" },
-    office: { label: "At Office", className: "bg-muted/40 text-muted-foreground border-border/30" },
+    traveling: { label: "Traveling", className: "bg-success/10 text-success border-success/30" },
+    upcoming: { label: "Upcoming", className: "bg-primary/10 text-primary border-primary/30" },
+    returned: { label: "Returned", className: "bg-secondary text-muted-foreground border-border" },
+    office: { label: "At the office", className: "bg-secondary text-muted-foreground border-border" },
   };
 
   return (
     <button
       onClick={onClick}
-      className="w-full glass-row rounded-2xl p-4 flex items-center gap-4 text-left cursor-pointer group"
+      className="w-full px-4 py-3 flex items-center gap-4 text-left cursor-pointer group transition-colors hover:bg-muted/40"
     >
       {/* Avatar */}
-      <Avatar className="h-11 w-11 ring-2 ring-border/30 group-hover:ring-primary/20 transition-all duration-400">
+      <Avatar className="h-9 w-9">
         <AvatarImage src={member.avatar} alt={member.name} />
-        <AvatarFallback className="bg-muted/60 text-foreground/70 font-medium text-sm">
+        <AvatarFallback className="bg-secondary text-foreground/80 font-medium text-xs">
           {initials}
         </AvatarFallback>
       </Avatar>
@@ -143,7 +143,7 @@ export function TeamMemberRow({ member, onClick }: TeamMemberRowProps) {
       {/* Status Capsule */}
       <div
         className={cn(
-          "glass-capsule rounded-full px-3 py-1 text-[11px] font-medium shrink-0",
+          "rounded border px-1.5 text-xs font-medium leading-5 shrink-0",
           statusConfig[status].className
         )}
       >

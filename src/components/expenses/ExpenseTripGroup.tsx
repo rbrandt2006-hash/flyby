@@ -150,7 +150,7 @@ export function ExpenseTripGroup({
                 {/* Total & Actions */}
                 <div className="flex items-center gap-3 shrink-0">
                   <div className="text-right">
-                    <p className="text-lg font-bold">${displayTotal.toFixed(2)}</p>
+                    <p className="text-lg font-semibold">${displayTotal.toFixed(2)}</p>
                     <p className="text-xs text-muted-foreground">Total</p>
                   </div>
                   
@@ -206,9 +206,7 @@ export function ExpenseTripGroup({
                           onClick={() => onExpenseClick(expense)}
                         >
                           <div className="p-3 flex items-center gap-3">
-                            <div className="w-9 h-9 rounded-lg bg-background border border-border/60 flex items-center justify-center shrink-0">
-                              <CategoryIcon className="w-4 h-4 text-muted-foreground" />
-                            </div>
+                            <CategoryIcon className="w-4 h-4 text-muted-foreground shrink-0" />
                             <div className="flex-1 min-w-0">
                               <div className="flex items-center gap-2">
                                 <span className="font-medium text-sm truncate">{expense.merchant}</span>
@@ -290,7 +288,7 @@ export function UnassignedExpenseGroup({
                 </div>
 
                 <div className="text-right shrink-0">
-                  <p className="text-lg font-bold text-muted-foreground">${total.toFixed(2)}</p>
+                  <p className="text-lg font-semibold text-muted-foreground">${total.toFixed(2)}</p>
                   <p className="text-xs text-muted-foreground">Total</p>
                 </div>
               </div>
@@ -324,9 +322,7 @@ export function UnassignedExpenseGroup({
                           onClick={() => onExpenseClick(expense)}
                         >
                           <div className="p-3 flex items-center gap-3">
-                            <div className="w-9 h-9 rounded-lg bg-background border border-border/60 flex items-center justify-center shrink-0">
-                              <CategoryIcon className="w-4 h-4 text-muted-foreground" />
-                            </div>
+                            <CategoryIcon className="w-4 h-4 text-muted-foreground shrink-0" />
                             <div className="flex-1 min-w-0">
                               <div className="flex items-center gap-2">
                                 <span className="font-medium text-sm truncate">{expense.merchant}</span>

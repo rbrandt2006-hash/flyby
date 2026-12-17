@@ -1,7 +1,7 @@
 import type { ReactNode } from "react";
 import { createPortal } from "react-dom";
 import { AnimatePresence, motion } from "framer-motion";
-import { MessageCircle, Sparkles, X } from "lucide-react";
+import { MessageSquare, X } from "lucide-react";
 import { Button } from "@/components/ui/button";
 import { cn } from "@/lib/utils";
 
@@ -33,25 +33,22 @@ export function ChatDock({ open, onOpenChange, busy = false, children }: ChatDoc
             key="chat-dock"
             role="dialog"
             aria-label="Trip planner"
-            initial={{ opacity: 0, y: 16, scale: 0.98 }}
-            animate={{ opacity: 1, y: 0, scale: 1 }}
-            exit={{ opacity: 0, y: 16, scale: 0.98 }}
-            transition={{ duration: 0.2, ease: [0.25, 0.1, 0.25, 1] }}
+            initial={{ opacity: 0 }}
+            animate={{ opacity: 1 }}
+            exit={{ opacity: 0 }}
+            transition={{ duration: 0.12 }}
             className={cn(
-              "fixed z-30 flex flex-col overflow-hidden bg-background shadow-2xl origin-bottom-right",
+              "fixed z-30 flex flex-col overflow-hidden bg-card shadow-xl",
               // Phones: the whole space between the header and the bottom nav.
-              "inset-x-0 top-16 bottom-12 border-y border-border",
+              "inset-x-0 top-14 bottom-12 border-y border-border",
               // Larger screens: a window above the button. Its height leaves the
               // 4rem header, a 1rem gap and the 6rem it sits above the bottom.
-              "md:inset-auto md:right-6 md:bottom-24 md:rounded-2xl md:border",
-              "md:w-[min(720px,calc(100vw-3rem))] md:h-[min(780px,calc(100vh-11rem))]",
+              "md:inset-auto md:right-6 md:bottom-20 md:rounded-lg md:border",
+              "md:w-[min(720px,calc(100vw-3rem))] md:h-[min(780px,calc(100vh-9.5rem))]",
             )}
           >
-            <header className="flex shrink-0 items-center justify-between gap-3 border-b border-border/60 px-4 py-3">
-              <div className="flex items-center gap-2">
-                <Sparkles className="h-4 w-4 text-primary" />
-                <h2 className="text-sm font-semibold">Trip planner</h2>
-              </div>
+            <header className="flex shrink-0 items-center justify-between gap-3 border-b border-border bg-muted/40 px-4 py-2.5">
+              <h2 className="text-sm font-semibold">Trip planner</h2>
               <Button variant="ghost" size="icon-sm" onClick={() => onOpenChange(false)} aria-label="Close trip planner">
                 <X className="h-4 w-4" />
               </Button>
@@ -68,16 +65,17 @@ export function ChatDock({ open, onOpenChange, busy = false, children }: ChatDoc
         aria-expanded={open}
         title={open ? "Close trip planner" : "Plan a trip"}
         className={cn(
-          "fixed z-30 right-4 bottom-20 md:right-6 md:bottom-6 flex h-14 w-14 items-center justify-center rounded-full",
-          "bg-primary text-primary-foreground shadow-lg transition-transform hover:scale-105 hover:shadow-xl",
+          "fixed z-30 right-4 bottom-16 md:right-6 md:bottom-6 flex h-10 items-center justify-center gap-2 rounded-md px-4 text-sm font-medium",
+          "bg-primary text-primary-foreground shadow-lg transition-colors hover:bg-primary/90",
           "focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring focus-visible:ring-offset-2 focus-visible:ring-offset-background",
           // On a phone the open window covers this corner and has its own close button.
           open && "hidden md:flex",
         )}
       >
-        {open ? <X className="h-6 w-6" /> : <MessageCircle className="h-6 w-6" />}
+        {open ? <X className="h-4 w-4" /> : <MessageSquare className="h-4 w-4" />}
+        <span>{open ? "Close" : "Plan a trip"}</span>
         {!open && busy && (
-          <span className="absolute right-1 top-1 h-3 w-3 animate-pulse rounded-full bg-success ring-2 ring-background" aria-hidden />
+          <span className="absolute -right-1 -top-1 h-2.5 w-2.5 rounded-full bg-success ring-2 ring-background" aria-hidden />
         )}
       </button>
     </>,

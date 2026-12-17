@@ -1,16 +1,7 @@
 import { useState } from "react";
 import { motion, AnimatePresence } from "framer-motion";
 import { format } from "date-fns";
-import {
-  ChevronDown,
-  DollarSign,
-  Clock,
-  Shield,
-  AlertTriangle,
-  Sparkles,
-  Loader2,
-  RefreshCw,
-} from "lucide-react";
+import { ChevronDown, DollarSign, Clock, Shield, AlertTriangle, Loader2, RefreshCw, ClipboardCheck } from "lucide-react";
 import { Button } from "@/components/ui/button";
 import { cn } from "@/lib/utils";
 
@@ -40,13 +31,13 @@ const getScoreColor = (score: number, isRisk = false) => {
 
 const getScoreBg = (score: number, isRisk = false) => {
   if (isRisk) {
-    if (score <= 30) return "bg-success/10";
-    if (score <= 60) return "bg-warning/10";
-    return "bg-destructive/10";
+    if (score <= 30) return "bg-success";
+    if (score <= 60) return "bg-warning";
+    return "bg-destructive";
   }
-  if (score >= 80) return "bg-success/10";
-  if (score >= 50) return "bg-warning/10";
-  return "bg-destructive/10";
+  if (score >= 80) return "bg-success";
+  if (score >= 50) return "bg-warning";
+  return "bg-destructive";
 };
 
 export function AIReasoningPanel({ destination, reasoning, defaultOpen = false, onReassess }: AIReasoningPanelProps) {
@@ -65,31 +56,29 @@ export function AIReasoningPanel({ destination, reasoning, defaultOpen = false, 
 
   const metrics = reasoning && !pending
     ? [
-        { key: "cost", title: "Cost Efficiency", icon: DollarSign, panel: reasoning.costEfficiency, risk: false },
-        { key: "time", title: "Time Efficiency", icon: Clock, panel: reasoning.timeEfficiency, risk: false },
-        { key: "policy", title: "Policy Compliance", icon: Shield, panel: reasoning.policyCompliance, risk: false },
-        { key: "risk", title: "Risk Level", icon: AlertTriangle, panel: reasoning.riskLevel, risk: true },
+        { key: "cost", title: "Cost efficiency", icon: DollarSign, panel: reasoning.costEfficiency, risk: false },
+        { key: "time", title: "Time efficiency", icon: Clock, panel: reasoning.timeEfficiency, risk: false },
+        { key: "policy", title: "Policy compliance", icon: Shield, panel: reasoning.policyCompliance, risk: false },
+        { key: "risk", title: "Risk level", icon: AlertTriangle, panel: reasoning.riskLevel, risk: true },
       ]
     : [];
 
   return (
-    <div className="border border-border/50 rounded-xl overflow-hidden bg-card">
+    <div className="border border-border rounded-lg overflow-hidden bg-card">
       <button
         type="button"
         onClick={() => setIsOpen(!isOpen)}
         aria-expanded={isOpen}
         className={cn(
           "w-full flex items-center justify-between gap-3 p-5 text-left",
-          "hover:bg-secondary/50 transition-colors",
+          "hover:bg-muted/40 transition-colors",
           isOpen && "pb-4"
         )}
       >
         <div className="flex items-center gap-3 min-w-0">
-          <div className="w-10 h-10 rounded-xl bg-primary/10 flex items-center justify-center shrink-0">
-            <Sparkles className="w-5 h-5 text-primary" />
-          </div>
+          <ClipboardCheck className="w-5 h-5 text-muted-foreground shrink-0" />
           <div className="min-w-0">
-            <p className="font-medium text-foreground">AI trip assessment</p>
+            <p className="font-medium text-foreground">Trip assessment</p>
             <p className="text-xs text-muted-foreground truncate">
               {pending
                 ? "Assessing this trip…"
@@ -115,18 +104,17 @@ export function AIReasoningPanel({ destination, reasoning, defaultOpen = false, 
           >
             <div className="px-5 pb-5 space-y-4">
               {pending ? (
-                <div className="flex items-center gap-3 p-4 rounded-lg bg-muted/40 text-sm text-muted-foreground">
+                <div className="flex items-center gap-3 p-4 rounded-md bg-muted/40 text-sm text-muted-foreground">
                   <Loader2 className="w-4 h-4 animate-spin shrink-0" />
                   Flyby is checking the cost, timing, policy fit and risk of your {destination} trip. This takes a few seconds.
                 </div>
               ) : !reasoning ? (
-                <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-3 p-4 rounded-lg bg-muted/40">
+                <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-3 p-4 rounded-md bg-muted/40">
                   <p className="text-sm text-muted-foreground">
                     This trip hasn't been assessed against your travel policy yet.
                   </p>
                   {onReassess && (
                     <Button size="sm" variant="outline" className="gap-1.5 shrink-0" onClick={onReassess}>
-                      <Sparkles className="w-3.5 h-3.5" />
                       Assess trip
                     </Button>
                   )}
@@ -135,20 +123,22 @@ export function AIReasoningPanel({ destination, reasoning, defaultOpen = false, 
                 <>
                   <div className="grid grid-cols-1 sm:grid-cols-2 gap-3">
                     {metrics.map(({ key, title, icon: Icon, panel, risk }) => (
-                      <div key={key} className={cn("p-3 rounded-lg", getScoreBg(panel.score, risk))}>
-                        <div className="flex items-center gap-2 mb-1">
-                          <Icon className={cn("w-4 h-4", getScoreColor(panel.score, risk))} />
-                          <span className="text-xs font-medium">{title}</span>
+                      <div key={key} className="p-3 rounded-md border border-border">
+                        <div className="flex items-center gap-1.5 text-xs text-muted-foreground">
+                          <Icon className="w-3.5 h-3.5" />
+                          <span>{title}</span>
                         </div>
-                        <p className={cn("text-lg font-bold", getScoreColor(panel.score, risk))}>{panel.label}</p>
-                        <p className="text-xs text-muted-foreground mt-1">{panel.detail}</p>
+                        <p className={cn("mt-1 flex items-center gap-1.5 text-[15px] font-semibold", getScoreColor(panel.score, risk))}>
+                          <span className={cn("h-2 w-2 rounded-full shrink-0", getScoreBg(panel.score, risk))} aria-hidden />
+                          {panel.label}
+                        </p>
+                        <p className="text-xs text-muted-foreground mt-1 leading-relaxed">{panel.detail}</p>
                       </div>
                     ))}
                   </div>
 
-                  <div className="p-3 rounded-lg bg-primary/5 border border-primary/10">
+                  <div className="p-3 rounded-md bg-muted/40 border border-border">
                     <div className="flex items-start gap-2">
-                      <Sparkles className="w-4 h-4 text-primary mt-0.5 shrink-0" />
                       <p className="text-sm text-foreground">{reasoning.summary}</p>
                     </div>
                   </div>

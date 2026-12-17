@@ -57,7 +57,7 @@ export default function ForgotPassword() {
   };
 
   return (
-    <div className="min-h-screen bg-gradient-hero flex items-center justify-center p-4">
+    <div className="min-h-screen bg-background flex items-center justify-center p-4">
       <div className="w-full max-w-md animate-fade-in">
         {/* Logo */}
         <div className="flex items-center justify-center mb-8">
@@ -68,10 +68,10 @@ export default function ForgotPassword() {
           />
         </div>
 
-        <Card className="border-border/50 shadow-xl">
+        <Card>
           <CardHeader className="text-center pb-4">
             <CardTitle className="text-2xl">
-              {submitted ? "Check your email" : "Reset Your Password"}
+              {submitted ? "Check your email" : "Reset your password"}
             </CardTitle>
             <CardDescription className="text-base">
               {submitted 
@@ -100,7 +100,7 @@ export default function ForgotPassword() {
             ) : (
               <form onSubmit={handleSubmit} className="space-y-4">
                 <div className="space-y-2">
-                  <Label htmlFor="email">Email Address</Label>
+                  <Label htmlFor="email">Email address</Label>
                   <Input
                     id="email"
                     type="email"
@@ -124,7 +124,7 @@ export default function ForgotPassword() {
                       Sending...
                     </span>
                   ) : (
-                    "Send Reset Link"
+                    "Send reset link"
                   )}
                 </Button>
 

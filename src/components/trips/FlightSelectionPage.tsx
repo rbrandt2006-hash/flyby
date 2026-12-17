@@ -8,7 +8,6 @@ import {
   Clock,
   ArrowRight,
   Check,
-  Sparkles,
   X,
   ChevronDown,
   Leaf,
@@ -211,9 +210,7 @@ export function FlightSelectionPage({
                   </button>
                   <div className="flex-1 min-w-0">
                     <div className="flex items-center gap-3">
-                      <div className="w-10 h-10 rounded-xl bg-primary/10 flex items-center justify-center shrink-0">
-                        <Plane className="w-5 h-5 text-primary" />
-                      </div>
+                      <Plane className="w-5 h-5 text-muted-foreground shrink-0" />
                       <div className="min-w-0">
                         <h1 className="text-lg sm:text-xl font-semibold truncate">
                           Choose a flight
@@ -310,7 +307,7 @@ export function FlightSelectionPage({
                         key={airline}
                         onClick={() => toggleAirline(airline)}
                         className={cn(
-                          "flex items-center gap-1.5 px-3 py-1.5 rounded-full text-sm font-medium transition-all",
+                          "flex items-center gap-1.5 px-3 py-1.5 rounded-md text-sm font-medium transition-all",
                           selectedAirlines.includes(airline)
                             ? "bg-primary text-primary-foreground"
                             : "bg-muted hover:bg-muted/80 text-foreground"
@@ -323,7 +320,7 @@ export function FlightSelectionPage({
                     {selectedAirlines.length > 0 && (
                       <button
                         onClick={() => setSelectedAirlines([])}
-                        className="px-3 py-1.5 rounded-full text-sm text-muted-foreground hover:text-foreground hover:bg-muted transition-all"
+                        className="px-3 py-1.5 rounded-md text-sm text-muted-foreground hover:text-foreground hover:bg-muted transition-all"
                       >
                         Clear
                       </button>
@@ -380,9 +377,7 @@ export function FlightSelectionPage({
                       >
                         <div className="flex items-start gap-4">
                           {/* Airline logo */}
-                          <div className="w-14 h-14 rounded-xl bg-muted flex items-center justify-center shrink-0">
-                            <Plane className="w-7 h-7 text-muted-foreground" />
-                          </div>
+                          <Plane className="w-7 h-7 text-muted-foreground shrink-0" />
 
                           <div className="flex-1 min-w-0">
                             <div className="flex items-center justify-between gap-2 flex-wrap">
@@ -397,7 +392,7 @@ export function FlightSelectionPage({
                                 )}
                               </div>
                               <div className="text-right">
-                                <p className="text-xl font-bold text-primary">
+                                <p className="text-xl font-semibold text-primary">
                                   ${flight.price}
                                 </p>
                                 {priceDiff !== 0 && !isSelected && (
@@ -481,9 +476,6 @@ export function FlightSelectionPage({
                                       "bg-primary/10 text-primary border-primary/20"
                                   )}
                                 >
-                                  {tag === "Recommended" && (
-                                    <Sparkles className="w-3 h-3 mr-1" />
-                                  )}
                                   {tag}
                                 </Badge>
                               ))}

@@ -581,8 +581,8 @@ export default function Trips() {
     else bookingState = "pending";
 
     const bookingConfig: Record<BookingState, { label: string; className: string; Icon: typeof Clock; tip: string }> = {
-      confirmed: { label: "Booking confirmed", className: "bg-emerald-500/10 text-emerald-600 border-emerald-500/20 dark:text-emerald-400", Icon: CheckCircle2, tip: "Calendar event created and booking is confirmed." },
-      pending:   { label: "Booking pending",   className: "bg-amber-500/10 text-amber-600 border-amber-500/20 dark:text-amber-400",       Icon: Loader2,      tip: "Booking submitted — waiting for calendar sync to confirm." },
+      confirmed: { label: "Booking confirmed", className: "bg-success/10 text-success border-success/30", Icon: CheckCircle2, tip: "Calendar event created and booking is confirmed." },
+      pending:   { label: "Booking pending",   className: "bg-warning/10 text-warning border-warning/30",       Icon: Clock,      tip: "Booking submitted — waiting for calendar sync to confirm." },
       failed:    { label: "Booking failed",    className: "bg-destructive/10 text-destructive border-destructive/20",                     Icon: AlertTriangle,tip: trip.calendarSyncError || "Booking did not go through. Try again from the trip detail page." },
       draft:     { label: "Not booked",        className: "bg-muted text-muted-foreground border-border",                                  Icon: Clock,        tip: "This itinerary is still a draft — confirm to book." },
     };
@@ -592,21 +592,30 @@ export default function Trips() {
       <Card 
         key={trip.id}
         className={cn(
-          "transition-all duration-200 cursor-pointer",
-          isDraft && "border-dashed border-2 border-border/60 bg-muted/10 hover:border-primary/30 hover:bg-muted/20",
-          isCancelled && "opacity-70 bg-muted/5",
-          isArchived && "opacity-50 bg-muted/5",
-          !isDraft && !isCancelled && !isArchived && "hover:shadow-md hover:border-primary/20",
-          "animate-slide-up"
+          "transition-colors cursor-pointer hover:bg-muted/40",
+          isCancelled && "opacity-70",
+          isArchived && "opacity-60",
         )}
-        style={{ animationDelay: `${index * 50}ms` }}
         onClick={() => {
           navigate(`/trips/${trip.id}`);
         }}
       >
         <CardContent className="p-4">
-          <div className="flex items-start justify-between gap-4">
-            <div className="flex-1 min-w-0 space-y-2">
+          <div className="flex flex-col gap-3 sm:flex-row sm:items-start sm:justify-between sm:gap-4">
+            <div className="flex-1 min-w-0 space-y-1.5">
+              <h3 className="text-[15px] font-semibold text-foreground">
+                {trip.destination}
+              </h3>
+              <div className="flex flex-wrap items-center gap-x-3 gap-y-1 text-[13px] text-muted-foreground">
+                <span className="tabular-nums">{format(new Date(trip.startDate), "MMM d")} – {format(new Date(trip.endDate), "MMM d")}</span>
+                {trip.purpose && <span>{trip.purpose}</span>}
+                {trip.flight && (
+                  <span className="inline-flex items-center gap-1.5">
+                    <Plane className="w-3.5 h-3.5" />
+                    {trip.flight.airline}
+                  </span>
+                )}
+              </div>
               <div className="flex items-center gap-2 flex-wrap">
                 <Badge variant="outline" className={cn("text-xs", status.className)}>
                   {status.label}
@@ -623,7 +632,7 @@ export default function Trips() {
                   <Tooltip>
                     <TooltipTrigger asChild>
                       <Badge variant="outline" className={cn("text-xs gap-1 cursor-help", booking.className)}>
-                        <booking.Icon className={cn("w-3 h-3", bookingState === "pending" && "animate-spin")} />
+                        <booking.Icon className="w-3 h-3" />
                         {booking.label}
                       </Badge>
                     </TooltipTrigger>
@@ -633,37 +642,21 @@ export default function Trips() {
                   </Tooltip>
                 </TooltipProvider>
                 <PolicyBadge trip={trip} policy={travelPolicy} />
-                <span className="text-xs text-muted-foreground">
-                  {format(new Date(trip.createdAt), "MMM d, h:mm a")}
+                <span className="text-xs text-muted-foreground tabular-nums">
+                  Added {format(new Date(trip.createdAt), "MMM d, h:mm a")}
                 </span>
               </div>
-              <div className="flex items-center gap-2">
-                <MapPin className="w-4 h-4 text-primary/70" />
-                <h3 className="font-medium text-foreground">
-                  {trip.destination}
-                </h3>
-              </div>
-              <div className="flex items-center gap-4 text-sm text-muted-foreground">
-                <span>{format(new Date(trip.startDate), "MMM d")} – {format(new Date(trip.endDate), "MMM d")}</span>
-                {trip.purpose && <span>• {trip.purpose}</span>}
-              </div>
-              {trip.flight && (
-                <div className="flex items-center gap-1.5 text-xs text-muted-foreground bg-muted/50 px-2 py-1 rounded-md w-fit">
-                  <Plane className="w-3.5 h-3.5" />
-                  <span>{trip.flight.airline}</span>
-                </div>
-              )}
               {trip.clientCompanyName && (
-                <div className="flex items-center gap-1.5 text-xs bg-primary/10 text-primary px-2 py-1 rounded-md w-fit border border-primary/20">
+                <div className="flex items-center gap-1.5 text-xs text-muted-foreground w-fit">
                   <Building2 className="w-3.5 h-3.5" />
                   <span>Client: {trip.clientCompanyName}</span>
                 </div>
               )}
             </div>
             <div className="flex items-start gap-2">
-              <div className="text-right shrink-0">
+              <div className="mr-auto sm:mr-0 text-left sm:text-right shrink-0 pr-1">
                 <p className="text-xs text-muted-foreground">Est. cost</p>
-                <p className="font-medium text-foreground">
+                <p className="font-semibold tabular-nums text-foreground">
                   ${trip.estimatedCost.toLocaleString()}
                 </p>
               </div>
@@ -734,30 +727,25 @@ export default function Trips() {
   };
 
   return (
-    <div className="space-y-8 animate-fade-in">
+    <div className="max-w-6xl mx-auto space-y-8">
       {/* Header */}
-      <div className="flex items-center justify-between">
+      <div className="flex flex-wrap items-end justify-between gap-4 border-b border-border pb-5">
         <div>
-          <h1 className="text-2xl font-bold text-foreground">Your Trips</h1>
-          <p className="text-muted-foreground">Manage your business travel</p>
+          <h1 className="text-2xl font-semibold text-foreground">Trips</h1>
+          <p className="text-sm text-muted-foreground mt-0.5">Your business travel, booked and planned.</p>
         </div>
         <div className="flex items-center gap-3">
-          <Button 
-            variant="outline" 
+          <Button
+            variant="outline"
             onClick={() => setCalendarViewOpen(true)}
-            className="transition-smooth hover:border-primary/30"
           >
-            <CalendarDays className="w-4 h-4 mr-2" />
-            View Calendar
+            <CalendarDays className="w-4 h-4" />
+            View calendar
           </Button>
           {/* Sync Calendar moved to the Calendar card on the home page. */}
-          <Button
-            onClick={handleNewTrip}
-            className="hover:opacity-90 text-white font-medium transition-smooth"
-            style={{ backgroundColor: '#9aafe6' }}
-          >
-            <Plus className="w-4 h-4 mr-2" />
-            New Trip
+          <Button onClick={handleNewTrip}>
+            <Plus className="w-4 h-4" />
+            New trip
           </Button>
         </div>
       </div>
@@ -923,12 +911,10 @@ export default function Trips() {
       {confirmedTrips.length > 0 && (
         <div className="space-y-4">
           <div className="flex items-center gap-2">
-            <h2 className="text-lg font-semibold text-foreground">Upcoming Trips</h2>
-            <Badge variant="outline" className="text-xs bg-success/10 text-success border-success/20">
-              {confirmedTrips.length}
-            </Badge>
+            <h2 className="text-base font-semibold text-foreground">Upcoming trips</h2>
+            <span className="text-sm text-muted-foreground tabular-nums">{confirmedTrips.length}</span>
           </div>
-          <div className="grid gap-4">
+          <div className="grid gap-2">
             {/* Local confirmed trips */}
             {confirmedTrips.map((trip, index) => renderTripCard(trip, index))}
           </div>
@@ -937,26 +923,17 @@ export default function Trips() {
 
       {/* Predictive disruption rerouting — Coming soon */}
       {confirmedTrips.length > 0 && (
-        <Card className="border-dashed border-border/60 bg-secondary/20">
-          <CardContent className="p-5 flex items-start gap-4">
-            <div className="w-10 h-10 rounded-lg bg-indigo-50 dark:bg-indigo-950/30 flex items-center justify-center shrink-0">
-              <CloudLightning className="w-5 h-5 text-indigo-600" />
-            </div>
+        <Card className="bg-muted/30">
+          <CardContent className="p-4 flex items-start gap-3">
+            <CloudLightning className="w-5 h-5 text-muted-foreground shrink-0" />
             <div className="flex-1 min-w-0 space-y-1">
               <div className="flex items-center gap-2 flex-wrap">
-                <h3 className="font-medium text-foreground">Predictive disruption rerouting</h3>
-                <Badge variant="secondary" className="gap-1">
-                  <Clock className="w-3 h-3" />
-                  Coming soon
-                </Badge>
+                <h3 className="text-sm font-medium text-foreground">Predictive disruption rerouting</h3>
+                <Badge variant="secondary">Coming soon</Badge>
               </div>
               <p className="text-sm text-muted-foreground">
                 Flyby will watch your booked flights for weather and delay risk, then auto-propose rebookings before disruptions hit.
               </p>
-              <div className="flex items-center gap-1.5 text-xs text-muted-foreground/80 pt-1">
-                <Zap className="w-3 h-3" />
-                <span>Next step after booking status</span>
-              </div>
             </div>
           </CardContent>
         </Card>
@@ -965,11 +942,9 @@ export default function Trips() {
 
       {/* Empty state when no active trips at all */}
       {confirmedTrips.length === 0 && draftTrips.length === 0 && cancelledTrips.length === 0 && (
-        <Card className="border-dashed border-2 border-border/50 bg-muted/20">
+        <Card>
           <CardContent className="flex flex-col items-center justify-center py-16 space-y-4 text-center">
-            <div className="w-16 h-16 rounded-full bg-muted/50 flex items-center justify-center">
-              <Plane className="w-8 h-8 text-muted-foreground/50" />
-            </div>
+            <Plane className="w-8 h-8 text-muted-foreground/50 shrink-0" />
             <div className="space-y-1 max-w-md">
               <p className="text-foreground font-medium">No trips yet.</p>
               <p className="text-muted-foreground text-sm">
@@ -977,12 +952,8 @@ export default function Trips() {
               </p>
             </div>
             <div className="flex flex-wrap gap-2 justify-center">
-              <Button
-                onClick={() => setCalendarDialogOpen(true)}
-                className="hover:opacity-90 text-white font-medium"
-                style={{ backgroundColor: '#9aafe6' }}
-              >
-                <Calendar className="w-4 h-4 mr-2" />
+              <Button onClick={() => setCalendarDialogOpen(true)}>
+                <Calendar className="w-4 h-4" />
                 Connect Google Calendar
               </Button>
               <Button variant="outline" onClick={handleNewTrip}>
@@ -998,29 +969,44 @@ export default function Trips() {
       {draftTrips.length > 0 && (
         <div className="space-y-4">
           <div className="flex items-center gap-2">
-            <Sparkles className="w-4 h-4 text-primary" />
-            <h2 className="text-lg font-semibold text-foreground">Drafts</h2>
-            <Badge variant="outline" className="text-xs">
-              {draftTrips.length}
-            </Badge>
+            <h2 className="text-base font-semibold text-foreground">Drafts</h2>
+            <span className="text-sm text-muted-foreground tabular-nums">{draftTrips.length}</span>
           </div>
           <p className="text-sm text-muted-foreground -mt-2">
             Planned trips that haven't been booked. Nothing here has been paid for or reserved — Confirm &amp; Book searches live flights and hotels for it.
           </p>
-          <div className="grid gap-3">
-            {draftTrips.map((draft, index) => (
+          <div className="grid gap-2">
+            {draftTrips.map((draft) => (
               <Card
                 key={draft.id}
-                className="border-dashed border-2 border-border/60 bg-muted/10 hover:border-primary/30 hover:bg-muted/20 transition-all cursor-pointer animate-slide-up"
-                style={{ animationDelay: `${index * 50}ms` }}
+                className="hover:bg-muted/40 transition-colors cursor-pointer"
                 onClick={() => setSelectedDraft(draft)}
               >
                 <CardContent className="p-4">
-                  <div className="flex items-start justify-between gap-4">
-                    <div className="flex-1 min-w-0 space-y-2">
+                  <div className="flex flex-col gap-3 sm:flex-row sm:items-start sm:justify-between sm:gap-4">
+                    <div className="flex-1 min-w-0 space-y-1.5">
+                      <h3 className="text-[15px] font-semibold text-foreground">{draft.destination}</h3>
+                      <div className="flex items-center gap-4 text-[13px] text-muted-foreground">
+                        <span className="tabular-nums">
+                          {format(new Date(draft.startDate), "MMM d")} – {format(new Date(draft.endDate), "MMM d, yyyy")}
+                        </span>
+                      </div>
+                      <div className="flex flex-wrap gap-x-3 gap-y-1">
+                        {draft.flight && (
+                          <div className="flex items-center gap-1.5 text-xs text-muted-foreground">
+                            <Plane className="w-3.5 h-3.5" />
+                            <span>{draft.flight.airline}</span>
+                          </div>
+                        )}
+                        {draft.hotel && (
+                          <div className="flex items-center gap-1.5 text-xs text-muted-foreground">
+                            <Building2 className="w-3.5 h-3.5" />
+                            <span>{draft.hotel.name}</span>
+                          </div>
+                        )}
+                      </div>
                       <div className="flex items-center gap-2 flex-wrap">
-                        <Badge variant="outline" className="text-xs bg-primary/5 border-primary/20 text-primary gap-1">
-                          <Sparkles className="w-3 h-3" />
+                        <Badge variant="secondary" className="text-xs">
                           Draft
                         </Badge>
                         {draft.sourceCalendarEventTitle && (
@@ -1030,34 +1016,11 @@ export default function Trips() {
                           </Badge>
                         )}
                       </div>
-                      <div className="flex items-center gap-2">
-                        <MapPin className="w-4 h-4 text-primary/70" />
-                        <h3 className="font-medium text-foreground">{draft.destination}</h3>
-                      </div>
-                      <div className="flex items-center gap-4 text-sm text-muted-foreground">
-                        <span>
-                          {format(new Date(draft.startDate), "MMM d")} – {format(new Date(draft.endDate), "MMM d, yyyy")}
-                        </span>
-                      </div>
-                      <div className="flex flex-wrap gap-2">
-                        {draft.flight && (
-                          <div className="flex items-center gap-1.5 text-xs text-muted-foreground bg-muted/50 px-2 py-1 rounded-md">
-                            <Plane className="w-3.5 h-3.5" />
-                            <span>{draft.flight.airline}</span>
-                          </div>
-                        )}
-                        {draft.hotel && (
-                          <div className="flex items-center gap-1.5 text-xs text-muted-foreground bg-muted/50 px-2 py-1 rounded-md">
-                            <MapPin className="w-3.5 h-3.5" />
-                            <span>{draft.hotel.name}</span>
-                          </div>
-                        )}
-                      </div>
                     </div>
-                    <div className="flex flex-col items-end gap-2 shrink-0">
-                      <div className="text-right">
+                    <div className="flex items-center justify-between gap-2 shrink-0 sm:flex-col sm:items-end">
+                      <div className="text-left sm:text-right">
                         <p className="text-xs text-muted-foreground">Est. cost</p>
-                        <p className="font-medium text-foreground">
+                        <p className="font-semibold tabular-nums text-foreground">
                           ${draft.estimatedCost.toLocaleString()}
                         </p>
                       </div>
@@ -1162,9 +1125,6 @@ export default function Trips() {
             <CardHeader className="pb-4">
               <div className="flex items-center justify-between">
                 <div className="flex items-center gap-2">
-                  <div className="w-8 h-8 rounded-lg bg-primary/10 flex items-center justify-center">
-                    <Sparkles className="w-4 h-4 text-primary" />
-                  </div>
                   <CardTitle className="text-lg">Draft Trip</CardTitle>
                 </div>
                 <Badge variant="outline" className="bg-muted text-muted-foreground">
@@ -1231,13 +1191,12 @@ export default function Trips() {
                   <DollarSign className="w-4 h-4 text-primary" />
                   <span className="text-sm font-medium">Estimated Total</span>
                 </div>
-                <span className="text-lg font-bold text-primary">${selectedDraft.estimatedCost.toLocaleString()}</span>
+                <span className="text-lg font-semibold text-primary">${selectedDraft.estimatedCost.toLocaleString()}</span>
               </div>
 
               {selectedDraft.rationale && (
                 <div className="p-3 rounded-lg bg-muted/40 border border-border/50">
                   <div className="flex items-center gap-1.5 text-xs font-medium text-foreground mb-1">
-                    <Sparkles className="w-3.5 h-3.5 text-primary" />
                     Why I picked this
                   </div>
                   <p className="text-xs text-muted-foreground leading-relaxed">{selectedDraft.rationale}</p>

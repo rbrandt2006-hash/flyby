@@ -1,5 +1,5 @@
 import { useEffect, useState } from "react";
-import { ExternalLink, Loader2, Plane, Sparkles } from "lucide-react";
+import { ExternalLink, Loader2, Plane, FileText } from "lucide-react";
 import { Dialog, DialogContent, DialogHeader, DialogTitle, DialogDescription } from "@/components/ui/dialog";
 import { Button } from "@/components/ui/button";
 import { Card } from "@/components/ui/card";
@@ -199,7 +199,7 @@ function AddUnitedBookingDialog({
             />
             <div className="flex items-center gap-3 flex-wrap">
               <Button type="button" size="sm" variant="outline" onClick={handleRead} disabled={reading || emailText.trim().length < 20}>
-                {reading ? <Loader2 className="w-3.5 h-3.5 mr-1.5 animate-spin" /> : <Sparkles className="w-3.5 h-3.5 mr-1.5" />}
+                {reading ? <Loader2 className="w-3.5 h-3.5 mr-1.5 animate-spin" /> : <FileText className="w-3.5 h-3.5 mr-1.5" />}
                 {reading ? "Reading…" : "Read details"}
               </Button>
               <p className="text-xs text-muted-foreground">Used only to fill this form. The email isn't stored.</p>

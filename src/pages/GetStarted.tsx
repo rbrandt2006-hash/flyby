@@ -138,7 +138,7 @@ export default function GetStarted() {
       >
         <div className="flex flex-col items-center mb-8">
           <img src={flybyLogo.url} alt="Flyby AI" className="h-16 w-auto mb-6" />
-          <h1 className="text-2xl font-bold tracking-tight text-center">
+          <h1 className="text-2xl font-semibold text-center">
             {mode === "signup" ? "Create your Flyby AI account" : "Welcome back"}
           </h1>
           <p className="text-sm text-muted-foreground mt-1.5 text-center">
@@ -184,7 +184,7 @@ export default function GetStarted() {
             </div>
             <div className="relative my-5">
               <div className="absolute inset-0 flex items-center"><div className="w-full border-t border-border" /></div>
-              <div className="relative flex justify-center text-xs uppercase">
+              <div className="relative flex justify-center text-xs">
                 <span className="bg-background px-2 text-muted-foreground">or use email</span>
               </div>
             </div>
@@ -323,7 +323,7 @@ export default function GetStarted() {
 
         <div className="relative my-6">
           <div className="absolute inset-0 flex items-center"><div className="w-full border-t border-border" /></div>
-          <div className="relative flex justify-center text-xs uppercase">
+          <div className="relative flex justify-center text-xs">
             <span className="bg-background px-2 text-muted-foreground">or</span>
           </div>
         </div>

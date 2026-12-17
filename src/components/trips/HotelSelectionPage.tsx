@@ -17,7 +17,6 @@ import {
   Utensils,
   Waves,
   Check,
-  Sparkles,
   X,
   ImageOff,
   SlidersHorizontal,
@@ -338,7 +337,7 @@ export function HotelSelectionPage({
                               </div>
                             </>
                           )}
-                          <div className="absolute top-4 right-4 bg-black/60 text-white text-sm px-3 py-1 rounded-full">
+                          <div className="absolute top-4 right-4 bg-black/60 text-white text-sm px-3 py-1 rounded-md">
                             {currentImageIndex + 1} / {detailHotel.images.length}
                           </div>
                         </>
@@ -375,12 +374,12 @@ export function HotelSelectionPage({
                         <div className="flex items-center gap-3">
                           <div className="flex items-center gap-1.5">
                             <Star className="w-5 h-5 text-amber-500 fill-amber-500" />
-                            <span className="text-xl font-bold">{detailHotel.rating}</span>
+                            <span className="text-xl font-semibold">{detailHotel.rating}</span>
                           </div>
                           <span className="text-muted-foreground">({detailHotel.reviewCount.toLocaleString()} reviews)</span>
                         </div>
                         <div className="text-right">
-                          <p className="text-3xl font-bold text-primary">${detailHotel.totalPrice}</p>
+                          <p className="text-3xl font-semibold text-primary">${detailHotel.totalPrice}</p>
                           <p className="text-sm text-muted-foreground">
                             ${detailHotel.pricePerNight}/night × {nights} night{nights !== 1 ? "s" : ""}
                           </p>
@@ -404,7 +403,6 @@ export function HotelSelectionPage({
                             variant={tag === "Recommended" || tag === "Policy compliant" ? "default" : "outline"}
                             className="text-sm"
                           >
-                            {tag === "Recommended" && <Sparkles className="w-3 h-3 mr-1" />}
                             {tag}
                           </Badge>
                         ))}
@@ -466,7 +464,7 @@ export function HotelSelectionPage({
                 <div className="sticky bottom-0 shrink-0 px-4 sm:px-6 py-4 border-t border-border bg-background">
                   <div className="max-w-4xl mx-auto flex items-center justify-between gap-4">
                     <div>
-                      <p className="text-2xl font-bold">${detailHotel.totalPrice}</p>
+                      <p className="text-2xl font-semibold">${detailHotel.totalPrice}</p>
                       <p className="text-sm text-muted-foreground">
                         Total for {nights} night{nights !== 1 ? "s" : ""}
                       </p>
@@ -502,9 +500,7 @@ export function HotelSelectionPage({
                         </button>
                         <div className="flex-1 min-w-0">
                           <div className="flex items-center gap-3">
-                            <div className="w-10 h-10 rounded-xl bg-primary/10 flex items-center justify-center shrink-0">
-                              <Hotel className="w-5 h-5 text-primary" />
-                            </div>
+                            <Hotel className="w-5 h-5 text-muted-foreground shrink-0" />
                             <div className="min-w-0">
                               <h1 className="text-lg sm:text-xl font-semibold truncate">Choose a hotel</h1>
                               <p className="text-sm text-muted-foreground">
@@ -727,7 +723,6 @@ export function HotelSelectionPage({
                                   <div className="absolute top-3 left-3 flex flex-wrap gap-1.5">
                                     {hotel.tags.includes("Recommended") && (
                                       <Badge className="bg-primary text-primary-foreground text-xs">
-                                        <Sparkles className="w-3 h-3 mr-1" />
                                         Recommended
                                       </Badge>
                                     )}
@@ -740,7 +735,7 @@ export function HotelSelectionPage({
                                   </div>
 
                                   <div className="absolute bottom-3 right-3 text-right">
-                                    <p className="text-xl font-bold text-white">${hotel.totalPrice}</p>
+                                    <p className="text-xl font-semibold text-white">${hotel.totalPrice}</p>
                                     <p className="text-xs text-white/80">${hotel.pricePerNight}/night</p>
                                   </div>
 

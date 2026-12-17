@@ -5,8 +5,7 @@ import { format } from "date-fns";
 import { Card, CardContent } from "@/components/ui/card";
 import { Button, buttonVariants } from "@/components/ui/button";
 import { useAuth } from "@/contexts/AuthContext";
-import { Plane, MapPin, Calendar, Sparkles, ArrowRight, Clock, DollarSign, Loader2, AlertCircle, Hotel, X, Brain, ChevronRight, Mic, Square, Check, Edit2, TrendingUp, TrendingDown, Users, Shield, ArrowUpRight, Building2, Trash2, CreditCard, CalendarClock, CalendarDays, Send } from "lucide-react";
-import ScrollReveal from "@/components/home/ScrollReveal";
+import { Plane, Calendar, Search, ArrowRight, Clock, DollarSign, Loader2, AlertCircle, Hotel, X, Brain, Mic, Square, Check, Edit2, TrendingUp, TrendingDown, Users, Shield, ArrowUpRight, Building2, Trash2, CreditCard, CalendarClock, CalendarDays, Send } from "lucide-react";
 import { useVoiceRecording } from "@/hooks/useVoiceRecording";
 import { PreferencesIndicator } from "@/components/trips/PreferencesIndicator";
 import { useTrips } from "@/hooks/useTrips";
@@ -2071,7 +2070,7 @@ export default function Dashboard({ showHome = true }: { showHome?: boolean } = 
   );
 
   return (
-    <motion.div initial="hidden" animate="visible" variants={containerVariants} className={showHome ? "max-w-6xl mx-auto space-y-10 pb-36 md:pb-24" : "hidden"}>
+    <motion.div initial="hidden" animate="visible" variants={containerVariants} className={showHome ? "max-w-6xl mx-auto space-y-6 pb-36 md:pb-24" : "hidden"}>
       {/* Off Home only the planner is shown. Everything below that isn't part of
           the home page opens in a portal, so it works from any page. */}
 
@@ -2079,70 +2078,72 @@ export default function Dashboard({ showHome = true }: { showHome?: boolean } = 
       {/* ─── HOME (Ryan's design): one job — get the calendar connected, then
           show what Flyby found on it. Planning itself is in the chat window
           behind the button in the corner. ─── */}
-      <motion.section variants={itemVariants} className="pt-8 md:pt-16 text-center">
-        <h1 className="text-4xl md:text-5xl font-bold tracking-tight text-foreground leading-[1.1] [text-wrap:balance]">
-          {calendarAgent.connected ? "Your calendar is connected." : "Connect your calendar."}
-          <br />
-          Flyby does the rest.
-        </h1>
-        <p className="mt-4 text-base md:text-lg text-muted-foreground max-w-xl mx-auto [text-wrap:pretty]">
-          {calendarAgent.connected ? (
-            <>Flyby is watching <span className="text-foreground">{calendarAgent.account || "your calendar"}</span> for meetings that need travel. You just say yes or no.</>
-          ) : (
-            "It finds your trips, books the best flights and hotels, and tracks your expenses. You just say yes or no."
-          )}
-        </p>
-        <div className="mt-7 flex flex-wrap items-center justify-center gap-2">
-          {calendarAgent.connected ? (
-            <>
-              <Button variant="outline" className="gap-2" onClick={() => navigate("/trips?view=calendar")}>
-                <CalendarDays className="w-4 h-4" />
-                View calendar
-              </Button>
-              <Button variant="outline" className="gap-2" onClick={() => setCalendarDialogOpen(true)}>
-                <Calendar className="w-4 h-4" />
-                Sync calendar
-              </Button>
-            </>
-          ) : (
-            <Button variant="cta" size="lg" className="gap-2 rounded-xl px-7" onClick={() => setCalendarDialogOpen(true)}>
-              <Calendar className="w-4 h-4" />
-              Connect calendar
-            </Button>
-          )}
+      <motion.section variants={itemVariants} className="flex flex-col gap-5 border-b border-border pb-6 md:flex-row md:items-end md:justify-between">
+        <div className="max-w-2xl">
+          <h1 className="text-2xl md:text-[28px] font-semibold tracking-[-0.01em] text-foreground leading-tight">
+            {calendarAgent.connected ? "Your calendar is connected." : "Connect your calendar."}{" "}
+            Flyby does the rest.
+          </h1>
+          <p className="mt-2 text-[15px] text-muted-foreground [text-wrap:pretty]">
+            {calendarAgent.connected ? (
+              <>Flyby is watching <span className="text-foreground">{calendarAgent.account || "your calendar"}</span> for meetings that need travel. You just say yes or no.</>
+            ) : (
+              "It finds your trips, books the best flights and hotels, and tracks your expenses. You just say yes or no."
+            )}
+          </p>
         </div>
-        <p className="mt-3 text-xs text-muted-foreground">
-          {calendarAgent.connected ? "Nothing is booked without you." : "Takes about 30 seconds. Nothing is booked without you."}
-        </p>
+        <div className="flex flex-col items-start gap-2 md:items-end shrink-0">
+          <div className="flex flex-wrap items-center gap-2">
+            {calendarAgent.connected ? (
+              <>
+                <Button variant="outline" className="gap-2" onClick={() => navigate("/trips?view=calendar")}>
+                  <CalendarDays className="w-4 h-4" />
+                  View calendar
+                </Button>
+                <Button variant="outline" className="gap-2" onClick={() => setCalendarDialogOpen(true)}>
+                  <Calendar className="w-4 h-4" />
+                  Sync calendar
+                </Button>
+              </>
+            ) : (
+              <Button variant="cta" className="gap-2" onClick={() => setCalendarDialogOpen(true)}>
+                <Calendar className="w-4 h-4" />
+                Connect calendar
+              </Button>
+            )}
+          </div>
+          <p className="text-xs text-muted-foreground">
+            {calendarAgent.connected ? "Nothing is booked without you." : "Takes about 30 seconds. Nothing is booked without you."}
+          </p>
+        </div>
       </motion.section>
 
-      <motion.section variants={itemVariants} className="max-w-2xl mx-auto w-full">
+      <div className={cn("grid gap-6 items-start", upcomingTrips.length > 0 && "lg:grid-cols-[minmax(0,1fr)_minmax(0,360px)]")}>
+      <motion.section variants={itemVariants} className="min-w-0 rounded-lg border border-border bg-card">
         {calendarAgent.connected ? (
           <>
-            <p className="mb-3 text-center text-[11px] font-medium uppercase tracking-[0.18em] text-muted-foreground">
-              Meetings that need a trip
-            </p>
+            <div className="flex items-center justify-between gap-3 border-b border-border px-4 py-3">
+              <h2 className="text-sm font-semibold text-foreground">Meetings that need a trip</h2>
+              {calendarAgent.unbooked.length > 0 && (
+                <span className="text-xs text-muted-foreground tabular-nums">{calendarAgent.unbooked.length}</span>
+              )}
+            </div>
             {calendarAgent.unbooked.length > 0 ? (
-              <div className="space-y-2">
+              <div className="divide-y divide-border">
                 {/* One click plans it: the travel days are already worked out
                     from the meeting, and flights are ranked to land in time. */}
                 {calendarAgent.unbooked.slice(0, 3).map(({ proposal }) => (
-                  <div key={proposal.key} className="flex flex-col sm:flex-row sm:items-center gap-3 rounded-2xl border border-border/60 bg-card p-4 shadow-sm">
-                    <div className="flex items-start gap-3 min-w-0 flex-1">
-                      <div className="w-9 h-9 rounded-lg bg-cta/10 flex items-center justify-center shrink-0">
-                        <Send className="w-4 h-4 text-cta" />
-                      </div>
-                      <div className="min-w-0">
-                        <p className="text-sm font-semibold text-foreground">
-                          {proposal.meetingLabel}
-                          <span className="font-normal text-muted-foreground"> · {proposal.destinationCity}</span>
-                        </p>
-                        <p className="text-xs text-muted-foreground mt-0.5">
-                          {proposal.plan}.
-                          {proposal.cityInferred && ` The event doesn't name a city — Flyby AI read this as ${proposal.destinationCity}.`}
-                          {proposal.existingTravel && ` ${proposal.existingTravel}`}
-                        </p>
-                      </div>
+                  <div key={proposal.key} className="flex flex-col sm:flex-row sm:items-center gap-3 px-4 py-3.5">
+                    <div className="min-w-0 flex-1">
+                      <p className="text-sm font-medium text-foreground">
+                        {proposal.meetingLabel}
+                        <span className="font-normal text-muted-foreground"> · {proposal.destinationCity}</span>
+                      </p>
+                      <p className="text-[13px] text-muted-foreground mt-0.5">
+                        {proposal.plan}.
+                        {proposal.cityInferred && ` The event doesn't name a city — Flyby AI read this as ${proposal.destinationCity}.`}
+                        {proposal.existingTravel && ` ${proposal.existingTravel}`}
+                      </p>
                     </div>
                     <Button variant="cta" size="sm" className="shrink-0 self-end sm:self-auto" disabled={isPlanning} onClick={() => planFromCalendar(proposal)}>
                       Plan trip
@@ -2150,15 +2151,15 @@ export default function Dashboard({ showHome = true }: { showHome?: boolean } = 
                   </div>
                 ))}
                 {calendarAgent.unbooked.length > 3 && (
-                  <div className="text-center">
-                    <Button variant="link" size="sm" className="text-muted-foreground" onClick={() => navigate("/trips?view=calendar")}>
+                  <div className="px-4 py-2.5">
+                    <Button variant="link" size="sm" className="h-auto p-0 text-[13px]" onClick={() => navigate("/trips?view=calendar")}>
                       {calendarAgent.unbooked.length - 3} more on your calendar
                     </Button>
                   </div>
                 )}
               </div>
             ) : (
-              <div className="rounded-2xl border border-dashed border-border/70 px-5 py-6 text-center text-sm text-muted-foreground">
+              <div className="px-4 py-8 text-sm text-muted-foreground">
                 {calendarAgent.syncError
                   ? `Flyby couldn't read your calendar: ${calendarAgent.syncError}`
                   : calendarAgent.checking && !calendarAgent.lastCheckedAt
@@ -2169,56 +2170,110 @@ export default function Dashboard({ showHome = true }: { showHome?: boolean } = 
           </>
         ) : (
           <>
-            <p className="mb-3 text-center text-[11px] font-medium uppercase tracking-[0.18em] text-muted-foreground">
-              Here is what you will see
-            </p>
+            <div className="flex items-center justify-between gap-3 border-b border-border px-4 py-3">
+              <h2 className="text-sm font-semibold text-foreground">Here is what you will see</h2>
+              <span className="rounded border border-border px-1.5 text-xs leading-5 text-muted-foreground">Example</span>
+            </div>
             {/* An example of a trip Flyby found, not a real one: it only shows
                 what to expect, so its buttons are pictures and do nothing. It
                 shows the flight and the hotel, so it's clear Flyby books both
                 and you only confirm — not just another flight search. */}
-            <div className="rounded-2xl border border-border/60 bg-card p-4 shadow-sm" aria-label="Example of a trip Flyby found: a flight and a hotel, booked together">
-              <div className="flex items-start gap-3">
-                <div className="w-9 h-9 rounded-lg bg-cta/10 flex items-center justify-center shrink-0">
-                  <Send className="w-4 h-4 text-cta" />
-                </div>
-                <div className="min-w-0 flex-1">
-                  <p className="text-sm font-semibold text-foreground">London trip, Nov 12–15 · $1,214</p>
-                  <p className="text-xs text-muted-foreground mt-0.5">
-                    Flyby found the best flight and hotel for you. <span className="font-medium text-success">$231 under average.</span>
-                  </p>
-                  <ul className="mt-3 space-y-2">
-                    <li className="flex items-center gap-2.5 text-xs">
-                      <span className="w-6 h-6 rounded-md bg-muted flex items-center justify-center shrink-0">
-                        <Plane className="w-3.5 h-3.5 text-muted-foreground" />
-                      </span>
-                      <span className="min-w-0 flex-1 text-muted-foreground">
-                        <span className="font-medium text-foreground">Flight</span> · Round trip SFO ⇄ LHR, nonstop
-                      </span>
-                      <span className="shrink-0 font-medium tabular-nums text-foreground">$642</span>
-                    </li>
-                    <li className="flex items-center gap-2.5 text-xs">
-                      <span className="w-6 h-6 rounded-md bg-muted flex items-center justify-center shrink-0">
-                        <Building2 className="w-3.5 h-3.5 text-muted-foreground" />
-                      </span>
-                      <span className="min-w-0 flex-1 text-muted-foreground">
-                        <span className="font-medium text-foreground">Hotel</span> · 4-star, Covent Garden, 3 nights
-                      </span>
-                      <span className="shrink-0 font-medium tabular-nums text-foreground">$572</span>
-                    </li>
-                  </ul>
-                </div>
+            <div className="px-4 py-4" aria-label="Example of a trip Flyby found: a flight and a hotel, booked together">
+              <div className="flex flex-wrap items-baseline justify-between gap-x-4 gap-y-1">
+                <p className="text-[15px] font-semibold text-foreground">London trip, Nov 12–15</p>
+                <p className="text-[15px] font-semibold tabular-nums text-foreground">$1,214</p>
               </div>
-              <div className="mt-3 flex flex-col sm:flex-row sm:items-center gap-3 border-t border-border/50 pt-3">
-                <p className="flex-1 text-xs text-muted-foreground">Flight and hotel book together. You just confirm.</p>
-                <div className="flex shrink-0 gap-2 self-end sm:self-auto pointer-events-none select-none" aria-hidden="true">
-                  <span className={buttonVariants({ variant: "outline", size: "sm" })}>No</span>
-                  <span className={buttonVariants({ variant: "cta", size: "sm" })}>Yes, book it</span>
-                </div>
+              <p className="text-[13px] text-muted-foreground mt-0.5">
+                Flyby found the best flight and hotel for you. <span className="font-medium text-success">$231 under average.</span>
+              </p>
+              <table className="mt-3 w-full text-[13px]">
+                <tbody className="divide-y divide-border border-y border-border">
+                  <tr>
+                    <td className="w-8 py-2 pr-2 align-middle"><Plane className="w-4 h-4 text-muted-foreground" /></td>
+                    <td className="py-2 pr-3 font-medium text-foreground">Flight</td>
+                    <td className="py-2 pr-3 text-muted-foreground">Round trip SFO ⇄ LHR, nonstop</td>
+                    <td className="py-2 text-right font-medium tabular-nums text-foreground">$642</td>
+                  </tr>
+                  <tr>
+                    <td className="w-8 py-2 pr-2 align-middle"><Building2 className="w-4 h-4 text-muted-foreground" /></td>
+                    <td className="py-2 pr-3 font-medium text-foreground">Hotel</td>
+                    <td className="py-2 pr-3 text-muted-foreground">4-star, Covent Garden, 3 nights</td>
+                    <td className="py-2 text-right font-medium tabular-nums text-foreground">$572</td>
+                  </tr>
+                </tbody>
+              </table>
+            </div>
+            <div className="flex flex-col sm:flex-row sm:items-center gap-3 border-t border-border bg-muted/40 px-4 py-3 rounded-b-lg">
+              <p className="flex-1 text-[13px] text-muted-foreground">Flight and hotel book together. You just confirm.</p>
+              <div className="flex shrink-0 gap-2 self-end sm:self-auto pointer-events-none select-none" aria-hidden="true">
+                <span className={buttonVariants({ variant: "outline", size: "sm" })}>No</span>
+                <span className={buttonVariants({ variant: "cta", size: "sm" })}>Yes, book it</span>
               </div>
             </div>
           </>
         )}
       </motion.section>
+
+      {/* ─── UPCOMING TRIPS (only when there are some) ─── */}
+      {upcomingTrips.length > 0 && (
+        <section className="min-w-0 rounded-lg border border-border bg-card">
+          <div className="flex items-center justify-between gap-3 border-b border-border px-4 py-3">
+            <h2 className="text-sm font-semibold text-foreground">Upcoming trips</h2>
+            <button
+              type="button"
+              onClick={() => navigate("/trips")}
+              className="inline-flex items-center gap-1 text-[13px] font-medium text-primary hover:underline"
+            >
+              View all <ArrowRight className="w-3.5 h-3.5" />
+            </button>
+          </div>
+          <ul className="divide-y divide-border">
+            <AnimatePresence mode="popLayout">
+              {upcomingTrips.map((trip) => (
+                <motion.li
+                  key={trip.id}
+                  initial={{ opacity: 0 }}
+                  animate={{ opacity: 1 }}
+                  exit={{ opacity: 0, transition: { duration: 0.15 } }}
+                  transition={{ duration: 0.15 }}
+                  onClick={() => navigate(`/trips/${trip.id}`)}
+                  className="group relative flex cursor-pointer items-start gap-3 px-4 py-3 pr-11 transition-colors hover:bg-muted/50"
+                >
+                  <div className="min-w-0 flex-1">
+                    <div className="flex items-center gap-2">
+                      <h3 className="truncate text-sm font-medium text-foreground group-hover:text-primary">{trip.destination}</h3>
+                      <Badge
+                        variant="secondary"
+                        className={cn(
+                          "shrink-0 capitalize",
+                          trip.status === "approved" && "border-success/30 bg-success/10 text-success",
+                          trip.status === "pending" && "border-warning/30 bg-warning/10 text-warning",
+                          trip.status === "draft" && "text-muted-foreground",
+                        )}
+                      >
+                        {trip.status}
+                      </Badge>
+                    </div>
+                    <p className="mt-0.5 text-[13px] text-muted-foreground tabular-nums">{trip.dates}</p>
+                    {trip.purpose && <p className="mt-0.5 truncate text-[13px] text-muted-foreground">{trip.purpose}</p>}
+                  </div>
+                  {trip.estimatedCost > 0 && (
+                    <span className="shrink-0 pt-px text-sm font-medium tabular-nums text-foreground">${trip.estimatedCost.toLocaleString()}</span>
+                  )}
+                  <button
+                    onClick={(e) => handleDeleteClick(trip, e)}
+                    className="absolute right-2.5 top-2.5 rounded p-1.5 text-muted-foreground/70 hover:text-destructive hover:bg-destructive/10 transition-colors z-10"
+                    aria-label="Remove trip"
+                  >
+                    <Trash2 className="w-4 h-4" />
+                  </button>
+                </motion.li>
+              ))}
+            </AnimatePresence>
+          </ul>
+        </section>
+      )}
+      </div>
       </>)}
 
       {/* ─── HOTEL SELECTION STEP ─── */}
@@ -2231,74 +2286,6 @@ export default function Dashboard({ showHome = true }: { showHome?: boolean } = 
         nights={pendingPlanResult ? Math.max(1, Math.ceil((pendingPlanResult.endDate.getTime() - pendingPlanResult.startDate.getTime()) / (1000 * 60 * 60 * 24))) : 2}
         venueName={pendingPlanResult?.destination || "destination"}
       />
-
-      {/* ─── UPCOMING TRIPS (only when there are some) ─── */}
-      {showHome && upcomingTrips.length > 0 && (
-      <ScrollReveal delay={0.1}>
-        <div className="max-w-3xl mx-auto">
-        <div className="flex items-center justify-between mb-3">
-          <p className="text-[11px] font-medium uppercase tracking-[0.18em] text-muted-foreground">Upcoming trips</p>
-          <Button variant="ghost" size="sm" onClick={() => navigate("/trips")} className="text-muted-foreground hover:text-foreground">
-            View all <ArrowRight className="w-4 h-4 ml-1" />
-          </Button>
-        </div>
-        <div className="grid md:grid-cols-2 gap-4">
-            <AnimatePresence mode="popLayout">
-              {upcomingTrips.map((trip, index) => (
-                <motion.div
-                  key={trip.id}
-                  layout
-                  initial={{ opacity: 0, y: 12 }}
-                  animate={{ opacity: 1, y: 0 }}
-                  exit={{ opacity: 0, scale: 0.95, transition: { duration: 0.3 } }}
-                  transition={{ delay: 0.1 + index * 0.08, duration: 0.35 }}
-                  whileHover={{ y: -3, transition: { duration: 0.2 } }}
-                  onClick={() => navigate(`/trips/${trip.id}`)}
-                  className="group cursor-pointer rounded-xl border border-border/50 bg-card p-5 hover:border-primary/20 hover:shadow-lg transition-all duration-200 relative"
-                >
-                  <button
-                    onClick={(e) => handleDeleteClick(trip, e)}
-                    className="absolute top-3 right-3 p-1.5 rounded-full text-muted-foreground/60 hover:text-destructive hover:bg-destructive/10 transition-colors z-10"
-                    aria-label="Remove trip"
-                  >
-                    <Trash2 className="w-4 h-4" />
-                  </button>
-                  <div className="flex items-start justify-between mb-3 pr-8">
-                    <div className="flex items-center gap-3">
-                      <div className="w-10 h-10 rounded-lg bg-primary/5 flex items-center justify-center">
-                        <MapPin className="w-5 h-5 text-primary" />
-                      </div>
-                      <div>
-                        <h3 className="font-semibold text-foreground group-hover:text-primary transition-colors">{trip.destination}</h3>
-                        <p className="text-sm text-muted-foreground">{trip.dates}</p>
-                      </div>
-                    </div>
-                    <div className="flex items-center gap-2">
-                      <Badge
-                        variant="secondary"
-                        className={cn(
-                          "text-xs",
-                          trip.status === "approved" && "bg-success/10 text-success",
-                          trip.status === "pending" && "bg-warning/10 text-warning",
-                          trip.status === "draft" && "bg-muted text-muted-foreground",
-                        )}
-                      >
-                        {trip.status}
-                      </Badge>
-                      <ChevronRight className="w-4 h-4 text-muted-foreground opacity-0 group-hover:opacity-100 transition-opacity" />
-                    </div>
-                  </div>
-                  <div className="flex items-center justify-between">
-                    <p className="text-sm text-muted-foreground">{trip.purpose}</p>
-                    {trip.estimatedCost > 0 && <span className="text-sm font-semibold text-foreground">${trip.estimatedCost.toLocaleString()}</span>}
-                  </div>
-                </motion.div>
-              ))}
-            </AnimatePresence>
-          </div>
-        </div>
-      </ScrollReveal>
-      )}
 
       {/* Delete Confirmation Dialog */}
       <Dialog open={deleteDialogOpen} onOpenChange={setDeleteDialogOpen}>
@@ -2489,22 +2476,22 @@ export default function Dashboard({ showHome = true }: { showHome?: boolean } = 
             {/* Start a trip: the box that used to lead the home page. */}
             {!activeThreadId && (
               <div>
-                <p className="text-sm text-muted-foreground text-center mb-3">
-                  Your AI-powered travel command center.
+                <p className="text-sm text-muted-foreground mb-3">
+                  Tell Flyby where and when. It finds flights and hotels that fit your policy.
                 </p>
 
                 {(showLearnedBadge || preferenceLabels.length > 0) && (
-                  <div className="flex justify-center mb-3">
+                  <div className="flex mb-3">
                     <PreferencesIndicator labels={preferenceLabels} showLearnedBadge={showLearnedBadge} />
                   </div>
                 )}
 
                 <form
                   onSubmit={(e) => { e.preventDefault(); handlePlanTrip(); }}
-                  className="relative rounded-2xl border-2 border-border bg-card shadow-xl overflow-hidden transition-all focus-within:border-primary/30 focus-within:shadow-2xl"
+                  className="relative rounded-md border border-input bg-card overflow-hidden transition-colors focus-within:border-ring focus-within:ring-1 focus-within:ring-ring"
                 >
-                  <div className="flex items-center gap-3 px-5 py-4">
-                    <Sparkles className="w-5 h-5 text-muted-foreground shrink-0" />
+                  <div className="flex items-center gap-3 py-2 pl-3 pr-2">
+                    <Search className="w-4 h-4 text-muted-foreground shrink-0" />
                     <motion.input
                       type="text"
                       placeholder="Search anywhere: Paris, Texas, Tokyo, Japan, or ‘NYC to London April 10–20’"
@@ -2513,7 +2500,7 @@ export default function Dashboard({ showHome = true }: { showHome?: boolean } = 
                       whileFocus={{ scale: 1.005 }}
                       transition={{ duration: 0.15 }}
                       disabled={voiceRecording.state !== 'idle'}
-                      className="flex-1 bg-transparent text-base md:text-lg outline-none placeholder:text-muted-foreground/60 disabled:opacity-60"
+                      className="flex-1 min-w-0 bg-transparent text-[15px] outline-none placeholder:text-muted-foreground/70 disabled:opacity-60"
                     />
 
                     {/* Voice recording UI hidden until reliably wired. Keep state so confirm/edit handlers don't crash. */}
@@ -2522,13 +2509,13 @@ export default function Dashboard({ showHome = true }: { showHome?: boolean } = 
                       type="submit"
                       variant="cta"
                       size="default"
-                      className="shrink-0 rounded-xl gap-2"
+                      className="shrink-0 gap-2"
                       disabled={isPlanning || voiceRecording.state !== 'idle' || !tripInput.trim()}
                     >
                       {isPlanning ? (
                         <><Loader2 className="w-4 h-4 animate-spin" /><span className="hidden sm:inline">Searching flights…</span></>
                       ) : (
-                        <><Sparkles className="w-4 h-4" /><span>Plan trip</span></>
+                        <span>Plan trip</span>
                       )}
                     </Button>
                   </div>
@@ -2537,7 +2524,7 @@ export default function Dashboard({ showHome = true }: { showHome?: boolean } = 
                 <AnimatePresence>
                   {voiceRecording.state === 'ready' && (
                     <motion.div initial={{ opacity: 0, y: -10 }} animate={{ opacity: 1, y: 0 }} exit={{ opacity: 0, y: -10 }}
-                      className="mt-3 p-4 bg-card rounded-xl border border-border shadow-sm space-y-3"
+                      className="mt-3 p-4 bg-card rounded-md border border-border space-y-3"
                     >
                       <p className="text-sm text-muted-foreground">Use this request?</p>
                       <p className="text-sm font-medium text-foreground">"{voiceRecording.transcript}"</p>
@@ -2552,7 +2539,7 @@ export default function Dashboard({ showHome = true }: { showHome?: boolean } = 
 
                 <AnimatePresence>
                   {inputError && (
-                    <motion.p initial={{ opacity: 0, y: -8 }} animate={{ opacity: 1, y: 0 }} exit={{ opacity: 0, y: -8 }} className="mt-2 text-sm text-destructive flex items-center gap-1 justify-center">
+                    <motion.p initial={{ opacity: 0, y: -8 }} animate={{ opacity: 1, y: 0 }} exit={{ opacity: 0, y: -8 }} className="mt-2 text-sm text-destructive flex items-center gap-1">
                       <AlertCircle className="w-4 h-4" />{inputError}
                     </motion.p>
                   )}
@@ -2560,13 +2547,13 @@ export default function Dashboard({ showHome = true }: { showHome?: boolean } = 
 
                 {/* Example query suggestions (shown when no chat history yet, or always in non-demo) */}
                 {(!demoMode || threadList.length === 0) && (
-                  <div className="mt-5 flex flex-wrap gap-2 justify-center">
+                  <div className="mt-4 flex flex-wrap gap-2">
                     {exampleQueries.map(q => (
                       <button
                         key={q}
                         type="button"
                         onClick={() => { setTripInput(q); }}
-                        className="text-xs px-3 py-1.5 rounded-full border border-border/60 bg-secondary/40 text-muted-foreground hover:text-foreground hover:border-primary/30 hover:bg-secondary transition-colors"
+                        className="text-[13px] px-2.5 py-1 rounded-md border border-border bg-card text-muted-foreground hover:text-foreground hover:bg-secondary transition-colors"
                       >
                         {q}
                       </button>
@@ -2575,7 +2562,7 @@ export default function Dashboard({ showHome = true }: { showHome?: boolean } = 
                 )}
 
                 {/* Quick access: history when conversations exist */}
-                <p className="mt-4 text-center text-xs text-muted-foreground">
+                <p className="mt-4 text-xs text-muted-foreground">
                   Search by destination, dates, or trip type — e.g. "NYC next Monday" or "hotel in Austin under $200".
                 </p>
               </div>
@@ -2587,15 +2574,12 @@ export default function Dashboard({ showHome = true }: { showHome?: boolean } = 
             <AnimatePresence>
               {planResult && (
                 <motion.div initial={{ opacity: 0, y: 20 }} animate={{ opacity: 1, y: 0 }} exit={{ opacity: 0, y: -20 }} transition={{ duration: 0.4 }} className="max-w-3xl mx-auto">
-                  <Card className="border-2 border-success/30 shadow-lg overflow-hidden">
-                    <div className="p-6 bg-success/5 border-b border-success/20">
+                  <Card className="overflow-hidden">
+                    <div className="px-5 py-4 bg-muted/40 border-b border-border">
                       <div className="flex items-center justify-between">
                         <div className="flex items-center gap-3">
-                          <div className="w-9 h-9 rounded-lg bg-success/20 flex items-center justify-center">
-                            <Sparkles className="w-4 h-4 text-success" />
-                          </div>
                           <div>
-                            <h3 className="font-semibold text-lg">Proposed Itinerary</h3>
+                            <h3 className="font-semibold text-base">Proposed itinerary</h3>
                             <p className="text-sm text-muted-foreground">
                               {planResult.destination} · {planResult.dates}
                               {planResult.datesAssumed && !planResult.datesConfirmed && <span className="ml-1 italic">(suggested dates)</span>}
@@ -2748,7 +2732,7 @@ export default function Dashboard({ showHome = true }: { showHome?: boolean } = 
                       </div>
                       <div className="flex items-center justify-between p-4 rounded-lg bg-primary/5 border border-primary/10">
                         <div className="flex items-center gap-2"><DollarSign className="w-5 h-5 text-primary" /><span className="font-medium">Estimated Total</span></div>
-                        <span className="text-2xl font-bold text-primary">${planResult.estimatedCost.toLocaleString()}</span>
+                        <span className="text-2xl font-semibold text-primary">${planResult.estimatedCost.toLocaleString()}</span>
                       </div>
                       <p className="text-xs text-muted-foreground -mt-1">
                         Flight{planResult.hotel.name ? " and hotel" : ""}. The exact amount is confirmed with the airline{planResult.hotel.name ? " and hotel" : ""} before you pay.

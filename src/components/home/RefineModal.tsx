@@ -234,7 +234,7 @@ export function RefineModal({
             initial={{ opacity: 0 }}
             animate={{ opacity: 1 }}
             exit={{ opacity: 0 }}
-            className="absolute inset-0 bg-black/40 backdrop-blur-sm"
+            className="absolute inset-0 bg-black/40"
             onClick={() => onOpenChange(false)}
           />
           
@@ -244,7 +244,7 @@ export function RefineModal({
             animate={{ opacity: 1, scale: 1, y: 0 }}
             exit={{ opacity: 0, scale: 0.95, y: 10 }}
             transition={{ type: "spring", damping: 25, stiffness: 300 }}
-            className="relative z-10 w-full max-w-3xl max-h-[85vh] bg-background rounded-2xl shadow-2xl border border-border flex flex-col overflow-hidden"
+            className="relative z-10 w-full max-w-3xl max-h-[85vh] bg-background rounded-2xl shadow-xl border border-border flex flex-col overflow-hidden"
           >
             {/* Header - Sticky */}
             <div className="shrink-0 flex items-center justify-between px-6 py-5 border-b border-border bg-background">
@@ -333,7 +333,7 @@ export function RefineModal({
                           )}
                         </div>
                         <div className="text-right flex flex-col items-end">
-                          <p className="text-lg font-bold">${flight.price}</p>
+                          <p className="text-lg font-semibold">${flight.price}</p>
                           <p className="text-xs text-muted-foreground">{flight.roundTrip ? "round trip total" : "one way total"}</p>
                           {selectedFlight?.id === flight.id && (
                             <Check className="w-5 h-5 text-primary mt-1" />
@@ -388,7 +388,7 @@ export function RefineModal({
                           </div>
                         </div>
                         <div className="text-right flex flex-col items-end">
-                          <p className="text-lg font-bold">${hotel.pricePerNight}</p>
+                          <p className="text-lg font-semibold">${hotel.pricePerNight}</p>
                           <p className="text-xs text-muted-foreground">per night · ${hotel.totalPrice.toLocaleString()} total</p>
                           {selectedHotel?.id === hotel.id && (
                             <Check className="w-5 h-5 text-primary mt-1" />
@@ -409,10 +409,10 @@ export function RefineModal({
                 <div className="flex items-center justify-between mb-4">
                   <div>
                     <p className="text-sm text-muted-foreground">Updated total cost</p>
-                    <p className="text-2xl font-bold">${updatedCost.toLocaleString()}</p>
+                    <p className="text-2xl font-semibold">${updatedCost.toLocaleString()}</p>
                   </div>
                   <div className={cn(
-                    "text-sm font-medium px-3 py-1 rounded-full",
+                    "text-sm font-medium px-3 py-1 rounded-md",
                     updatedCost < currentCost 
                       ? "bg-emerald-500/10 text-emerald-600" 
                       : updatedCost > currentCost 

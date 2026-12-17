@@ -265,7 +265,7 @@ export function ItineraryEditor({
                       <span className="text-xs text-muted-foreground">
                         {format(day.date, "EEE")}
                       </span>
-                      <span className="text-lg font-bold text-primary">
+                      <span className="text-lg font-semibold text-primary">
                         {format(day.date, "d")}
                       </span>
                     </div>

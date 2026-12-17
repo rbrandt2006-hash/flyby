@@ -123,7 +123,7 @@ export function TripConfirmationModal({
             animate={{ opacity: 1 }}
             exit={{ opacity: 0 }}
             onClick={() => onOpenChange(false)}
-            className="fixed inset-0 z-50 bg-black/50 backdrop-blur-sm"
+            className="fixed inset-0 z-50 bg-black/50"
           />
 
           {/* Modal — centered with flexbox */}
@@ -135,13 +135,11 @@ export function TripConfirmationModal({
               transition={{ type: "spring", damping: 25, stiffness: 300 }}
               className="w-full max-w-lg pointer-events-auto"
             >
-            <div className="bg-background rounded-2xl shadow-2xl border border-border/60 overflow-hidden">
+            <div className="bg-background rounded-2xl shadow-xl border border-border/60 overflow-hidden">
               {/* Header */}
               <div className="px-6 py-5 border-b border-border/40 flex items-center justify-between">
                 <div className="flex items-center gap-3">
-                  <div className="w-10 h-10 rounded-xl bg-primary/10 flex items-center justify-center">
-                    <Check className="w-5 h-5 text-primary" />
-                  </div>
+                  <Check className="w-5 h-5 text-muted-foreground shrink-0" />
                   <div>
                     <h2 className="text-lg font-semibold text-foreground">
                       Confirm Trip
@@ -180,9 +178,7 @@ export function TripConfirmationModal({
                 <div className="space-y-3">
                   {/* Dates */}
                   <div className="flex items-center gap-3 p-3 rounded-xl bg-muted/50">
-                    <div className="w-9 h-9 rounded-lg bg-background flex items-center justify-center shrink-0">
-                      <Calendar className="w-4 h-4 text-muted-foreground" />
-                    </div>
+                    <Calendar className="w-4 h-4 text-muted-foreground shrink-0" />
                     <div className="flex-1">
                       <p className="text-sm font-medium text-foreground">
                         Dates
@@ -274,7 +270,7 @@ export function TripConfirmationModal({
                       Estimated Total
                     </span>
                   </div>
-                  <span className="text-2xl font-bold text-primary">
+                  <span className="text-2xl font-semibold text-primary">
                     ${trip.estimatedCost.toLocaleString()}
                   </span>
                 </div>

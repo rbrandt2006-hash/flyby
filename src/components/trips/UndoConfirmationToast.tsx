@@ -31,7 +31,7 @@ export function UndoConfirmationToast({
           transition={{ type: "spring", damping: 25, stiffness: 300 }}
           className="fixed bottom-6 left-1/2 z-[100] w-full max-w-md px-4"
         >
-          <div className="bg-card border border-border shadow-2xl rounded-xl overflow-hidden">
+          <div className="bg-card border border-border shadow-xl rounded-xl overflow-hidden">
             {/* Progress bar */}
             <div className="h-1 bg-muted relative overflow-hidden">
               <motion.div
@@ -44,9 +44,7 @@ export function UndoConfirmationToast({
 
             <div className="p-4 flex items-center gap-4">
               {/* Success icon */}
-              <div className="w-10 h-10 rounded-full bg-success/10 flex items-center justify-center shrink-0">
-                <Check className="w-5 h-5 text-success" />
-              </div>
+              <Check className="w-5 h-5 text-success shrink-0" />
 
               {/* Content */}
               <div className="flex-1 min-w-0">

@@ -126,11 +126,9 @@ function SettingsSection({ id, icon: Icon, title, description, children, isLoadi
       <Card>
         <CardHeader className="pb-4">
           <div className="flex items-center gap-3">
-            <div className="w-10 h-10 rounded-xl bg-secondary flex items-center justify-center">
-              <Icon className="w-5 h-5 text-muted-foreground" />
-            </div>
+            <Icon className="w-5 h-5 text-muted-foreground shrink-0" />
             <div>
-              <CardTitle className="text-lg">{title}</CardTitle>
+              <CardTitle className="text-base">{title}</CardTitle>
               {description && (
                 <CardDescription className="mt-0.5">{description}</CardDescription>
               )}
@@ -145,7 +143,7 @@ function SettingsSection({ id, icon: Icon, title, description, children, isLoadi
               <Skeleton className="h-12 w-1/2" />
             </div>
           ) : error ? (
-            <div className="p-4 rounded-xl bg-destructive/10 border border-destructive/20">
+            <div className="p-4 rounded-md bg-destructive/10 border border-destructive/30">
               <div className="flex items-center gap-2 text-destructive mb-2">
                 <AlertCircle className="w-4 h-4" />
                 <p className="font-medium text-sm">Couldn't load this section</p>
@@ -386,15 +384,15 @@ export default function Settings() {
     >
       {/* Header */}
       <motion.div variants={itemVariants} className="mb-6">
-        <h1 className="text-3xl font-bold tracking-tight">Settings</h1>
-        <p className="text-muted-foreground mt-1">Manage your account and preferences</p>
+        <h1 className="text-2xl font-semibold">Settings</h1>
+        <p className="text-sm text-muted-foreground mt-0.5">Manage your account and preferences</p>
       </motion.div>
 
       {/* Mobile Nav Dropdown */}
       <div className="lg:hidden mb-6">
         <button
           onClick={() => setMobileNavOpen(!mobileNavOpen)}
-          className="w-full flex items-center justify-between p-4 bg-card border rounded-xl"
+          className="w-full flex items-center justify-between px-3 py-2.5 bg-card border rounded-md"
         >
           <div className="flex items-center gap-3">
             <Settings2 className="w-5 h-5 text-muted-foreground" />
@@ -440,21 +438,21 @@ export default function Settings() {
         {/* Left Nav - Desktop */}
         <motion.div 
           variants={itemVariants}
-          className="hidden lg:block w-[280px] shrink-0"
+          className="hidden lg:block w-[240px] shrink-0"
         >
-          <div className="sticky top-6 space-y-1">
+          <div className="sticky top-20 space-y-1">
             {navSections.map((section) => (
               <button
                 key={section.id}
                 onClick={() => handleNavClick(section.id)}
                 className={cn(
-                  "w-full flex items-center gap-3 px-4 py-3 rounded-xl text-left transition-all",
-                  activeSection === section.id 
-                    ? "bg-primary/10 text-primary font-medium" 
-                    : "text-muted-foreground hover:bg-muted/50 hover:text-foreground"
+                  "w-full flex items-center gap-2.5 px-3 py-2 rounded-md text-sm text-left transition-colors",
+                  activeSection === section.id
+                    ? "bg-secondary text-foreground font-medium"
+                    : "text-muted-foreground hover:bg-secondary/60 hover:text-foreground"
                 )}
               >
-                <section.icon className="w-5 h-5" />
+                <section.icon className="w-4 h-4" />
                 <span>{section.label}</span>
               </button>
             ))}
@@ -475,16 +473,16 @@ export default function Settings() {
           >
             <div className="flex items-center gap-4 pb-4">
               <div className="relative">
-                <Avatar className="w-20 h-20">
+                <Avatar className="w-16 h-16">
                   <AvatarImage src={avatarUrl || undefined} />
-                  <AvatarFallback className="text-xl bg-primary/10 text-primary">{initials}</AvatarFallback>
+                  <AvatarFallback className="text-lg bg-secondary text-foreground">{initials}</AvatarFallback>
                 </Avatar>
                 <button
                   onClick={() => setAvatarUploadOpen(true)}
                   aria-label="Change profile picture"
-                  className="absolute bottom-0 right-0 w-8 h-8 rounded-full bg-primary text-primary-foreground flex items-center justify-center shadow-md hover:bg-primary/90 transition-colors cursor-pointer focus:outline-none focus-visible:ring-2 focus-visible:ring-ring focus-visible:ring-offset-2"
+                  className="absolute -bottom-1 -right-1 w-7 h-7 rounded-full border border-border bg-card text-foreground flex items-center justify-center hover:bg-secondary transition-colors cursor-pointer focus:outline-none focus-visible:ring-2 focus-visible:ring-ring focus-visible:ring-offset-2"
                 >
-                  <Camera className="w-4 h-4" />
+                  <Camera className="w-3.5 h-3.5" />
                 </button>
               </div>
               <div className="flex-1">
@@ -497,12 +495,12 @@ export default function Settings() {
               <div className="grid md:grid-cols-2 gap-4">
                 <div className="space-y-2">
                   <Label htmlFor="fullName">Full name</Label>
-                  <Input id="fullName" defaultValue={userName} className="h-11 rounded-xl" />
+                  <Input id="fullName" defaultValue={userName} className="h-10" />
                 </div>
                 <div className="space-y-2">
                   <Label htmlFor="email">Email</Label>
                   <div className="relative">
-                    <Input id="email" defaultValue={userEmail} className="h-11 rounded-xl pl-10" disabled />
+                    <Input id="email" defaultValue={userEmail} className="h-10 pl-10" disabled />
                     <Mail className="absolute left-3 top-1/2 -translate-y-1/2 w-4 h-4 text-muted-foreground" />
                   </div>
                 </div>
@@ -511,7 +509,7 @@ export default function Settings() {
                 <div className="space-y-2">
                   <Label htmlFor="phone">Phone</Label>
                   <div className="relative">
-                    <Input id="phone" placeholder="+1 (555) 000-0000" className="h-11 rounded-xl pl-10" />
+                    <Input id="phone" placeholder="+1 (555) 000-0000" className="h-10 pl-10" />
                     <Phone className="absolute left-3 top-1/2 -translate-y-1/2 w-4 h-4 text-muted-foreground" />
                   </div>
                 </div>
@@ -896,9 +894,7 @@ export default function Settings() {
                 cardStatus.cards.map((card) => (
                   <div key={card.id} className="flex items-center justify-between p-4 bg-secondary/30 rounded-xl">
                     <div className="flex items-center gap-3 min-w-0">
-                      <div className="w-10 h-10 rounded-lg bg-primary/10 flex items-center justify-center shrink-0">
-                        <CreditCard className="w-5 h-5 text-primary" />
-                      </div>
+                      <CreditCard className="w-5 h-5 text-muted-foreground shrink-0" />
                       <div className="min-w-0">
                         <p className="font-medium truncate">{card.institution || "Linked card"}</p>
                         <p className="text-sm text-muted-foreground">

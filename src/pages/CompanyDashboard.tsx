@@ -55,7 +55,7 @@ export default function CompanyDashboard() {
     return (
       <div className="max-w-2xl mx-auto space-y-6">
         <div>
-          <h1 className="text-2xl font-semibold tracking-tight">Company</h1>
+          <h1 className="text-2xl font-semibold">Company</h1>
           <p className="text-muted-foreground mt-1">
             The company dashboard is for your company's admins. Here's your company membership.
           </p>
@@ -147,7 +147,7 @@ function AdminDashboard() {
       <div className="flex items-start justify-between gap-4 flex-wrap">
         <div className="min-w-0">
           <div className="flex items-center gap-2 flex-wrap">
-            <h1 className="text-2xl font-semibold tracking-tight">{portal.name}</h1>
+            <h1 className="text-2xl font-semibold">{portal.name}</h1>
             <Badge variant="outline" className="gap-1 font-normal text-success border-success/30">
               <ShieldCheck className="w-3 h-3" /> Verified
             </Badge>
@@ -240,7 +240,7 @@ function AdminDashboard() {
         <div className="hidden sm:block overflow-x-auto">
           <table className="w-full text-sm min-w-[720px]">
             <thead>
-              <tr className="text-left text-xs uppercase tracking-wide text-muted-foreground">
+              <tr className="text-left text-xs text-muted-foreground">
                 <th className="px-5 py-3 font-medium">Person</th>
                 <th className="px-3 py-3 font-medium">Next trip</th>
                 <th className="px-3 py-3 font-medium text-right">Trips</th>
@@ -383,7 +383,7 @@ function BillingCard({ billing }: { billing: CompanyBilling }) {
 
         {billing.invoices.length > 0 && (
           <div>
-            <h3 className="text-xs font-semibold uppercase tracking-wide text-muted-foreground mb-2">Invoices</h3>
+            <h3 className="text-xs font-medium text-muted-foreground mb-2">Invoices</h3>
             <div className="divide-y divide-border rounded-xl border border-border">
               {billing.invoices.map((inv) => {
                 const status = INVOICE_STATUS[inv.status] ?? INVOICE_STATUS.open;
@@ -412,7 +412,7 @@ function BillingCard({ billing }: { billing: CompanyBilling }) {
 
         {billing.recentCharges.length > 0 && (
           <div>
-            <h3 className="text-xs font-semibold uppercase tracking-wide text-muted-foreground mb-2">Recent bookings billed to {billing.company}</h3>
+            <h3 className="text-xs font-medium text-muted-foreground mb-2">Recent bookings billed to {billing.company}</h3>
             <div className="divide-y divide-border rounded-xl border border-border">
               {billing.recentCharges.slice(0, 10).map((c) => (
                 <div key={c.id} className="flex items-center gap-3 px-3 py-2.5 text-sm">
@@ -441,7 +441,7 @@ function Stat({ label, value, hint, attention, numeric }: { label: string; value
   return (
     <Card>
       <CardContent className="p-4">
-        <p className="text-xs uppercase tracking-wide text-muted-foreground">{label}</p>
+        <p className="text-xs text-muted-foreground">{label}</p>
         <p className={`text-2xl font-semibold mt-1 ${numeric ? "tabular-nums" : ""} ${attention ? "text-warning" : ""}`}>{value}</p>
         {hint && <p className="text-xs text-muted-foreground mt-0.5">{hint}</p>}
       </CardContent>

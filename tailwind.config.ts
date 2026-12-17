@@ -14,7 +14,7 @@ export default {
     },
     extend: {
       fontFamily: {
-        sans: ["Plus Jakarta Sans", "system-ui", "-apple-system", "sans-serif"],
+        sans: ["-apple-system", "BlinkMacSystemFont", "\"Segoe UI\"", "system-ui", "Roboto", "\"Helvetica Neue\"", "Arial", "sans-serif"],
       },
       colors: {
         border: "hsl(var(--border))",
@@ -75,17 +75,23 @@ export default {
           ring: "hsl(var(--sidebar-ring))",
         },
       },
+      // Small, consistent radii. The larger steps are capped so older markup
+      // (rounded-xl / 2xl / 3xl) stays crisp instead of bubbly.
       borderRadius: {
         lg: "var(--radius)",
         md: "calc(var(--radius) - 2px)",
-        sm: "calc(var(--radius) - 4px)",
+        sm: "calc(var(--radius) - 3px)",
+        xl: "calc(var(--radius) + 2px)",
+        "2xl": "calc(var(--radius) + 2px)",
+        "3xl": "calc(var(--radius) + 4px)",
       },
       boxShadow: {
         sm: "var(--shadow-sm)",
         md: "var(--shadow-md)",
         lg: "var(--shadow-lg)",
         xl: "var(--shadow-xl)",
-        glow: "var(--shadow-glow)",
+        "2xl": "var(--shadow-xl)",
+        glow: "none",
       },
       keyframes: {
         "accordion-down": {

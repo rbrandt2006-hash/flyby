@@ -1,5 +1,5 @@
 import { motion } from "framer-motion";
-import { CalendarClock, Plane, Receipt, RefreshCw, Sparkles, AlertTriangle } from "lucide-react";
+import { CalendarClock, Plane, Receipt, RefreshCw, AlertTriangle } from "lucide-react";
 import { Card, CardContent } from "@/components/ui/card";
 import { Button } from "@/components/ui/button";
 import { Badge } from "@/components/ui/badge";
@@ -47,7 +47,6 @@ export function TripAgentPanel({
     <motion.div initial={{ opacity: 0, y: 8 }} animate={{ opacity: 1, y: 0 }}>
       <Card className="border-primary/20 bg-primary/[0.03]">
         <div className="flex items-center gap-2 px-5 pt-4 pb-2">
-          <Sparkles className="w-4 h-4 text-primary" />
           <h2 className="font-semibold text-sm">Flyby noticed</h2>
           <Badge variant="secondary" className="text-xs">{findings}</Badge>
           {agent.account && (

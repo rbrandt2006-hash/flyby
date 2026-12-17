@@ -180,7 +180,7 @@ export function FlightResults({
                       </Badge>
                     )}
                   </div>
-                  <div className="text-2xl font-bold text-foreground">${flight.price}</div>
+                  <div className="text-2xl font-semibold text-foreground">${flight.price}</div>
                   <div className="text-xs text-muted-foreground">{tripType === "roundtrip" ? "round trip" : "one way"}</div>
                   <div className="flex items-center gap-1 text-xs text-muted-foreground mt-1 justify-end">
                     <Leaf className="w-3 h-3" />

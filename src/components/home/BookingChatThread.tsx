@@ -181,7 +181,7 @@ export function BookingChatThread({
       <div
         ref={scrollRef}
         className={cn(
-          "rounded-2xl border border-border/60 bg-card/40 backdrop-blur-sm overflow-y-auto p-5 space-y-5",
+          "rounded-2xl border border-border/60 bg-card overflow-y-auto p-5 space-y-5",
           fill ? "min-h-0 flex-1" : "min-h-[400px] max-h-[70vh]",
         )}
       >

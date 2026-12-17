@@ -92,11 +92,11 @@ export function GlobalSearchDropdown({ onClose }: GlobalSearchDropdownProps) {
           setIsOpen(true);
           setTimeout(() => inputRef.current?.focus(), 50);
         }}
-        className="flex items-center gap-2 px-3 py-1.5 rounded-full bg-secondary/50 hover:bg-secondary transition-colors duration-200 cursor-pointer"
+        className="flex h-8 w-56 items-center gap-2 rounded-md border border-input bg-background px-2.5 hover:border-muted-foreground/40 transition-colors duration-150 cursor-pointer"
       >
         <Search className="w-4 h-4 text-muted-foreground" />
-        <span className="text-sm text-muted-foreground">Search</span>
-        <kbd className="hidden xl:inline-flex items-center gap-1 px-1.5 py-0.5 text-[10px] font-medium text-muted-foreground bg-background/80 rounded border border-border/50">
+        <span className="flex-1 text-left text-[13px] text-muted-foreground">Search</span>
+        <kbd className="hidden xl:inline-flex items-center gap-1 px-1 py-px text-[10px] font-medium text-muted-foreground rounded border border-border">
           ⌘K
         </kbd>
       </motion.div>
@@ -108,7 +108,7 @@ export function GlobalSearchDropdown({ onClose }: GlobalSearchDropdownProps) {
             animate={{ opacity: 1, y: 0, scale: 1 }}
             exit={{ opacity: 0, y: -10, scale: 0.95 }}
             transition={{ duration: 0.15 }}
-            className="absolute right-0 top-full mt-2 w-96 bg-background border border-border rounded-xl shadow-xl z-50 overflow-hidden"
+            className="absolute right-0 top-full mt-1.5 w-96 bg-popover border border-border rounded-md shadow-lg z-50 overflow-hidden"
           >
             <div className="p-3 border-b border-border">
               <div className="relative">
@@ -119,7 +119,7 @@ export function GlobalSearchDropdown({ onClose }: GlobalSearchDropdownProps) {
                   placeholder="Search trips, expenses, chats, people…"
                   value={query}
                   onChange={(e) => setQuery(e.target.value)}
-                  className="w-full pl-10 pr-8 py-2 text-sm bg-secondary/50 border-none rounded-lg focus:outline-none focus:ring-2 focus:ring-primary/20"
+                  className="w-full pl-10 pr-8 py-2 text-sm bg-background border border-input rounded-md focus:outline-none focus:border-ring focus:ring-1 focus:ring-ring"
                 />
                 {query && (
                   <button
@@ -149,7 +149,7 @@ export function GlobalSearchDropdown({ onClose }: GlobalSearchDropdownProps) {
                     
                     return (
                       <div key={type} className="mb-2 last:mb-0">
-                        <div className="px-2 py-1.5 text-xs font-medium text-muted-foreground uppercase tracking-wider">
+                        <div className="px-2 py-1.5 text-xs font-medium text-muted-foreground">
                           {type === "trip" ? "Trips" : type === "expense" ? "Expenses" : type === "chat" ? "Chats" : "People"}
                         </div>
                         {items.slice(0, 3).map((result) => (
@@ -161,7 +161,7 @@ export function GlobalSearchDropdown({ onClose }: GlobalSearchDropdownProps) {
                               "hover:bg-secondary/80 transition-colors"
                             )}
                           >
-                            <div className="w-8 h-8 rounded-lg bg-secondary flex items-center justify-center text-muted-foreground">
+                            <div className="w-7 h-7 rounded flex items-center justify-center text-muted-foreground">
                               {getIcon(result.type)}
                             </div>
                             <div className="flex-1 min-w-0">
@@ -185,7 +185,7 @@ export function GlobalSearchDropdown({ onClose }: GlobalSearchDropdownProps) {
                     navigate(`/search?q=${encodeURIComponent(query)}`);
                     setIsOpen(false);
                   }}
-                  className="w-full flex items-center justify-center gap-2 px-3 py-2 rounded-lg text-sm text-primary hover:bg-primary/5 transition-colors"
+                  className="w-full flex items-center justify-center gap-2 px-3 py-2 rounded-md text-sm text-primary hover:bg-secondary transition-colors"
                 >
                   View all {results.length} results
                   <ArrowRight className="w-4 h-4" />

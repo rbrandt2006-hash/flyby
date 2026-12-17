@@ -4,8 +4,22 @@ import { Badge } from "@/components/ui/badge";
 import { Separator } from "@/components/ui/separator";
 import { Card, CardContent } from "@/components/ui/card";
 import {
-  Plane, Building2, Utensils, Car, Gamepad2, Briefcase, FileText, Receipt,
-  Pencil, Trash2, Paperclip, Download, Eye, Sparkles, Calendar, User, Clock
+  Plane,
+  Building2,
+  Utensils,
+  Car,
+  Gamepad2,
+  Briefcase,
+  FileText,
+  Receipt,
+  Pencil,
+  Trash2,
+  Paperclip,
+  Download,
+  Eye,
+  Calendar,
+  User,
+  Clock,
 } from "lucide-react";
 import { cn } from "@/lib/utils";
 import type { DemoExpense } from "./demoExpenseData";
@@ -61,9 +75,7 @@ export function ExpenseViewDrawer({ expense, open, onOpenChange, onEdit, onAttac
       <SheetContent side="right" className="w-full sm:max-w-md flex flex-col p-0 gap-0">
         <SheetHeader className="px-6 pt-6 pb-4 shrink-0">
           <div className="flex items-start gap-3">
-            <div className="w-10 h-10 rounded-xl bg-secondary flex items-center justify-center shrink-0">
-              <CategoryIcon className="w-5 h-5 text-foreground" />
-            </div>
+            <CategoryIcon className="w-5 h-5 text-foreground shrink-0" />
             <div className="min-w-0">
               <SheetTitle className="text-lg leading-snug">{expense.vendor}</SheetTitle>
               <p className="text-sm text-muted-foreground">
@@ -80,8 +92,8 @@ export function ExpenseViewDrawer({ expense, open, onOpenChange, onEdit, onAttac
           {/* Amount + Status */}
           <div className="flex items-center justify-between">
             <div>
-              <p className="text-xs text-muted-foreground uppercase tracking-wide">Amount</p>
-              <p className="text-3xl font-bold">${expense.amount.toFixed(2)}</p>
+              <p className="text-xs text-muted-foreground">Amount</p>
+              <p className="text-3xl font-semibold">${expense.amount.toFixed(2)}</p>
             </div>
             <Badge variant="outline" className={cn("text-xs font-medium", status.className)}>
               {status.label}
@@ -106,14 +118,12 @@ export function ExpenseViewDrawer({ expense, open, onOpenChange, onEdit, onAttac
 
           {/* Receipt */}
           <div className="space-y-2">
-            <p className="text-xs font-medium text-muted-foreground uppercase tracking-wide">Receipt</p>
+            <p className="text-xs font-medium text-muted-foreground">Receipt</p>
             {expense.hasReceipt ? (
               <Card>
                 <CardContent className="p-4">
                   <div className="flex items-center gap-3">
-                    <div className="w-10 h-10 rounded-lg bg-primary/5 border border-primary/20 flex items-center justify-center">
-                      <FileText className="w-5 h-5 text-primary" />
-                    </div>
+                    <FileText className="w-5 h-5 text-muted-foreground shrink-0" />
                     <div className="flex-1 min-w-0">
                       <p className="text-sm font-medium truncate">{expense.receiptName || "Receipt"}</p>
                       <p className="text-xs text-muted-foreground">Attached</p>
@@ -150,7 +160,7 @@ export function ExpenseViewDrawer({ expense, open, onOpenChange, onEdit, onAttac
 
           {/* Metadata */}
           <div className="space-y-2">
-            <p className="text-xs font-medium text-muted-foreground uppercase tracking-wide">Expense Metadata</p>
+            <p className="text-xs font-medium text-muted-foreground">Expense Metadata</p>
             <Card>
               <CardContent className="p-4 space-y-2.5">
                 <MetaRow icon={User} label="Submitted by" value={expense.employee} />
@@ -169,8 +179,7 @@ export function ExpenseViewDrawer({ expense, open, onOpenChange, onEdit, onAttac
           {aiInsights.length > 0 && (
             <div className="space-y-2">
               <div className="flex items-center gap-1.5">
-                <Sparkles className="w-3.5 h-3.5 text-primary" />
-                <p className="text-xs font-medium text-muted-foreground uppercase tracking-wide">AI Insights</p>
+                <p className="text-xs font-medium text-muted-foreground">AI Insights</p>
               </div>
               <Card className="bg-primary/[0.03] border-primary/10">
                 <CardContent className="p-4 space-y-2">

@@ -324,7 +324,7 @@ export function ItineraryBlockCard({
       {hasWarning && (
         <div className="absolute -top-2 -right-2 z-10">
           <div className="w-5 h-5 rounded-full bg-warning flex items-center justify-center">
-            <span className="text-xs text-warning-foreground font-bold">!</span>
+            <span className="text-xs text-warning-foreground font-semibold">!</span>
           </div>
         </div>
       )}

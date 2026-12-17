@@ -7,10 +7,10 @@ import Expenses from "@/pages/Expenses";
 /**
  * The Expenses page, closed for launch.
  *
- * Card linking still runs on Plaid's sandbox, so the page sits behind a
- * "Coming soon" card: visible but blurred, and impossible to click, tab into
- * or read out (`inert`). Nothing on the page itself changes; to open it, route
- * /expenses back to <Expenses /> in App.tsx.
+ * Card linking still runs on Plaid's sandbox, so the page shows a plain
+ * "Coming soon" notice. The real page stays mounted but hidden and `inert`.
+ * Nothing on the page itself changes; to open it, route /expenses back to
+ * <Expenses /> in App.tsx.
  */
 export default function ExpensesComingSoon() {
   const navigate = useNavigate();
@@ -22,35 +22,37 @@ export default function ExpensesComingSoon() {
   }, []);
 
   return (
-    <div className="relative min-h-[70vh]">
-      <div
-        ref={pageRef}
-        aria-hidden="true"
-        className="pointer-events-none select-none max-h-[78vh] overflow-hidden blur-[6px] opacity-40"
-      >
+    <div className="max-w-5xl mx-auto space-y-6">
+      {/* Still mounted (it keeps its background card sync and the
+          ?report= link working), just not shown. */}
+      <div ref={pageRef} aria-hidden="true" className="hidden">
         <Expenses />
       </div>
 
-      <div className="absolute inset-0 z-10 flex items-start justify-center px-4 pt-16 sm:pt-24">
-        <div
-          role="status"
-          className="w-full max-w-lg rounded-2xl border border-border bg-card/95 p-8 text-center shadow-2xl backdrop-blur"
-        >
-          <div className="mx-auto mb-5 flex h-14 w-14 items-center justify-center rounded-2xl bg-primary/10">
-            <Receipt className="h-7 w-7 text-primary" />
+      <div className="border-b border-border pb-5">
+        <h1 className="text-2xl font-semibold text-foreground">Expenses</h1>
+        <p className="text-sm text-muted-foreground mt-0.5">Receipts, card spend and expense reports.</p>
+      </div>
+
+      <div role="status" className="rounded-lg border border-border bg-card p-6 sm:p-8">
+        <div className="flex items-start gap-4">
+          <Receipt className="h-5 w-5 text-muted-foreground mt-0.5 shrink-0" />
+          <div className="min-w-0">
+            <div className="flex flex-wrap items-center gap-2">
+              <h2 className="text-base font-semibold text-foreground">Expenses are almost here</h2>
+              <span className="rounded border border-border bg-secondary px-1.5 text-xs font-medium leading-5 text-muted-foreground">
+                Coming soon
+              </span>
+            </div>
+            <p className="mt-1.5 max-w-xl text-sm leading-relaxed text-muted-foreground">
+              Automatic expense capture from your cards, receipts and monthly expense reports are on the way.
+              Flights and hotels you book in Flyby are already saved to your trips.
+            </p>
+            <Button className="mt-4 gap-2" onClick={() => navigate("/trips")}>
+              <Plane className="h-4 w-4" />
+              Go to my trips
+            </Button>
           </div>
-          <span className="inline-flex items-center rounded-full border border-primary/30 bg-primary/10 px-3 py-1 text-xs font-semibold uppercase tracking-[0.14em] text-primary">
-            Coming soon
-          </span>
-          <h1 className="mt-4 text-2xl font-semibold tracking-tight text-balance">Expenses are almost here</h1>
-          <p className="mt-3 text-sm leading-relaxed text-muted-foreground">
-            Automatic expense capture from your cards, receipts and monthly expense reports are on the way.
-            Flights and hotels you book in Flyby are already saved to your trips.
-          </p>
-          <Button className="mt-6 gap-2" onClick={() => navigate("/trips")}>
-            <Plane className="h-4 w-4" />
-            Go to my trips
-          </Button>
         </div>
       </div>
     </div>

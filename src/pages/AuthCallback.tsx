@@ -67,9 +67,7 @@ export default function AuthCallback() {
         <img src={flybyLogo.url} alt="Flyby AI" className="h-10 mx-auto" />
         {error ? (
           <>
-            <div className="w-12 h-12 rounded-full bg-destructive/10 flex items-center justify-center mx-auto">
-              <ShieldAlert className="w-6 h-6 text-destructive" />
-            </div>
+            <ShieldAlert className="w-6 h-6 text-destructive mx-auto shrink-0" />
             <p className="font-medium">Couldn't sign you in</p>
             <p className="text-sm text-muted-foreground">{error}</p>
             <Button className="w-full" onClick={() => navigate("/get-started", { replace: true })}>

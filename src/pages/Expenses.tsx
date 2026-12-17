@@ -505,7 +505,7 @@ export default function Expenses() {
       {/* Header */}
       <motion.div variants={itemVariants} className="flex flex-col md:flex-row md:items-center md:justify-between gap-4">
         <div>
-          <h1 className="text-3xl font-bold tracking-tight">Expenses</h1>
+          <h1 className="text-3xl font-semibold">Expenses</h1>
           <p className="text-muted-foreground mt-1">Track and manage your business expenses by trip</p>
         </div>
         <div className="flex items-center gap-2">
@@ -535,15 +535,13 @@ export default function Expenses() {
             <Tooltip>
               <TooltipTrigger asChild>
                 <motion.div whileHover={{ y: -2, scale: 1.01 }} whileTap={{ scale: 0.99 }} className="cursor-pointer" onClick={() => setDemoDrawerStatus("pending")}>
-                  <Card className="bg-gradient-to-br from-warning/5 to-warning/10 border-warning/20 hover:border-warning/40 hover:shadow-md transition-all">
+                  <Card className="bg-card border-border hover:border-warning/40 hover:shadow-md transition-all">
                     <CardContent className="p-5">
                       <div className="flex items-center gap-3">
-                        <div className="w-10 h-10 rounded-xl bg-warning/10 flex items-center justify-center">
-                          <Receipt className="w-5 h-5 text-warning" />
-                        </div>
+                        <Receipt className="w-5 h-5 text-warning shrink-0" />
                         <div>
                           <p className="text-sm text-muted-foreground">Pending</p>
-                          <p className="text-2xl font-bold">${livePending.toLocaleString(undefined, { minimumFractionDigits: 2, maximumFractionDigits: 2 })}</p>
+                          <p className="text-2xl font-semibold">${livePending.toLocaleString(undefined, { minimumFractionDigits: 2, maximumFractionDigits: 2 })}</p>
                         </div>
                       </div>
                       <p className="text-xs text-muted-foreground mt-2">{allExpenses.filter(e => e.status === "pending").length} awaiting review · Click to review</p>
@@ -564,7 +562,7 @@ export default function Expenses() {
                     {pendingBreakdown.missingReceipts} without a receipt
                   </p>
                 )}
-                <p className="text-xs font-bold mt-1">Total: ${livePending.toLocaleString(undefined, { minimumFractionDigits: 2, maximumFractionDigits: 2 })}</p>
+                <p className="text-xs font-semibold mt-1">Total: ${livePending.toLocaleString(undefined, { minimumFractionDigits: 2, maximumFractionDigits: 2 })}</p>
               </TooltipContent>
             </Tooltip>
 
@@ -572,15 +570,13 @@ export default function Expenses() {
             <Tooltip>
               <TooltipTrigger asChild>
                 <motion.div whileHover={{ y: -2, scale: 1.01 }} whileTap={{ scale: 0.99 }} className="cursor-pointer" onClick={() => setDemoDrawerStatus("approved")}>
-                  <Card className="bg-gradient-to-br from-success/5 to-success/10 border-success/20 hover:border-success/40 hover:shadow-md transition-all">
+                  <Card className="bg-card border-border hover:border-success/40 hover:shadow-md transition-all">
                     <CardContent className="p-5">
                       <div className="flex items-center gap-3">
-                        <div className="w-10 h-10 rounded-xl bg-success/10 flex items-center justify-center">
-                          <CheckCircle className="w-5 h-5 text-success" />
-                        </div>
+                        <CheckCircle className="w-5 h-5 text-success shrink-0" />
                         <div>
                           <p className="text-sm text-muted-foreground">Approved</p>
-                          <p className="text-2xl font-bold">${liveApproved.toLocaleString(undefined, { minimumFractionDigits: 2, maximumFractionDigits: 2 })}</p>
+                          <p className="text-2xl font-semibold">${liveApproved.toLocaleString(undefined, { minimumFractionDigits: 2, maximumFractionDigits: 2 })}</p>
                         </div>
                       </div>
                       <p className="text-xs text-muted-foreground mt-2">{allExpenses.filter(e => e.status === "approved").length} expenses approved · Click to view</p>
@@ -596,7 +592,7 @@ export default function Expenses() {
                 {recentByStatus("approved").map((e) => (
                   <p key={e.id} className="text-xs text-muted-foreground">{e.vendor} – ${e.amount.toLocaleString(undefined, { maximumFractionDigits: 2 })}</p>
                 ))}
-                <p className="text-xs font-bold mt-1">Total: ${liveApproved.toLocaleString(undefined, { minimumFractionDigits: 2, maximumFractionDigits: 2 })}</p>
+                <p className="text-xs font-semibold mt-1">Total: ${liveApproved.toLocaleString(undefined, { minimumFractionDigits: 2, maximumFractionDigits: 2 })}</p>
               </TooltipContent>
             </Tooltip>
 
@@ -604,15 +600,13 @@ export default function Expenses() {
             <Tooltip>
               <TooltipTrigger asChild>
                 <motion.div whileHover={{ y: -2, scale: 1.01 }} whileTap={{ scale: 0.99 }} className="cursor-pointer" onClick={() => setDemoDrawerStatus("disputed")}>
-                  <Card className="bg-gradient-to-br from-destructive/5 to-destructive/10 border-destructive/20 hover:border-destructive/40 hover:shadow-md transition-all">
+                  <Card className="bg-card border-border hover:border-destructive/40 hover:shadow-md transition-all">
                     <CardContent className="p-5">
                       <div className="flex items-center gap-3">
-                        <div className="w-10 h-10 rounded-xl bg-destructive/10 flex items-center justify-center">
-                          <Flag className="w-5 h-5 text-destructive" />
-                        </div>
+                        <Flag className="w-5 h-5 text-destructive shrink-0" />
                         <div>
                           <p className="text-sm text-muted-foreground">Disputed</p>
-                          <p className="text-2xl font-bold">${liveDisputed.toLocaleString(undefined, { minimumFractionDigits: 2, maximumFractionDigits: 2 })}</p>
+                          <p className="text-2xl font-semibold">${liveDisputed.toLocaleString(undefined, { minimumFractionDigits: 2, maximumFractionDigits: 2 })}</p>
                         </div>
                       </div>
                       <p className="text-xs text-muted-foreground mt-2">{allExpenses.filter(e => e.status === "disputed").length} under review · Click to manage</p>
@@ -628,7 +622,7 @@ export default function Expenses() {
                 {recentByStatus("disputed").map((e) => (
                   <p key={e.id} className="text-xs text-muted-foreground">{e.vendor} – ${e.amount.toLocaleString(undefined, { maximumFractionDigits: 2 })}</p>
                 ))}
-                <p className="text-xs font-bold mt-1">Total: ${liveDisputed.toLocaleString(undefined, { minimumFractionDigits: 2, maximumFractionDigits: 2 })}</p>
+                <p className="text-xs font-semibold mt-1">Total: ${liveDisputed.toLocaleString(undefined, { minimumFractionDigits: 2, maximumFractionDigits: 2 })}</p>
               </TooltipContent>
             </Tooltip>
 
@@ -636,15 +630,13 @@ export default function Expenses() {
             <Tooltip>
               <TooltipTrigger asChild>
                 <motion.div whileHover={{ y: -2, scale: 1.01 }} whileTap={{ scale: 0.99 }} className="cursor-pointer" onClick={() => setAnalyticsOpen(true)}>
-                  <Card className="bg-gradient-to-br from-primary/5 to-primary/10 border-primary/20 hover:border-primary/40 hover:shadow-md transition-all">
+                  <Card className="bg-card border-border hover:border-primary/40 hover:shadow-md transition-all">
                     <CardContent className="p-5">
                       <div className="flex items-center gap-3">
-                        <div className="w-10 h-10 rounded-xl bg-primary/10 flex items-center justify-center">
-                          <BarChart3 className="w-5 h-5 text-primary" />
-                        </div>
+                        <BarChart3 className="w-5 h-5 text-muted-foreground shrink-0" />
                         <div>
                           <p className="text-sm text-muted-foreground">Total Expenses</p>
-                          <p className="text-2xl font-bold">${liveTotal.toLocaleString(undefined, { minimumFractionDigits: 2, maximumFractionDigits: 2 })}</p>
+                          <p className="text-2xl font-semibold">${liveTotal.toLocaleString(undefined, { minimumFractionDigits: 2, maximumFractionDigits: 2 })}</p>
                         </div>
                       </div>
                       <p className="text-xs text-primary/70 font-medium mt-2">Click for analytics dashboard →</p>
@@ -699,9 +691,7 @@ export default function Expenses() {
           <Card className="border-dashed border-2 border-muted-foreground/20 bg-secondary/30">
             <CardContent className="p-6 flex flex-col md:flex-row items-center justify-between gap-4">
               <div className="flex items-center gap-4">
-                <div className="w-12 h-12 rounded-xl bg-muted flex items-center justify-center">
-                  <CreditCard className="w-6 h-6 text-muted-foreground" />
-                </div>
+                <CreditCard className="w-6 h-6 text-muted-foreground shrink-0" />
                 <div>
                   <h3 className="font-semibold">Connect your corporate credit card</h3>
                   <p className="text-sm text-muted-foreground">Auto-import transactions and streamline expense tracking</p>

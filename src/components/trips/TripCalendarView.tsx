@@ -365,9 +365,7 @@ export function TripCalendarView({
             <X className="w-5 h-5 text-muted-foreground" />
           </button>
           <div className="flex items-center gap-3">
-            <div className="w-10 h-10 rounded-xl bg-primary/10 flex items-center justify-center">
-              <CalendarIcon className="w-5 h-5 text-primary" />
-            </div>
+            <CalendarIcon className="w-5 h-5 text-muted-foreground shrink-0" />
             <div>
               <h1 className="text-lg font-semibold text-foreground">Trip Calendar</h1>
               <p className="text-sm text-muted-foreground">
@@ -503,7 +501,7 @@ export function TripCalendarView({
                 {calendarDays.map((day) => (
                   <div key={day.toISOString()} className={cn(
                     "text-center text-[10px] font-medium pb-2 border-b border-border/30",
-                    isSameDay(day, new Date()) ? "text-primary font-bold" : "text-muted-foreground"
+                    isSameDay(day, new Date()) ? "text-primary font-semibold" : "text-muted-foreground"
                   )}>
                     <div>{format(day, "EEE")}</div>
                     <div className={cn(
@@ -538,7 +536,7 @@ export function TripCalendarView({
               return (
                 <div key={trip.id} className="flex items-center h-12 group">
                   <div className="w-44 shrink-0 pr-3 flex items-center gap-2">
-                    <div className="w-8 h-8 rounded-full bg-primary/10 flex items-center justify-center text-xs font-bold text-primary shrink-0">
+                    <div className="w-8 h-8 rounded-full bg-primary/10 flex items-center justify-center text-xs font-semibold text-primary shrink-0">
                       {initials}
                     </div>
                     <div className="min-w-0">
@@ -595,9 +593,7 @@ export function TripCalendarView({
               return (
                 <div key={`meeting-row-${event.id}`} className="flex items-center h-10">
                   <div className="w-44 shrink-0 pr-3 flex items-center gap-2">
-                    <div className="w-8 h-8 rounded-full bg-muted/60 flex items-center justify-center shrink-0">
-                      <CalendarDays className="w-3.5 h-3.5 text-muted-foreground" />
-                    </div>
+                    <CalendarDays className="w-3.5 h-3.5 text-muted-foreground shrink-0" />
                     <div className="min-w-0">
                       <p className="text-sm text-muted-foreground truncate">{event.title}</p>
                       <p className="text-[10px] text-muted-foreground/70 truncate">
@@ -718,7 +714,7 @@ export function TripCalendarView({
                       >
                         <div className="flex items-center gap-1.5">
                           <div className={cn(
-                            "w-4 h-4 rounded-full flex items-center justify-center text-[8px] font-bold shrink-0",
+                            "w-4 h-4 rounded-full flex items-center justify-center text-[8px] font-semibold shrink-0",
                             trip.status === "draft" ? "bg-muted-foreground/20" : "bg-primary/20"
                           )}>
                             {initials.charAt(0)}

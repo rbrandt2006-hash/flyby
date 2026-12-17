@@ -140,7 +140,7 @@ export default function OAuthConsent() {
         </div>
 
         <div className="space-y-1.5">
-          <h1 className="text-xl font-semibold tracking-tight">
+          <h1 className="text-xl font-semibold">
             Connect {clientName} to Flyby AI
           </h1>
           <p className="text-sm text-muted-foreground">
@@ -149,7 +149,7 @@ export default function OAuthConsent() {
         </div>
 
         <div className="rounded-xl border border-border bg-secondary/30 p-4 space-y-3">
-          <p className="text-xs font-medium text-muted-foreground uppercase tracking-wide">
+          <p className="text-xs font-medium text-muted-foreground">
             This will let {clientName}:
           </p>
           <div className="flex items-start gap-2.5 text-sm">

@@ -129,7 +129,7 @@ export function ExpenseDrawer({ open, onOpenChange, title, expenses, onUpdateExp
         {/* Header */}
         <div className="px-6 pt-6 pb-4 border-b border-border/60 shrink-0">
           <SheetHeader>
-            <SheetTitle className="text-xl font-bold">{title}</SheetTitle>
+            <SheetTitle className="text-xl font-semibold">{title}</SheetTitle>
           </SheetHeader>
           <p className="text-sm text-muted-foreground mt-1">{filtered.length} expenses</p>
 
@@ -199,7 +199,7 @@ export function ExpenseDrawer({ open, onOpenChange, title, expenses, onUpdateExp
                 >
                   <div className="flex items-start gap-3">
                     {/* Avatar */}
-                    <div className="w-9 h-9 rounded-full bg-primary/10 flex items-center justify-center shrink-0 text-xs font-bold text-primary">
+                    <div className="w-9 h-9 rounded-full bg-primary/10 flex items-center justify-center shrink-0 text-xs font-semibold text-primary">
                       {expense.employeeInitials}
                     </div>
 
@@ -228,7 +228,7 @@ export function ExpenseDrawer({ open, onOpenChange, title, expenses, onUpdateExp
 
                     {/* Amount */}
                     <div className="text-right shrink-0">
-                      <p className="font-bold text-base">${expense.amount.toFixed(2)}</p>
+                      <p className="font-semibold text-base">${expense.amount.toFixed(2)}</p>
                     </div>
                   </div>
 

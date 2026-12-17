@@ -122,7 +122,7 @@ export function LoyaltySection() {
     <div className="space-y-6">
       <div className="flex items-start justify-between gap-4">
         <div>
-          <h2 className="text-2xl font-semibold tracking-tight">Loyalty Programs</h2>
+          <h2 className="text-2xl font-semibold">Loyalty Programs</h2>
           <p className="text-muted-foreground text-sm mt-1 max-w-xl">
             Your airline and hotel memberships. Flyby favors these airlines and hotels when it plans a trip,
             and adds your airline number to bookings that accept it. Airlines don't share balances with
@@ -145,9 +145,7 @@ export function LoyaltySection() {
       ) : programs.length === 0 ? (
         <Card className="border-dashed">
           <CardContent className="p-10 text-center">
-            <div className="mx-auto w-12 h-12 rounded-xl bg-muted flex items-center justify-center mb-3">
-              <Plane className="w-6 h-6 text-muted-foreground" />
-            </div>
+            <Plane className="w-6 h-6 text-muted-foreground mx-auto mb-3 shrink-0" />
             <p className="font-medium text-foreground">No loyalty programs yet</p>
             <p className="text-sm text-muted-foreground mt-1 max-w-sm mx-auto">
               Add your frequent flyer and hotel memberships so Flyby favors them when it plans your trips.

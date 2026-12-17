@@ -1,4 +1,5 @@
 import { useEffect } from "react";
+import { MotionConfig } from "framer-motion";
 import { Toaster } from "@/components/ui/toaster";
 import { Toaster as Sonner } from "@/components/ui/sonner";
 import { TooltipProvider } from "@/components/ui/tooltip";
@@ -170,8 +171,11 @@ function AppRoutes() {
   );
 }
 
+// Motion stays to quick fades: no slides, scales, springs or hover lifts
+// anywhere in the app (framer-motion skips transform/layout animation).
 const App = () => (
   <QueryClientProvider client={queryClient}>
+    <MotionConfig reducedMotion="always">
     <TooltipProvider>
       <Toaster />
       <Sonner />
@@ -194,6 +198,7 @@ const App = () => (
         </ThemeProvider>
       </AuthProvider>
     </TooltipProvider>
+    </MotionConfig>
   </QueryClientProvider>
 );
 

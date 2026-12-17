@@ -94,10 +94,8 @@ export default function Onboarding() {
               transition={{ duration: 0.25 }}
             >
               <div className="flex items-center gap-3 mb-6">
-                <div className="w-10 h-10 rounded-xl bg-primary/10 flex items-center justify-center">
-                  <Icon className="w-5 h-5 text-primary" />
-                </div>
-                <h1 className="text-xl font-semibold tracking-tight">{current.title}</h1>
+                <Icon className="w-5 h-5 text-muted-foreground shrink-0" />
+                <h1 className="text-xl font-semibold">{current.title}</h1>
               </div>
 
               {step === 0 && (

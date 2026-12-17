@@ -41,7 +41,7 @@ export function TripConflictPanel({
             animate={{ opacity: 1 }}
             exit={{ opacity: 0 }}
             onClick={onClose}
-            className="fixed inset-0 z-50 bg-black/30 backdrop-blur-sm"
+            className="fixed inset-0 z-50 bg-black/30"
           />
 
           {/* Panel */}
@@ -55,9 +55,7 @@ export function TripConflictPanel({
             {/* Header */}
             <div className="shrink-0 px-6 py-4 border-b border-border/40 flex items-center justify-between bg-destructive/5">
               <div className="flex items-center gap-3">
-                <div className="w-10 h-10 rounded-xl bg-destructive/10 flex items-center justify-center">
-                  <AlertTriangle className="w-5 h-5 text-destructive" />
-                </div>
+                <AlertTriangle className="w-5 h-5 text-destructive shrink-0" />
                 <div>
                   <h2 className="text-lg font-semibold text-foreground">Trip Conflicts</h2>
                   <p className="text-sm text-muted-foreground">

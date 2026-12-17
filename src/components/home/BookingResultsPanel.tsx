@@ -4,7 +4,7 @@ import { motion, AnimatePresence } from "framer-motion";
 import { Card, CardContent } from "@/components/ui/card";
 import { Button } from "@/components/ui/button";
 import { Badge } from "@/components/ui/badge";
-import { Plane, Hotel as HotelIcon, Car, MapPin, Calendar, X, ChevronDown, Sparkles, Star, AlertTriangle } from "lucide-react";
+import { Plane, Hotel as HotelIcon, Car, MapPin, Calendar, X, ChevronDown, Star, AlertTriangle } from "lucide-react";
 import { format } from "date-fns";
 import { cn } from "@/lib/utils";
 import type { Flight } from "@/components/flights/FlightResults";
@@ -56,7 +56,6 @@ function WhyPicked({ text }: { text: string }) {
         onClick={() => setOpen(o => !o)}
         className="inline-flex items-center gap-1 text-xs text-primary hover:underline"
       >
-        <Sparkles className="w-3 h-3" />
         Why I picked this
         <ChevronDown className={cn("w-3 h-3 transition-transform", open && "rotate-180")} />
       </button>
@@ -91,9 +90,8 @@ export function PickAdvice({ advice }: { advice: FlightAdvice }) {
         aria-expanded={open}
         className="flex w-full items-start gap-2 text-left"
       >
-        <Sparkles className="w-3.5 h-3.5 mt-0.5 shrink-0 text-primary" />
         <span className="min-w-0 flex-1">
-          <span className="block text-[11px] font-medium uppercase tracking-wide text-muted-foreground">
+          <span className="block text-xs font-medium text-muted-foreground">
             {advice.engine === "gemini" ? "Flyby AI recommends" : "Why this flight"}
           </span>
           <span className="block text-sm font-medium text-foreground">{advice.headline}</span>
@@ -210,28 +208,28 @@ export function BookingResultsPanel({
       {/* Parsed chips */}
       <div className="flex flex-wrap items-center gap-2">
         {chips.fromCity && (
-          <button onClick={onEditChip} className="inline-flex items-center gap-1.5 px-3 py-1.5 rounded-full bg-secondary hover:bg-secondary/80 text-sm">
+          <button onClick={onEditChip} className="inline-flex items-center gap-1.5 px-3 py-1.5 rounded-md bg-secondary hover:bg-secondary/80 text-sm">
             <Plane className="w-3.5 h-3.5 text-muted-foreground" />
             <span className="text-muted-foreground">From:</span>
             <span className="font-medium">{chips.fromCity} ({chips.fromCode})</span>
           </button>
         )}
         {chips.toCity && (
-          <button onClick={onEditChip} className="inline-flex items-center gap-1.5 px-3 py-1.5 rounded-full bg-secondary hover:bg-secondary/80 text-sm">
+          <button onClick={onEditChip} className="inline-flex items-center gap-1.5 px-3 py-1.5 rounded-md bg-secondary hover:bg-secondary/80 text-sm">
             <MapPin className="w-3.5 h-3.5 text-muted-foreground" />
             <span className="text-muted-foreground">To:</span>
             <span className="font-medium">{chips.toCity} ({chips.toCode})</span>
           </button>
         )}
         {chips.dateLabel && (
-          <button onClick={onEditChip} className="inline-flex items-center gap-1.5 px-3 py-1.5 rounded-full bg-secondary hover:bg-secondary/80 text-sm">
+          <button onClick={onEditChip} className="inline-flex items-center gap-1.5 px-3 py-1.5 rounded-md bg-secondary hover:bg-secondary/80 text-sm">
             <Calendar className="w-3.5 h-3.5 text-muted-foreground" />
             <span className="text-muted-foreground">Date:</span>
             <span className="font-medium">{chips.dateLabel}</span>
           </button>
         )}
         {chips.anchor && (
-          <button onClick={onEditChip} className="inline-flex items-center gap-1.5 px-3 py-1.5 rounded-full bg-secondary hover:bg-secondary/80 text-sm">
+          <button onClick={onEditChip} className="inline-flex items-center gap-1.5 px-3 py-1.5 rounded-md bg-secondary hover:bg-secondary/80 text-sm">
             <MapPin className="w-3.5 h-3.5 text-muted-foreground" />
             <span className="text-muted-foreground">Near:</span>
             <span className="font-medium">{chips.anchor}</span>
@@ -314,7 +312,7 @@ export function BookingResultsPanel({
                   )}
                 </div>
                 <div className="text-right shrink-0">
-                  <p className="font-bold">${f.price}</p>
+                  <p className="font-semibold">${f.price}</p>
                   <p className="text-[11px] text-muted-foreground">{f.tripType === "round_trip" ? "round trip" : "one way"}</p>
                   <div className="flex items-center gap-1.5 mt-1 justify-end">
                     {/* One action: Select goes on to the hotel step, then confirm and book. */}

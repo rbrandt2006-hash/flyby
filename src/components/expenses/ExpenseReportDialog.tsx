@@ -345,8 +345,8 @@ export function ExpenseReportDialog({
               {/* The totals first */}
               <div className="flex flex-wrap items-end justify-between gap-3">
                 <div className="min-w-0">
-                  <p className="text-[11px] font-medium uppercase tracking-[0.14em] text-muted-foreground">{title}</p>
-                  <p className="text-3xl font-bold tabular-nums mt-1">{money(report.total)}</p>
+                  <p className="text-xs font-medium text-muted-foreground">{title}</p>
+                  <p className="text-3xl font-semibold tabular-nums mt-1">{money(report.total)}</p>
                   <p className="text-sm text-muted-foreground mt-0.5">
                     {report.count} expense{report.count === 1 ? "" : "s"}{span && ` · ${span}`}
                     {excluded.size > 0 && ` · ${excluded.size} left out`}

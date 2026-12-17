@@ -1,6 +1,6 @@
 import { useState } from "react";
 import { motion, AnimatePresence } from "framer-motion";
-import { X, ChevronLeft, ChevronRight, Star, MapPin, Wifi, Dumbbell, Coffee, Car, Utensils, Wine, Sparkles } from "lucide-react";
+import { X, ChevronLeft, ChevronRight, Star, MapPin, Wifi, Dumbbell, Coffee, Car, Utensils, Wine, Waves } from "lucide-react";
 import { Button } from "@/components/ui/button";
 import { Badge } from "@/components/ui/badge";
 import { cn } from "@/lib/utils";
@@ -20,7 +20,7 @@ const amenityIcons: Record<string, React.ReactNode> = {
   "Wifi": <Wifi className="w-4 h-4" />,
   "Gym": <Dumbbell className="w-4 h-4" />,
   "Fitness Center": <Dumbbell className="w-4 h-4" />,
-  "Pool": <Sparkles className="w-4 h-4" />,
+  "Pool": <Waves className="w-4 h-4" />,
   "Free Breakfast": <Coffee className="w-4 h-4" />,
   "Breakfast": <Coffee className="w-4 h-4" />,
   "Valet Parking": <Car className="w-4 h-4" />,
@@ -79,7 +79,7 @@ export function HotelDetailModal({
             animate={{ opacity: 1 }}
             exit={{ opacity: 0 }}
             onClick={onClose}
-            className="absolute inset-0 bg-black/60 backdrop-blur-sm"
+            className="absolute inset-0 bg-black/60"
           />
           
           {/* Modal */}
@@ -88,7 +88,7 @@ export function HotelDetailModal({
             animate={{ opacity: 1, scale: 1 }}
             exit={{ opacity: 0, scale: 0.95 }}
             transition={{ type: "spring", damping: 25, stiffness: 300 }}
-            className="relative z-10 w-full max-w-2xl max-h-[90vh] bg-card rounded-2xl shadow-2xl overflow-hidden flex flex-col"
+            className="relative z-10 w-full max-w-2xl max-h-[90vh] bg-card rounded-2xl shadow-xl overflow-hidden flex flex-col"
           >
             {/* Image Carousel */}
             <div className="relative w-full aspect-[16/10] bg-muted overflow-hidden">
@@ -199,7 +199,7 @@ export function HotelDetailModal({
                 <div className="p-4 bg-muted/40 rounded-xl">
                   <div className="flex items-baseline justify-between">
                     <div>
-                      <span className="text-2xl font-bold text-foreground">
+                      <span className="text-2xl font-semibold text-foreground">
                         ${hotel.pricePerNight}
                       </span>
                       <span className="text-muted-foreground text-sm"> /night</span>

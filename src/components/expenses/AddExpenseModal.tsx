@@ -265,7 +265,7 @@ export function AddExpenseModal({ open, onOpenChange, onSave }: AddExpenseModalP
                     <p className="font-medium">{merchant}</p>
                     <p className="text-sm text-muted-foreground">{category} • {new Date(date).toLocaleDateString()}</p>
                   </div>
-                  <p className="text-xl font-bold">${parseFloat(amount).toFixed(2)}</p>
+                  <p className="text-xl font-semibold">${parseFloat(amount).toFixed(2)}</p>
                 </div>
               </Card>
 

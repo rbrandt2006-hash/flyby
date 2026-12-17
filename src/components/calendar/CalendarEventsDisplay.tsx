@@ -1,7 +1,7 @@
 import { Card, CardContent, CardHeader, CardTitle } from "@/components/ui/card";
 import { Badge } from "@/components/ui/badge";
 import { Button } from "@/components/ui/button";
-import { Calendar, MapPin, Clock, Sparkles, X, ChevronRight, Check } from "lucide-react";
+import { Calendar, MapPin, Clock, X, ChevronRight, Check } from "lucide-react";
 import { format } from "date-fns";
 import type { CalendarEvent } from "@/services/mockCalendarService";
 
@@ -34,9 +34,7 @@ export function CalendarEventsDisplay({
       <CardHeader className="pb-3">
         <div className="flex items-center justify-between">
           <div className="flex items-center gap-3">
-            <div className="w-10 h-10 rounded-full bg-primary/10 flex items-center justify-center">
-              <Calendar className="w-5 h-5 text-primary" />
-            </div>
+            <Calendar className="w-5 h-5 text-muted-foreground shrink-0" />
             <div>
               <CardTitle className="text-lg">Synced Calendar</CardTitle>
               <p className="text-sm text-muted-foreground">{connectedEmail}</p>
@@ -106,7 +104,6 @@ export function CalendarEventsDisplay({
                       } else {
                         badge = (
                           <Badge variant="outline" className="text-[10px] bg-primary/5 border-primary/20 text-primary">
-                            <Sparkles className="w-3 h-3 mr-1" />
                             Draft ready
                           </Badge>
                         );
@@ -130,7 +127,6 @@ export function CalendarEventsDisplay({
                     if (!draft) {
                       return (
                         <Button size="sm" variant="outline" onClick={() => onCreateTrip?.(event)} className="shrink-0">
-                          <Sparkles className="w-3.5 h-3.5 mr-1" />
                           Generating…
                         </Button>
                       );

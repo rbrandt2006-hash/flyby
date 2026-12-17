@@ -68,9 +68,7 @@ export function ContactSupportModal({ open, onOpenChange }: ContactSupportModalP
       <Dialog open={open} onOpenChange={handleClose}>
         <DialogContent className="sm:max-w-md">
           <div className="flex flex-col items-center text-center py-6">
-            <div className="w-16 h-16 rounded-full bg-success/10 flex items-center justify-center mb-4">
-              <CheckCircle2 className="w-8 h-8 text-success" />
-            </div>
+            <CheckCircle2 className="w-8 h-8 text-success mb-4 shrink-0" />
             <DialogTitle className="text-xl mb-2">Message sent</DialogTitle>
             <DialogDescription className="mb-6">
               We'll reply to {email.trim() || "your email"}. A copy of your message is on its way to you.

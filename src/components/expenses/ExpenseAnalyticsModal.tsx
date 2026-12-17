@@ -135,7 +135,7 @@ export function ExpenseAnalyticsModal({ open, onOpenChange, expenses = [] }: Pro
     <Dialog open={open} onOpenChange={onOpenChange}>
       <DialogContent className="max-w-4xl max-h-[90vh] overflow-y-auto p-0">
         <DialogHeader className="px-6 pt-6 pb-0">
-          <DialogTitle className="text-2xl font-bold">Travel Analytics Dashboard</DialogTitle>
+          <DialogTitle className="text-2xl font-semibold">Travel Analytics Dashboard</DialogTitle>
           <DialogDescription>
             Spend breakdowns by trip, category and month across your travel.
           </DialogDescription>
@@ -181,7 +181,7 @@ export function ExpenseAnalyticsModal({ open, onOpenChange, expenses = [] }: Pro
                     <kpi.icon className="w-4 h-4 text-muted-foreground" />
                     <p className="text-xs text-muted-foreground">{kpi.label}</p>
                   </div>
-                  <p className="text-xl font-bold">{kpi.value}</p>
+                  <p className="text-xl font-semibold">{kpi.value}</p>
                   <p className={`text-xs mt-1 ${kpi.up ? "text-success" : "text-destructive"}`}>{kpi.trend}</p>
                 </CardContent>
               </Card>
@@ -276,14 +276,14 @@ export function ExpenseAnalyticsModal({ open, onOpenChange, expenses = [] }: Pro
                 <div className="space-y-2">
                   {topTrips.map((trip, i) => (
                     <div key={trip.trip} className="flex items-center gap-3">
-                      <div className="w-6 h-6 rounded-full bg-secondary flex items-center justify-center text-xs font-bold text-muted-foreground shrink-0">
+                      <div className="w-6 h-6 rounded-full bg-secondary flex items-center justify-center text-xs font-semibold text-muted-foreground shrink-0">
                         {i + 1}
                       </div>
                       <div className="flex-1 min-w-0">
                         <p className="text-sm font-medium truncate">{trip.trip}</p>
                       </div>
                       <div className="text-right shrink-0">
-                        <p className="font-bold text-sm">${trip.cost.toLocaleString(undefined, { maximumFractionDigits: 2 })}</p>
+                        <p className="font-semibold text-sm">${trip.cost.toLocaleString(undefined, { maximumFractionDigits: 2 })}</p>
                         <div className="h-1.5 bg-muted rounded-full mt-1 w-24 overflow-hidden">
                           <div className="h-full bg-primary/60 rounded-full" style={{ width: `${(trip.cost / topTripMax) * 100}%` }} />
                         </div>

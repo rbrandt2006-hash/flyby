@@ -11,7 +11,7 @@ export const GlassPanel = forwardRef<HTMLDivElement, GlassPanelProps>(
       <div
         ref={ref}
         className={cn(
-          "rounded-2xl",
+          "rounded-lg",
           variant === "default" && "glass-panel",
           variant === "strong" && "glass-panel-strong",
           variant === "subtle" && "glass-row",

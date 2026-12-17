@@ -100,14 +100,12 @@ export function TripSlideEditor({
             animate={{ x: 0 }}
             exit={{ x: "100%" }}
             transition={{ type: "spring", damping: 30, stiffness: 300, mass: 0.8 }}
-            className="fixed inset-y-0 right-0 z-50 w-full sm:w-[440px] md:w-[480px] bg-background border-l border-border shadow-2xl flex flex-col"
+            className="fixed inset-y-0 right-0 z-50 w-full sm:w-[440px] md:w-[480px] bg-background border-l border-border shadow-xl flex flex-col"
           >
             {/* Header */}
             <div className="shrink-0 px-6 py-5 border-b border-border flex items-center justify-between">
               <div className="flex items-center gap-3">
-                <div className="w-9 h-9 rounded-xl bg-primary/10 flex items-center justify-center">
-                  <Pencil className="w-4 h-4 text-primary" />
-                </div>
+                <Pencil className="w-4 h-4 text-muted-foreground shrink-0" />
                 <div>
                   <h2 className="text-base font-semibold text-foreground">Trip Details</h2>
                   <p className="text-xs text-muted-foreground">{draft.destination}</p>
@@ -166,7 +164,7 @@ export function TripSlideEditor({
                           <p className="text-sm font-semibold text-foreground">{draft.flight.airline}</p>
                           <p className="text-xs text-muted-foreground">{draft.flight.flightNumber || "—"}</p>
                         </div>
-                        <div className="px-2.5 py-1 rounded-md bg-primary/10 text-primary text-[11px] font-medium tracking-wide uppercase">
+                        <div className="px-2.5 py-1 rounded-md bg-primary/10 text-primary text-xs font-medium">
                           Confirmed
                         </div>
                       </div>
@@ -176,7 +174,7 @@ export function TripSlideEditor({
                         <div className="flex items-center gap-3">
                           {/* Departure */}
                           <div className="flex-1 text-center">
-                            <p className="text-lg font-bold text-foreground tabular-nums">
+                            <p className="text-lg font-semibold text-foreground tabular-nums">
                               {draft.flight.departTime || "—"}
                             </p>
                             <p className="text-xs text-muted-foreground mt-0.5">
@@ -194,7 +192,7 @@ export function TripSlideEditor({
 
                           {/* Arrival */}
                           <div className="flex-1 text-center">
-                            <p className="text-lg font-bold text-foreground tabular-nums">
+                            <p className="text-lg font-semibold text-foreground tabular-nums">
                               {draft.flight.returnTime || "—"}
                             </p>
                             <p className="text-xs text-muted-foreground mt-0.5">
@@ -273,7 +271,7 @@ export function TripSlideEditor({
                     <Separator />
                     <div className="flex justify-between text-base">
                       <span className="font-semibold">Total</span>
-                      <span className="font-bold text-primary tabular-nums">${totalCost.toLocaleString()}</span>
+                      <span className="font-semibold text-primary tabular-nums">${totalCost.toLocaleString()}</span>
                     </div>
                   </div>
                 </div>
@@ -335,8 +333,8 @@ function DateBlock({ label, date }: { label: string; date: string }) {
   const d = new Date(date);
   return (
     <div className="rounded-xl border border-border bg-muted/20 p-3 text-center">
-      <p className="text-[10px] uppercase tracking-wider text-muted-foreground font-medium">{label}</p>
-      <p className="text-lg font-bold text-foreground mt-1 tabular-nums">{format(d, "MMM d")}</p>
+      <p className="text-xs text-muted-foreground font-medium">{label}</p>
+      <p className="text-lg font-semibold text-foreground mt-1 tabular-nums">{format(d, "MMM d")}</p>
       <p className="text-xs text-muted-foreground">{format(d, "yyyy")}</p>
     </div>
   );
@@ -355,7 +353,7 @@ function DetailBlock({
     <div className="rounded-lg border border-border/50 bg-muted/20 p-2.5 text-center">
       <div className="flex items-center justify-center gap-1 text-muted-foreground mb-1">
         {icon}
-        <span className="text-[10px] uppercase tracking-wider font-medium">{label}</span>
+        <span className="text-xs font-medium">{label}</span>
       </div>
       <p className="text-sm font-semibold text-foreground tabular-nums">{value}</p>
     </div>

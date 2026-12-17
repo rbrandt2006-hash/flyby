@@ -73,7 +73,7 @@ function MemberExpensesView({ member }: { member: TeamMember }) {
         <div className="flex items-start justify-between gap-3">
           <div>
             <p className="text-xs text-muted-foreground">Spent on {trip.destination}</p>
-            <p className="text-2xl font-bold tabular-nums text-foreground">{formatMoney(spend.total, spend.currency, true)}</p>
+            <p className="text-2xl font-semibold tabular-nums text-foreground">{formatMoney(spend.total, spend.currency, true)}</p>
             <p className="text-xs text-muted-foreground">
               {spend.count} expense{spend.count === 1 ? "" : "s"}
               {budget !== null && <> · {formatMoney(budget, spend.currency)} budget</>}
@@ -305,7 +305,7 @@ function MemberCalendarView({ trips, memberName }: { trips: TeamMember["trips"];
           </button>
           <div className="flex items-center gap-2">
             <span className="text-sm font-semibold text-foreground">{MONTHS[month]} {year}</span>
-            <button onClick={today} className="text-[10px] px-2 py-0.5 rounded-full bg-muted/60 text-muted-foreground hover:bg-muted transition-colors">Today</button>
+            <button onClick={today} className="text-[10px] px-2 py-0.5 rounded bg-muted/60 text-muted-foreground hover:bg-muted transition-colors">Today</button>
           </div>
           <button onClick={next} className="p-1.5 rounded-lg hover:bg-muted/50 transition-colors">
             <ChevronRight className="w-4 h-4 text-muted-foreground" />
@@ -433,7 +433,7 @@ function MemberCalendarView({ trips, memberName }: { trips: TeamMember["trips"];
 
         {/* Upcoming events list */}
         <div className="space-y-2">
-          <h4 className="text-xs font-semibold text-muted-foreground uppercase tracking-wider">Upcoming Events</h4>
+          <h4 className="text-xs font-medium text-muted-foreground">Upcoming Events</h4>
           {events
             .filter(e => e.startDate >= new Date(year, month, 1) && e.startDate <= new Date(year, month + 1, 0))
             .sort((a, b) => a.startDate.getTime() - b.startDate.getTime())
@@ -539,7 +539,7 @@ export function TeamMemberDetailPanel({ member, open, onClose, company }: TeamMe
           transition={{ duration: 0.3, ease: [0.16, 1, 0.3, 1] }}
           onClick={(e) => { if (e.target === overlayRef.current) onClose(); }}
         >
-          <div className="absolute inset-0 bg-background/40 backdrop-blur-sm" />
+          <div className="absolute inset-0 bg-background/40" />
 
           <motion.div
             initial={{ opacity: 0, scale: 0.92, y: 20 }}
@@ -576,7 +576,7 @@ export function TeamMemberDetailPanel({ member, open, onClose, company }: TeamMe
                           <AvatarFallback className="bg-muted/60 text-foreground font-semibold text-xl">{initials}</AvatarFallback>
                         </Avatar>
                         <div className="space-y-1">
-                          <h2 className="text-xl font-bold text-foreground">{member.name}</h2>
+                          <h2 className="text-xl font-semibold text-foreground">{member.name}</h2>
                           <p className="text-sm text-muted-foreground">{member.role} · {member.team}</p>
                         </div>
                         {trip && (
@@ -763,7 +763,7 @@ export function TeamMemberDetailPanel({ member, open, onClose, company }: TeamMe
                           <AvatarImage src={member.avatar} alt={member.name} />
                           <AvatarFallback className="bg-muted/60 text-foreground font-semibold text-lg">{initials}</AvatarFallback>
                         </Avatar>
-                        <h3 className="text-lg font-bold text-foreground">{member.name}</h3>
+                        <h3 className="text-lg font-semibold text-foreground">{member.name}</h3>
                         <p className="text-sm text-muted-foreground">{member.role}</p>
                       </div>
                       <div className="space-y-4">

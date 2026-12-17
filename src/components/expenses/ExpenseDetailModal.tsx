@@ -59,9 +59,7 @@ export function ExpenseDetailModal({
       <DialogContent className="sm:max-w-lg max-h-[85vh] overflow-y-auto">
         <DialogHeader>
           <div className="flex items-center gap-3">
-            <div className="w-12 h-12 rounded-xl bg-secondary flex items-center justify-center">
-              <CategoryIcon className="w-6 h-6 text-muted-foreground" />
-            </div>
+            <CategoryIcon className="w-6 h-6 text-muted-foreground shrink-0" />
             <div>
               <DialogTitle className="text-xl">{expense.merchant}</DialogTitle>
               <DialogDescription>
@@ -77,7 +75,7 @@ export function ExpenseDetailModal({
 
         <motion.div initial={{ opacity: 0, y: 10 }} animate={{ opacity: 1, y: 0 }} className="space-y-6">
           <div className="text-center py-6 bg-secondary/30 rounded-2xl">
-            <p className="text-4xl font-bold">${expense.amount.toFixed(2)}</p>
+            <p className="text-3xl font-semibold">${expense.amount.toFixed(2)}</p>
             <p className="text-sm text-muted-foreground mt-1">
               {expense.category.charAt(0).toUpperCase() + expense.category.slice(1)} expense
             </p>

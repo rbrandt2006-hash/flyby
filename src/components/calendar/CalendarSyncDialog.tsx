@@ -115,7 +115,7 @@ export function CalendarSyncDialog({ open, onOpenChange, onConnected }: Calendar
         <DialogHeader>
           <DialogTitle className="flex items-center gap-2">
             <Calendar className="w-5 h-5" />
-            Sync Work Calendar
+            Sync your work calendar
           </DialogTitle>
           <DialogDescription>
             {provider
@@ -130,9 +130,7 @@ export function CalendarSyncDialog({ open, onOpenChange, onConnected }: Calendar
               <div className="p-4 rounded-lg border border-border bg-muted/30">
                 <div className="flex items-center justify-between">
                   <div className="flex items-center gap-3">
-                    <div className="w-10 h-10 rounded-full bg-primary/10 flex items-center justify-center">
-                      <Check className="w-5 h-5 text-primary" />
-                    </div>
+                    <Check className="w-5 h-5 text-muted-foreground shrink-0" />
                     <div>
                       <p className="font-medium text-sm">{PROVIDER_NAME[provider]} connected</p>
                       <p className="text-xs text-muted-foreground flex items-center gap-1">
@@ -203,7 +201,7 @@ function ProviderButton({
           <p className="font-medium">
             Connect {PROVIDER_NAME[provider]}
             {unavailable && (
-              <span className="ml-2 text-[10px] uppercase tracking-wide rounded-full border border-border px-1.5 py-0.5 text-muted-foreground align-middle">
+              <span className="ml-2 text-xs rounded border border-border px-1.5 py-0.5 text-muted-foreground align-middle">
                 {offline ? 'Server offline' : 'Coming soon'}
               </span>
             )}

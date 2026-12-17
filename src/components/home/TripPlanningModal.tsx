@@ -1,7 +1,7 @@
 import { createPortal } from "react-dom";
 import { useState, useEffect } from "react";
 import { motion, AnimatePresence } from "framer-motion";
-import { X, Plane, Hotel, DollarSign, Check, Loader2, MapPin, Calendar, ChevronRight, Sparkles, RefreshCw, Star } from "lucide-react";
+import { X, Plane, Hotel, DollarSign, Check, Loader2, MapPin, Calendar, ChevronRight, RefreshCw, Star } from "lucide-react";
 import { Button } from "@/components/ui/button";
 import { Badge } from "@/components/ui/badge";
 import { cn } from "@/lib/utils";
@@ -217,7 +217,7 @@ export function TripPlanningModal({
             exit={{ opacity: 0 }}
             transition={{ duration: 0.2 }}
             onClick={handleClose}
-            className="absolute inset-0 bg-black/50 backdrop-blur-sm"
+            className="absolute inset-0 bg-black/50"
           />
           
           {/* Modal */}
@@ -226,15 +226,12 @@ export function TripPlanningModal({
             animate={{ opacity: 1, scale: 1, y: 0 }}
             exit={{ opacity: 0, scale: 0.95, y: 20 }}
             transition={{ type: "spring", damping: 25, stiffness: 300 }}
-            className="relative w-full max-w-[720px] max-h-[calc(100vh-48px)] bg-background rounded-2xl shadow-2xl flex flex-col overflow-hidden"
+            className="relative w-full max-w-[720px] max-h-[calc(100vh-48px)] bg-background rounded-2xl shadow-xl flex flex-col overflow-hidden"
           >
             {/* Header - Sticky */}
             <div className="sticky top-0 z-10 shrink-0 px-6 py-5 border-b border-border/40 bg-background">
               <div className="flex items-start justify-between">
                 <div className="flex items-center gap-3">
-                  <div className="w-10 h-10 rounded-xl bg-primary/10 flex items-center justify-center">
-                    <Sparkles className="w-5 h-5 text-primary" />
-                  </div>
                   <div>
                     <h2 className="text-lg font-semibold text-foreground">Planning Trip</h2>
                     <div className="flex items-center gap-2 text-sm text-muted-foreground mt-0.5">
@@ -303,7 +300,6 @@ export function TripPlanningModal({
                   {/* Personalization badge */}
                   {(preferences.preferredAirlines.length > 0 || preferences.preferredHotelBrands.length > 0) && (
                     <div className="flex items-center gap-2 p-3 rounded-lg bg-primary/5 border border-primary/10">
-                      <Sparkles className="w-4 h-4 text-primary shrink-0" />
                       <p className="text-sm text-foreground">
                         <span className="font-medium">Personalized for you</span>
                         <span className="text-muted-foreground"> — Based on your preferences: {[
@@ -321,9 +317,7 @@ export function TripPlanningModal({
                     >
                       <div className="flex items-start justify-between">
                         <div className="flex items-start gap-3">
-                          <div className="w-10 h-10 rounded-lg bg-primary/10 flex items-center justify-center shrink-0">
-                            <Plane className="w-5 h-5 text-primary" />
-                          </div>
+                          <Plane className="w-5 h-5 text-muted-foreground shrink-0" />
                           <div>
                             <p className="font-medium text-foreground">{selectedFlight.airline}</p>
                             <p className="text-sm text-muted-foreground">
@@ -357,9 +351,7 @@ export function TripPlanningModal({
                     >
                       <div className="flex items-start justify-between">
                         <div className="flex items-start gap-3">
-                          <div className="w-10 h-10 rounded-lg bg-primary/10 flex items-center justify-center shrink-0">
-                            <Hotel className="w-5 h-5 text-primary" />
-                          </div>
+                          <Hotel className="w-5 h-5 text-muted-foreground shrink-0" />
                           <div>
                             <p className="font-medium text-foreground">{selectedHotel.name}</p>
                             <p className="text-sm text-muted-foreground">
@@ -393,9 +385,7 @@ export function TripPlanningModal({
                   {isSameDayTrip && (
                     <div className="p-4 rounded-xl bg-muted/50 border border-border/60">
                       <div className="flex items-start gap-3">
-                        <div className="w-10 h-10 rounded-lg bg-muted flex items-center justify-center shrink-0">
-                          <Hotel className="w-5 h-5 text-muted-foreground" />
-                        </div>
+                        <Hotel className="w-5 h-5 text-muted-foreground shrink-0" />
                         <div>
                           <p className="font-medium text-foreground">No hotel needed</p>
                           <p className="text-sm text-muted-foreground">
@@ -424,7 +414,7 @@ export function TripPlanningModal({
                           <DollarSign className="w-5 h-5 text-primary" />
                           <span className="font-medium">Estimated Total</span>
                         </div>
-                        <span className="text-2xl font-bold text-primary">
+                        <span className="text-2xl font-semibold text-primary">
                           ${(isSameDayTrip 
                             ? (selectedFlight?.price || 0) 
                             : estimatedTotal

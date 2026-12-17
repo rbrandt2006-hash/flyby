@@ -109,9 +109,7 @@ export function CompanyPortalCard({ showDashboardLink = true }: { showDashboardL
       <div className="space-y-4">
         <div className="flex items-start justify-between gap-3 flex-wrap">
           <div className="flex items-start gap-3 min-w-0">
-            <div className="w-10 h-10 rounded-lg bg-secondary flex items-center justify-center shrink-0">
-              <Building2 className="w-5 h-5 text-muted-foreground" />
-            </div>
+            <Building2 className="w-5 h-5 text-muted-foreground shrink-0" />
             <div className="min-w-0">
               <div className="font-medium flex items-center gap-2 flex-wrap">
                 {portal.name}
@@ -187,9 +185,7 @@ export function CompanyPortalCard({ showDashboardLink = true }: { showDashboardL
   if (request?.status === "pending") {
     return (
       <div className="flex items-start gap-3">
-        <div className="w-10 h-10 rounded-lg bg-warning/10 flex items-center justify-center shrink-0">
-          <Clock className="w-5 h-5 text-warning" />
-        </div>
+        <Clock className="w-5 h-5 text-warning shrink-0" />
         <div className="min-w-0 flex-1 space-y-1">
           <p className="font-medium">{request.name} is waiting for verification</p>
           <p className="text-sm text-muted-foreground">

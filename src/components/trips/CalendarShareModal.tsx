@@ -115,7 +115,7 @@ export function CalendarShareModal({
         animate={{ opacity: 1 }}
         exit={{ opacity: 0 }}
         onClick={onClose}
-        className="fixed inset-0 z-[60] bg-black/30 backdrop-blur-sm flex items-center justify-center p-4"
+        className="fixed inset-0 z-[60] bg-black/30 flex items-center justify-center p-4"
       >
         <motion.div
           initial={{ opacity: 0, scale: 0.95 }}
@@ -127,9 +127,7 @@ export function CalendarShareModal({
           {/* Header */}
           <div className="px-6 py-4 border-b border-border/40 flex items-center justify-between">
             <div className="flex items-center gap-3">
-              <div className="w-10 h-10 rounded-xl bg-primary/10 flex items-center justify-center">
-                <Share2 className="w-5 h-5 text-primary" />
-              </div>
+              <Share2 className="w-5 h-5 text-muted-foreground shrink-0" />
               <div>
                 <h2 className="text-lg font-semibold text-foreground">Share your schedule</h2>
                 <p className="text-sm text-muted-foreground">{dateRange}</p>

@@ -519,11 +519,11 @@ export default function TripDetail() {
           initial={{ opacity: 0, y: -10 }}
           animate={{ opacity: 1, y: 0 }}
           transition={{ delay: 0.1, duration: 0.3 }}
-          className="sticky top-0 z-40 bg-background/95 backdrop-blur-sm border-b border-border"
+          className="sticky top-14 z-40 bg-background border-b border-border"
         >
-          <div className="flex items-center justify-between px-4 md:px-6 h-16">
-            <div className="flex items-center gap-4">
-              <Button variant="ghost" size="icon" onClick={handleBack} className="rounded-full hover:bg-muted">
+          <div className="flex items-center justify-between gap-3 max-w-4xl mx-auto py-3 min-h-16">
+            <div className="flex items-center gap-2 min-w-0">
+              <Button variant="ghost" size="icon" onClick={handleBack} aria-label="Back to trips">
                 <ArrowLeft className="w-5 h-5" />
               </Button>
               {isLoading ? (
@@ -532,13 +532,13 @@ export default function TripDetail() {
                   <Skeleton className="h-4 w-24" />
                 </div>
               ) : trip ? (
-                <div>
-                  <div className="flex items-center gap-3">
+                <div className="min-w-0">
+                  <div className="flex flex-wrap items-center gap-x-3 gap-y-1">
                     <h1 className="text-lg font-semibold text-foreground">{trip.destination}</h1>
                     <Badge variant="outline" className={cn("text-xs", status.className)}>{status.label}</Badge>
                     <PolicyBadge trip={trip as any} policy={travelPolicy} />
                   </div>
-                  <p className="text-sm text-muted-foreground">
+                  <p className="text-sm text-muted-foreground tabular-nums">
                     {format(new Date(trip.startDate), "MMM d")} – {format(new Date(trip.endDate), "MMM d, yyyy")}
                   </p>
                 </div>
@@ -551,17 +551,17 @@ export default function TripDetail() {
                 variant="outline"
                 size="sm"
                 onClick={() => setEditorOpen(true)}
-                className="gap-1.5"
+                className="gap-1.5 shrink-0"
               >
                 <Pencil className="w-3.5 h-3.5" />
-                Edit Trip
+                Edit trip
               </Button>
             )}
           </div>
         </motion.header>
 
         {/* Main Content */}
-        <main className="px-4 md:px-6 py-6 max-w-4xl mx-auto">
+        <main className="py-6 max-w-4xl mx-auto">
           {isLoading ? (
             <TripDetailSkeleton />
           ) : trip ? (
@@ -572,16 +572,18 @@ export default function TripDetail() {
               className="space-y-6"
             >
               {/* Tabs */}
-              <div className="bg-muted/50 p-1 rounded-xl inline-flex gap-1">
+              <div className="flex gap-1 border-b border-border" role="tablist">
                 {tabs.map((tab) => (
                   <button
                     key={tab.id}
+                    role="tab"
+                    aria-selected={activeTab === tab.id}
                     onClick={() => setActiveTab(tab.id)}
                     className={cn(
-                      "px-4 py-2 text-sm font-medium rounded-lg transition-all duration-200",
+                      "-mb-px border-b-2 px-3 py-2.5 text-sm font-medium transition-colors",
                       activeTab === tab.id
-                        ? "bg-card text-foreground shadow-sm"
-                        : "text-muted-foreground hover:text-foreground"
+                        ? "border-primary text-foreground"
+                        : "border-transparent text-muted-foreground hover:text-foreground"
                     )}
                   >
                     {tab.label}
@@ -600,23 +602,18 @@ export default function TripDetail() {
                     className="space-y-4"
                   >
                     {/* Trip Summary */}
-                    <Card className="border border-border/50">
+                    <Card>
                       <CardContent className="p-5 space-y-4">
                         <div className="flex items-center gap-3">
-                          <div className="w-10 h-10 rounded-xl bg-primary/10 flex items-center justify-center">
-                            <MapPin className="w-5 h-5 text-primary" />
-                          </div>
+                          <MapPin className="w-5 h-5 text-muted-foreground shrink-0" />
                           <div>
                             <p className="font-semibold text-foreground">{trip.destination}</p>
                             {trip.purpose && <p className="text-sm text-muted-foreground">{trip.purpose}</p>}
                           </div>
                         </div>
-                        <div className="flex items-center justify-between p-4 bg-muted/30 rounded-xl">
-                          <div className="flex items-center gap-2">
-                            <DollarSign className="w-5 h-5 text-primary" />
-                            <span className="text-sm text-muted-foreground">Estimated Cost</span>
-                          </div>
-                          <span className="text-xl font-bold text-foreground">${trip.estimatedCost.toLocaleString()}</span>
+                        <div className="flex items-center justify-between border-t border-border pt-4">
+                          <span className="text-sm text-muted-foreground">Estimated cost</span>
+                          <span className="text-xl font-semibold tabular-nums text-foreground">${trip.estimatedCost.toLocaleString()}</span>
                         </div>
                       </CardContent>
                     </Card>
@@ -632,15 +629,13 @@ export default function TripDetail() {
                     )}
 
                     {/* Client / Company Card */}
-                    <Card className="border border-border/50">
+                    <Card>
                       <CardContent className="p-5">
                         <div className="flex items-start gap-3">
-                          <div className="w-10 h-10 rounded-xl bg-primary/10 flex items-center justify-center shrink-0">
-                            <Building2 className="w-5 h-5 text-primary" />
-                          </div>
+                          <Building2 className="w-5 h-5 text-muted-foreground shrink-0" />
                           <div className="flex-1 min-w-0 space-y-2">
                             <div>
-                              <p className="font-medium text-foreground">Client / Company</p>
+                              <p className="font-medium text-foreground">Client or company</p>
                               <p className="text-xs text-muted-foreground">
                                 Tie this trip to a client account for reporting and sales visibility.
                               </p>
@@ -657,17 +652,15 @@ export default function TripDetail() {
 
                     {/* Dates Card */}
                     <Card
-                      className="border border-border/50 group transition-all cursor-pointer hover:border-primary/30 hover:shadow-md"
+                      className="group transition-colors cursor-pointer hover:bg-muted/40"
                       onClick={() => setEditorOpen(true)}
                     >
                       <CardContent className="p-5">
                         <div className="flex items-start justify-between">
                           <div className="flex items-start gap-3">
-                            <div className="w-10 h-10 rounded-xl bg-emerald-500/10 flex items-center justify-center">
-                              <Calendar className="w-5 h-5 text-emerald-500" />
-                            </div>
+                            <Calendar className="w-5 h-5 text-muted-foreground shrink-0" />
                             <div>
-                              <p className="font-medium text-foreground">Travel Dates</p>
+                              <p className="font-medium text-foreground">Travel dates</p>
                               <p className="text-sm text-muted-foreground">
                                 {format(new Date(trip.startDate), "EEEE, MMM d")} – {format(new Date(trip.endDate), "EEEE, MMM d, yyyy")}
                               </p>
@@ -684,15 +677,13 @@ export default function TripDetail() {
 
                     {/* Flight Card */}
                     <Card
-                      className="border border-border/50 group transition-all cursor-pointer hover:border-primary/30 hover:shadow-md"
+                      className="group transition-colors cursor-pointer hover:bg-muted/40"
                       onClick={() => setEditorOpen(true)}
                     >
                       <CardContent className="p-5">
                         <div className="flex items-start justify-between">
                           <div className="flex items-start gap-3">
-                            <div className="w-10 h-10 rounded-xl bg-blue-500/10 flex items-center justify-center">
-                              <Plane className="w-5 h-5 text-blue-500" />
-                            </div>
+                            <Plane className="w-5 h-5 text-muted-foreground shrink-0" />
                             <div>
                               {trip.flight?.airline ? (
                                 <>
@@ -761,7 +752,7 @@ export default function TripDetail() {
                                     <p className="text-xs text-muted-foreground mt-1">No airline confirmation on record for this trip</p>
                                   ) : null}
                                   {trip.flight.price != null && (
-                                    <p className="text-xs text-primary mt-1 font-medium">${trip.flight.price}</p>
+                                    <p className="text-sm text-foreground mt-1 font-medium tabular-nums">${trip.flight.price}</p>
                                   )}
                                   {trip.flight.bookingReference && (() => {
                                     const seat = travelPrefs.preferredSeat === "window" || travelPrefs.preferredSeat === "aisle"
@@ -793,7 +784,7 @@ export default function TripDetail() {
 
                     {/* Hotel Card */}
                     <Card
-                      className="border border-border/50 group transition-all cursor-pointer hover:border-primary/30 hover:shadow-md"
+                      className="group transition-colors cursor-pointer hover:bg-muted/40"
                       onClick={() => {
                         if (trip.hotel?.name) {
                           setHotelModalOpen(true);
@@ -804,7 +795,7 @@ export default function TripDetail() {
                     >
                       <CardContent className="p-5">
                         <div className="flex items-start gap-4">
-                          <div className="w-20 h-20 rounded-xl overflow-hidden bg-muted shrink-0">
+                          <div className="w-20 h-20 rounded-md overflow-hidden bg-muted shrink-0">
                             {trip.hotel?.images?.[0] ? (
                               <img
                                 src={trip.hotel.images[0]}
@@ -815,8 +806,8 @@ export default function TripDetail() {
                                 }}
                               />
                             ) : (
-                              <div className="w-full h-full flex items-center justify-center bg-amber-500/10">
-                                <Building2 className="w-8 h-8 text-amber-500/60" />
+                              <div className="w-full h-full flex items-center justify-center bg-muted">
+                                <Building2 className="w-7 h-7 text-muted-foreground" />
                               </div>
                             )}
                           </div>
@@ -946,7 +937,7 @@ export default function TripDetail() {
                     transition={{ duration: 0.2 }}
                     className="space-y-4"
                   >
-                    <Card className="border border-border/50">
+                    <Card>
                       <CardHeader>
                         <CardTitle className="text-base flex items-center gap-2">
                           <Receipt className="w-4 h-4" />
@@ -955,9 +946,7 @@ export default function TripDetail() {
                       </CardHeader>
                       <CardContent>
                         <div className="text-center py-8">
-                          <div className="w-16 h-16 rounded-full bg-muted/50 flex items-center justify-center mx-auto mb-4">
-                            <Receipt className="w-8 h-8 text-muted-foreground" />
-                          </div>
+                          <Receipt className="w-8 h-8 text-muted-foreground mx-auto mb-4 shrink-0" />
                           <p className="text-muted-foreground">No expenses recorded yet</p>
                           <p className="text-sm text-muted-foreground mt-1">Expenses will appear here once the trip begins</p>
                           <Button variant="outline" className="mt-4" onClick={() => setIsAddExpenseOpen(true)}>
@@ -968,16 +957,16 @@ export default function TripDetail() {
                       </CardContent>
                     </Card>
 
-                    <Card className="border border-border/50">
+                    <Card>
                       <CardContent className="p-5">
                         <div className="flex items-center justify-between">
                           <div>
                             <p className="text-sm text-muted-foreground">Budget Estimate</p>
-                            <p className="text-2xl font-bold text-foreground">${trip.estimatedCost.toLocaleString()}</p>
+                            <p className="text-2xl font-semibold text-foreground">${trip.estimatedCost.toLocaleString()}</p>
                           </div>
                           <div className="text-right">
                             <p className="text-sm text-muted-foreground">Spent</p>
-                            <p className="text-2xl font-bold text-success">$0</p>
+                            <p className="text-2xl font-semibold text-success">$0</p>
                           </div>
                         </div>
                         <div className="mt-4 h-2 bg-muted rounded-full overflow-hidden">

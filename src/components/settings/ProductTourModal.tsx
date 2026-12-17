@@ -17,7 +17,7 @@ import {
   Users,
   ChevronLeft,
   ChevronRight,
-  Sparkles,
+  Compass,
   CheckCircle2
 } from "lucide-react";
 
@@ -28,7 +28,7 @@ interface ProductTourModalProps {
 
 const tourSteps = [
   {
-    icon: Sparkles,
+    icon: Compass,
     title: "Welcome to Flyby",
     description: "Your AI-powered corporate travel command center. Let's take a quick tour of the key features that will transform how you manage business travel.",
     tip: "Flyby uses AI to automatically plan trips based on your calendar and preferences.",
@@ -143,9 +143,7 @@ export function ProductTourModal({ open, onOpenChange }: ProductTourModalProps) 
               className="space-y-4"
             >
               {/* Icon */}
-              <div className="w-14 h-14 rounded-2xl bg-primary/10 flex items-center justify-center">
-                <StepIcon className="w-7 h-7 text-primary" />
-              </div>
+              <StepIcon className="w-7 h-7 text-muted-foreground shrink-0" />
 
               {/* Content */}
               <div>

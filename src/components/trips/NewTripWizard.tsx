@@ -475,7 +475,7 @@ function StepIndicator({ step, onJump }: { step: Step; onJump: (s: Step) => void
               disabled={!clickable}
               onClick={() => clickable && onJump(s.n)}
               className={cn(
-                "flex items-center gap-2 rounded-full px-3 py-1.5 text-xs font-medium transition-smooth border",
+                "flex items-center gap-2 rounded px-3 py-1.5 text-xs font-medium transition-smooth border",
                 isCurrent && "bg-primary text-primary-foreground border-primary",
                 isDone && "bg-primary/10 text-primary border-primary/30 hover:bg-primary/20 cursor-pointer",
                 !isCurrent && !isDone && "bg-muted text-muted-foreground border-transparent"

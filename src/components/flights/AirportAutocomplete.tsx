@@ -99,9 +99,7 @@ export function AirportAutocomplete({
                 onClick={() => handleSelect(airport)}
                 className="w-full px-4 py-3 flex items-start gap-3 hover:bg-accent transition-colors text-left"
               >
-                <div className="w-8 h-8 rounded-full bg-primary/10 flex items-center justify-center shrink-0 mt-0.5">
-                  <Plane className="w-4 h-4 text-primary" />
-                </div>
+                <Plane className="w-4 h-4 text-muted-foreground shrink-0 mt-0.5" />
                 <div className="flex-1 min-w-0">
                   <div className="flex items-center gap-2">
                     <span className="font-semibold text-foreground">{airport.code}</span>

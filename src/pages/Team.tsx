@@ -91,7 +91,7 @@ export default function TeamPage() {
           <TabsTrigger value="company" className="gap-2">
             Company
             {waiting > 0 && (
-              <span className="rounded-full bg-warning/15 text-warning px-1.5 text-[11px] font-semibold tabular-nums">
+              <span className="rounded bg-warning/15 text-warning px-1.5 text-[11px] font-semibold tabular-nums">
                 {waiting}
               </span>
             )}
@@ -149,52 +149,45 @@ function TeamTravel() {
   const filters: { key: Filter; label: string }[] = [
     { key: "all", label: "All" },
     { key: "traveling", label: "Traveling" },
-    { key: "office", label: "At Office" },
+    { key: "office", label: "At the office" },
   ];
 
   return (
-    <div className="space-y-8 animate-fade-in">
-      {/* Background ambient glow */}
-      <div className="fixed inset-0 -z-10 pointer-events-none overflow-hidden">
-        <div className="absolute top-1/4 left-1/3 w-[500px] h-[500px] rounded-full bg-primary/[0.02] blur-[120px]" />
-        <div className="absolute bottom-1/4 right-1/4 w-[400px] h-[400px] rounded-full bg-success/[0.02] blur-[100px]" />
-      </div>
-
+    <div className="space-y-6">
       {/* Header */}
-      <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-4">
+      <div className="flex flex-col sm:flex-row sm:items-end justify-between gap-4">
         <div>
-          <h1 className="text-3xl font-bold text-foreground tracking-tight">
+          <h1 className="text-2xl font-semibold text-foreground">
             Team
           </h1>
-          <p className="text-muted-foreground mt-1">
+          <p className="text-sm text-muted-foreground mt-0.5">
             See where your colleagues are traveling
           </p>
         </div>
 
-        {/* Glass Search */}
         <div className="relative w-full sm:w-72">
-          <Search className="absolute left-3.5 top-1/2 -translate-y-1/2 w-4 h-4 text-muted-foreground/60" />
+          <Search className="absolute left-3 top-1/2 -translate-y-1/2 w-4 h-4 text-muted-foreground" />
           <input
             type="text"
             value={search}
             onChange={(e) => setSearch(e.target.value)}
             placeholder="Search team..."
-            className="glass-input w-full rounded-2xl py-2.5 pl-10 pr-4 text-sm text-foreground placeholder:text-muted-foreground/50 outline-none"
+            className="h-9 w-full rounded-md border border-input bg-card pl-9 pr-3 text-sm text-foreground placeholder:text-muted-foreground outline-none focus:border-ring focus:ring-1 focus:ring-ring"
           />
         </div>
       </div>
 
       {/* Segmented Control */}
-      <div className="glass-panel rounded-2xl p-1 inline-flex gap-1">
+      <div className="inline-flex rounded-md border border-border bg-card p-0.5" role="group" aria-label="Filter team">
         {filters.map((f) => (
           <button
             key={f.key}
             onClick={() => setFilter(f.key)}
             className={cn(
-              "px-5 py-2 rounded-xl text-sm font-medium transition-all duration-300",
+              "px-3 py-1.5 rounded text-sm font-medium transition-colors",
               filter === f.key
-                ? "bg-card/90 text-foreground shadow-sm"
-                : "text-muted-foreground hover:text-foreground hover:bg-card/40"
+                ? "bg-secondary text-foreground"
+                : "text-muted-foreground hover:text-foreground"
             )}
           >
             {f.label}
@@ -204,23 +197,19 @@ function TeamTravel() {
 
       {/* Currently Traveling */}
       {(filter === "all" || filter === "traveling") && travelingMembers.length > 0 && (
-        <GlassPanel className="p-6 space-y-4">
-          <div className="flex items-center gap-2.5">
-            <div className="w-2 h-2 rounded-full bg-success animate-pulse-subtle" />
-            <h2 className="text-base font-semibold text-foreground">
-              Currently Traveling
+        <GlassPanel className="overflow-hidden">
+          <div className="flex items-center gap-2 border-b border-border px-4 py-3">
+            <div className="w-2 h-2 rounded-full bg-success" aria-hidden />
+            <h2 className="text-sm font-semibold text-foreground">
+              Traveling now
             </h2>
-            <span className="text-xs text-muted-foreground ml-1">
+            <span className="text-xs text-muted-foreground tabular-nums">
               {travelingMembers.length}
             </span>
           </div>
-          <div className="space-y-2">
-            {travelingMembers.map((member, i) => (
-              <div
-                key={member.id}
-                className="animate-slide-up"
-                style={{ animationDelay: `${i * 60}ms` }}
-              >
+          <div className="divide-y divide-border">
+            {travelingMembers.map((member) => (
+              <div key={member.id}>
                 <TeamMemberRow
                   member={member}
                   onClick={() => handleMemberClick(member)}
@@ -233,23 +222,19 @@ function TeamTravel() {
 
       {/* Upcoming Travel */}
       {(filter === "all") && upcomingMembers.length > 0 && (
-        <GlassPanel className="p-6 space-y-4">
-          <div className="flex items-center gap-2.5">
-            <div className="w-2 h-2 rounded-full bg-primary animate-pulse-subtle" />
-            <h2 className="text-base font-semibold text-foreground">
-              Upcoming Travel
+        <GlassPanel className="overflow-hidden">
+          <div className="flex items-center gap-2 border-b border-border px-4 py-3">
+            <div className="w-2 h-2 rounded-full bg-primary" aria-hidden />
+            <h2 className="text-sm font-semibold text-foreground">
+              Upcoming travel
             </h2>
-            <span className="text-xs text-muted-foreground ml-1">
+            <span className="text-xs text-muted-foreground tabular-nums">
               {upcomingMembers.length}
             </span>
           </div>
-          <div className="space-y-2">
-            {upcomingMembers.map((member, i) => (
-              <div
-                key={member.id}
-                className="animate-slide-up"
-                style={{ animationDelay: `${(travelingMembers.length + i) * 60}ms` }}
-              >
+          <div className="divide-y divide-border">
+            {upcomingMembers.map((member) => (
+              <div key={member.id}>
                 <TeamMemberRow
                   member={member}
                   onClick={() => handleMemberClick(member)}
@@ -262,22 +247,18 @@ function TeamTravel() {
 
       {/* At Office */}
       {(filter === "all" || filter === "office") && officeMembers.length > 0 && (
-        <GlassPanel className="p-6 space-y-4">
-          <div className="flex items-center gap-2.5">
-            <h2 className="text-base font-semibold text-foreground">
-              At Office
+        <GlassPanel className="overflow-hidden">
+          <div className="flex items-center gap-2 border-b border-border px-4 py-3">
+            <h2 className="text-sm font-semibold text-foreground">
+              At the office
             </h2>
-            <span className="text-xs text-muted-foreground">
+            <span className="text-xs text-muted-foreground tabular-nums">
               {officeMembers.length}
             </span>
           </div>
-          <div className="space-y-2">
-            {officeMembers.map((member, i) => (
-              <div
-                key={member.id}
-                className="animate-slide-up"
-                style={{ animationDelay: `${(travelingMembers.length + upcomingMembers.length + i) * 60}ms` }}
-              >
+          <div className="divide-y divide-border">
+            {officeMembers.map((member) => (
+              <div key={member.id}>
                 <TeamMemberRow
                   member={member}
                   onClick={() => handleMemberClick(member)}
@@ -289,38 +270,33 @@ function TeamTravel() {
       )}
 
       {/* Risk & Safety — Coming soon */}
-      <GlassPanel className="p-6 space-y-4 opacity-90">
+      <GlassPanel className="p-4 space-y-3">
         <div className="flex items-center justify-between gap-3 flex-wrap">
           <div className="flex items-center gap-2.5">
-            <div className="w-9 h-9 rounded-lg bg-amber-50 dark:bg-amber-950/30 flex items-center justify-center">
-              <ShieldAlert className="w-5 h-5 text-amber-600" />
-            </div>
+            <ShieldAlert className="w-4 h-4 text-muted-foreground shrink-0" />
             <div>
-              <h2 className="text-base font-semibold text-foreground">Risk & Safety</h2>
+              <h2 className="text-sm font-semibold text-foreground">Risk and safety</h2>
               <p className="text-xs text-muted-foreground">Keep travelers safe wherever they go</p>
             </div>
           </div>
-          <Badge variant="secondary" className="gap-1">
-            <Clock className="w-3 h-3" />
-            Coming soon
-          </Badge>
+          <Badge variant="secondary">Coming soon</Badge>
         </div>
         <div className="grid gap-3 sm:grid-cols-3">
-          <div className="p-3 rounded-lg border border-border/60 bg-secondary/20">
+          <div className="p-3 rounded-md border border-border">
             <div className="flex items-center gap-2 mb-1">
               <MapPinned className="w-4 h-4 text-muted-foreground" />
               <p className="text-sm font-medium">High-risk destination alerts</p>
             </div>
             <p className="text-xs text-muted-foreground">Flag trips to regions with active advisories before booking.</p>
           </div>
-          <div className="p-3 rounded-lg border border-border/60 bg-secondary/20">
+          <div className="p-3 rounded-md border border-border">
             <div className="flex items-center gap-2 mb-1">
               <ShieldAlert className="w-4 h-4 text-muted-foreground" />
               <p className="text-sm font-medium">Traveler check-in pings</p>
             </div>
             <p className="text-xs text-muted-foreground">Scheduled safety check-ins with escalation to managers.</p>
           </div>
-          <div className="p-3 rounded-lg border border-border/60 bg-secondary/20">
+          <div className="p-3 rounded-md border border-border">
             <div className="flex items-center gap-2 mb-1">
               <Heart className="w-4 h-4 text-muted-foreground" />
               <p className="text-sm font-medium">Travel insurance coordination</p>
@@ -334,9 +310,7 @@ function TeamTravel() {
       {/* Empty State */}
       {filtered.length === 0 && (
         <GlassPanel className="p-12 flex flex-col items-center justify-center text-center space-y-4">
-          <div className="w-14 h-14 rounded-full glass-row flex items-center justify-center">
-            <Users className="w-6 h-6 text-muted-foreground/50" />
-          </div>
+          <Users className="w-6 h-6 text-muted-foreground" />
           <div className="max-w-sm">
             <p className="font-medium text-foreground">
               {teamMembers.length === 0 ? "Invite teammates to see where everyone's traveling." : "No team members found"}

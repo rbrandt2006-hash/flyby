@@ -218,12 +218,9 @@ export default function Help() {
         </Button>
         
         <div className="flex items-center gap-3 mb-2">
-          <div className="w-12 h-12 rounded-2xl bg-primary/10 flex items-center justify-center">
-            <HelpCircle className="w-6 h-6 text-primary" />
-          </div>
           <div>
-            <h1 className="text-3xl font-bold tracking-tight">Help Center</h1>
-            <p className="text-muted-foreground">Find answers and get support</p>
+            <h1 className="text-2xl font-semibold">Help center</h1>
+            <p className="text-sm text-muted-foreground mt-0.5">Find answers and get support</p>
           </div>
         </div>
       </motion.div>
@@ -231,12 +228,12 @@ export default function Help() {
       {/* Search */}
       <motion.div variants={itemVariants} className="mb-8">
         <div className="relative">
-          <Search className="absolute left-4 top-1/2 -translate-y-1/2 w-5 h-5 text-muted-foreground" />
+          <Search className="absolute left-3 top-1/2 -translate-y-1/2 w-4 h-4 text-muted-foreground" />
           <Input
             placeholder="Search Flyby help..."
             value={searchQuery}
             onChange={(e) => setSearchQuery(e.target.value)}
-            className="h-14 pl-12 pr-4 rounded-2xl text-lg bg-card border-2 focus:border-primary"
+            className="h-10 pl-9 pr-3"
           />
         </div>
       </motion.div>
@@ -248,9 +245,9 @@ export default function Help() {
             variant={selectedCategory === null ? "default" : "outline"}
             size="sm"
             onClick={() => setSelectedCategory(null)}
-            className="rounded-full"
+            className="rounded-md"
           >
-            All Topics
+            All topics
           </Button>
           {categories.map((cat) => {
             const Icon = cat.icon;
@@ -260,9 +257,9 @@ export default function Help() {
                 variant={selectedCategory === cat.name ? "default" : "outline"}
                 size="sm"
                 onClick={() => setSelectedCategory(cat.name)}
-                className="rounded-full"
+                className="rounded-md"
               >
-                <Icon className="w-4 h-4 mr-1.5" />
+                <Icon className="w-3.5 h-3.5" />
                 {cat.name}
               </Button>
             );
@@ -295,9 +292,9 @@ export default function Help() {
                 <Card key={category}>
                   <CardContent className="pt-6">
                     <div className="flex items-center gap-2 mb-4">
-                      <Icon className="w-5 h-5 text-primary" />
-                      <h2 className="text-lg font-semibold">{category}</h2>
-                      <span className="text-xs text-muted-foreground bg-secondary px-2 py-0.5 rounded-full">
+                      <Icon className="w-4 h-4 text-muted-foreground" />
+                      <h2 className="text-base font-semibold">{category}</h2>
+                      <span className="text-xs text-muted-foreground">
                         {items.length} {items.length === 1 ? 'article' : 'articles'}
                       </span>
                     </div>
@@ -309,8 +306,8 @@ export default function Help() {
                           value={`${category}-${index}`}
                           className="border-b last:border-b-0"
                         >
-                          <AccordionTrigger className="text-left hover:no-underline py-4">
-                            <span className="font-medium">{item.question}</span>
+                          <AccordionTrigger className="text-left hover:no-underline py-3">
+                            <span className="font-medium text-sm">{item.question}</span>
                           </AccordionTrigger>
                           <AccordionContent className="text-muted-foreground pb-4">
                             {item.answer}
@@ -328,16 +325,14 @@ export default function Help() {
 
       {/* Contact Support CTA */}
       <motion.div variants={itemVariants} className="mt-8">
-        <Card className="bg-gradient-to-br from-primary/5 to-primary/10 border-primary/20">
+        <Card className="bg-card border-border">
           <CardContent className="py-8 text-center">
-            <div className="w-14 h-14 rounded-2xl bg-primary/10 flex items-center justify-center mx-auto mb-4">
-              <MessageCircle className="w-7 h-7 text-primary" />
-            </div>
-            <h3 className="text-xl font-semibold mb-2">Still need help?</h3>
+            <MessageCircle className="w-7 h-7 text-muted-foreground mx-auto mb-4 shrink-0" />
+            <h3 className="text-base font-semibold mb-1">Still need help?</h3>
             <p className="text-muted-foreground mb-6 max-w-md mx-auto">
               Can't find what you're looking for? Our support team is here to help you.
             </p>
-            <Button onClick={() => setContactModalOpen(true)} size="lg" className="rounded-xl">
+            <Button onClick={() => setContactModalOpen(true)}>
               Contact Support
             </Button>
           </CardContent>

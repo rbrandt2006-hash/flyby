@@ -205,7 +205,7 @@ export function RebookTripModal({ trip, open, onOpenChange, onRebook }: RebookTr
                     </p>
                   </div>
                   <div className="text-right shrink-0">
-                    <p className="font-bold">${f.price.toLocaleString()}</p>
+                    <p className="font-semibold">${f.price.toLocaleString()}</p>
                     {currentPrice > 0 && diff !== 0 && (
                       <p
                         className={cn(

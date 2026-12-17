@@ -369,9 +369,7 @@ export function HotelBookingModal({ open, onOpenChange, hotel, guestDefaults, on
 
           {step === "unavailable" && (
             <motion.div key="unavailable" initial={{ opacity: 0 }} animate={{ opacity: 1 }} className="py-8 text-center space-y-3">
-              <div className="w-12 h-12 rounded-full bg-muted flex items-center justify-center mx-auto">
-                <ShieldAlert className="w-6 h-6 text-muted-foreground" />
-              </div>
+              <ShieldAlert className="w-6 h-6 text-muted-foreground mx-auto shrink-0" />
               <p className="text-sm font-medium">This hotel can't be reserved right now</p>
               <p className="text-sm text-muted-foreground">{error || "Nothing was reserved or charged."}</p>
               <Button variant="outline" onClick={() => onOpenChange(false)}>Close</Button>
@@ -400,7 +398,7 @@ export function HotelBookingModal({ open, onOpenChange, hotel, guestDefaults, on
                             {rate.dueAtAccommodation > 0 && ` · plus ${money(rate.dueAtAccommodation, rate.currency)} in fees at the hotel`}
                           </p>
                         </div>
-                        <p className="text-sm font-bold shrink-0">{money(rate.totalPrice, rate.currency)}</p>
+                        <p className="text-sm font-semibold shrink-0">{money(rate.totalPrice, rate.currency)}</p>
                       </div>
                     </button>
                   ))}
@@ -562,9 +560,7 @@ export function HotelBookingModal({ open, onOpenChange, hotel, guestDefaults, on
 
           {step === "checkout" && (
             <motion.div key="checkout" initial={{ opacity: 0, x: 8 }} animate={{ opacity: 1, x: 0 }} className="py-4 text-center space-y-4">
-              <div className="w-12 h-12 rounded-full bg-primary/10 flex items-center justify-center mx-auto">
-                <ExternalLink className="w-6 h-6 text-primary" />
-              </div>
+              <ExternalLink className="w-6 h-6 text-muted-foreground mx-auto shrink-0" />
               <div className="space-y-1">
                 <p className="font-semibold">Finish paying on RouteStack</p>
                 <p className="text-sm text-muted-foreground">
@@ -601,10 +597,8 @@ export function HotelBookingModal({ open, onOpenChange, hotel, guestDefaults, on
             <motion.div key="done" initial={{ opacity: 0, scale: 0.96 }} animate={{ opacity: 1, scale: 1 }} className="py-6 text-center space-y-3">
               {result.ok ? (
                 <>
-                  <div className="w-14 h-14 rounded-full bg-success/10 flex items-center justify-center mx-auto">
-                    <Check className="w-7 h-7 text-success" />
-                  </div>
-                  <p className="text-lg font-bold">Hotel reserved</p>
+                  <Check className="w-7 h-7 text-success mx-auto shrink-0" />
+                  <p className="text-lg font-semibold">Hotel reserved</p>
                   {result.booking?.reference && (
                     <p className="text-sm text-muted-foreground">
                       Confirmation <span className="font-mono font-semibold text-foreground">{result.booking.reference}</span>
@@ -619,10 +613,8 @@ export function HotelBookingModal({ open, onOpenChange, hotel, guestDefaults, on
                 </>
               ) : (
                 <>
-                  <div className="w-14 h-14 rounded-full bg-destructive/10 flex items-center justify-center mx-auto">
-                    <ShieldAlert className="w-7 h-7 text-destructive" />
-                  </div>
-                  <p className="text-lg font-bold">Not reserved</p>
+                  <ShieldAlert className="w-7 h-7 text-destructive mx-auto shrink-0" />
+                  <p className="text-lg font-semibold">Not reserved</p>
                   <p className="text-sm text-muted-foreground">{result.error}</p>
                 </>
               )}
@@ -639,7 +631,7 @@ function Row({ label, value, emphasize }: { label: string; value: string; emphas
   return (
     <div className="flex items-center justify-between gap-4 px-4 py-2.5">
       <span className="text-xs text-muted-foreground shrink-0">{label}</span>
-      <span className={`text-right ${emphasize ? "text-sm font-bold" : "text-sm font-medium"}`}>{value}</span>
+      <span className={`text-right ${emphasize ? "text-sm font-semibold" : "text-sm font-medium"}`}>{value}</span>
     </div>
   );
 }
