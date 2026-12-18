@@ -52,7 +52,7 @@ interface TripData {
     arriveDayOffset?: number;
     /** The airline's confirmation code. Present only on a ticketed flight. */
     bookingReference?: string;
-    /** The airline site the traveler booked on themselves, e.g. "united.com". */
+    /** The airline site the traveler booked on themselves, e.g. "united.com" (older trips only). */
     bookedVia?: string;
     /** "RouteStack" when Flyby booked it through RouteStack's checkout. */
     bookedThrough?: string;

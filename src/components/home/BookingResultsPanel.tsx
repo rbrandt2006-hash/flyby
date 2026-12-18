@@ -9,8 +9,6 @@ import { format } from "date-fns";
 import { cn } from "@/lib/utils";
 import type { Flight } from "@/components/flights/FlightResults";
 import type { HotelOption } from "@/components/chats/booking/types";
-import { UnitedHandoff } from "@/components/flights/UnitedHandoff";
-import { UNITED, type ExternalBooking, type HandoffSearch } from "@/services/airlineHandoff";
 import { isLiveFlightId, type DateHint, type FlightAdvice, type RankingSummary } from "@/services/duffelFlights";
 
 export interface ParsedChips {
@@ -33,9 +31,6 @@ interface BookingResultsPanelProps {
   flightNote?: "past_date" | "no_results" | "unreachable";
   hotelNote?: HotelSearchFailure;
   returnUnavailable?: boolean;
-  /** The search to hand to united.com, when United can't be shown here. */
-  handoff?: HandoffSearch;
-  onAddExternalBooking?: (search: HandoffSearch, booking: ExternalBooking) => void | Promise<void>;
   /** Why the first flight is the pick. Shown only while it still is the first flight. */
   advice?: FlightAdvice;
   /** What the ranking required of a flight, and anything it couldn't satisfy. */
@@ -174,8 +169,6 @@ export function BookingResultsPanel({
   flightNote,
   hotelNote,
   returnUnavailable,
-  handoff,
-  onAddExternalBooking,
   advice,
   ranking,
   dateHint,
@@ -349,13 +342,6 @@ export function BookingResultsPanel({
           )}
         </CardContent>
       </Card>
-
-      {/* United isn't sold through the flight provider. If that ever changes and
-          United fares appear above, this steps aside. */}
-      {handoff && onAddExternalBooking && emptyReason !== "past_date"
-        && !flights.some((f) => f.airline === UNITED.name || f.flightNumber.startsWith(UNITED.code)) && (
-        <UnitedHandoff search={handoff} onAddBooking={onAddExternalBooking} />
-      )}
 
       {/* When there are no real hotels to offer, say so here rather than letting
           the hotel step silently not appear. */}

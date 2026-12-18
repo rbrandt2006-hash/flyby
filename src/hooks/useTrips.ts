@@ -55,6 +55,8 @@ export interface LocalTripFlight {
   /**
    * Set when the traveler booked on the airline's own site ("united.com") and
    * added the booking afterwards. Flyby holds no order for it and can't change it.
+   * Nothing sets it any more (United is sold through RouteStack now); kept so
+   * trips added that way still say where they were booked.
    */
   bookedVia?: string;
   /**

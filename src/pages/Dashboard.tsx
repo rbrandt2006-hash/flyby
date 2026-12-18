@@ -31,7 +31,6 @@ import { searchLiveHotels, hotelUnavailableMessage, type HotelSearchFailure } fr
 import { HotelBookingModal, type HotelGuestDefaults } from "@/components/booking/HotelBookingModal";
 import { useTravelPolicy } from "@/hooks/useTravelPolicy";
 import type { BookingResult, DateHint, DateOption, FlightAdvice, FlightSearchContext, PendingFlightCheckout, RankingSummary } from "@/services/duffelFlights";
-import { UNITED, bookedOnSite, type ExternalBooking, type HandoffSearch } from "@/services/airlineHandoff";
 import type { LocalTrip, LocalTripHotel } from "@/hooks/useTrips";
 import { BookingChatThread, type ChatMsg, type ChatThreadMeta, type BookingResults } from "@/components/home/BookingChatThread";
 import { ChatDock } from "@/components/home/ChatDock";
@@ -906,17 +905,6 @@ export default function Dashboard({ showHome = true }: { showHome?: boolean } = 
       advice,
       ranking: anyResult._ranking,
       dateHint: cheaperDates(anyResult._dateOptions, topFlight, anyResult.startDate),
-      handoff: anyResult._originCode && anyResult._destCode
-        ? {
-            origin: anyResult._originCode,
-            destination: anyResult._destCode,
-            departureDate: format(anyResult.startDate, "yyyy-MM-dd"),
-            returnDate: anyResult._returnDate,
-            passengers: parsed?.passengers || 1,
-            destinationLabel: anyResult.destination,
-            purpose: anyResult.purpose,
-          }
-        : undefined,
     };
   };
 
@@ -1542,85 +1530,6 @@ export default function Dashboard({ showHome = true }: { showHome?: boolean } = 
     };
   };
 
-  /**
-   * Save a flight the traveler booked on the airline's own site (United).
-   *
-   * Flyby didn't book or charge this — the traveler did, and is telling us the
-   * confirmation code and what they paid. It is saved as a confirmed trip,
-   * marked with where it was booked, and the fare is filed as an expense.
-   * Throws when the trip can't be saved, so the form stays open with the
-   * details still in it.
-   */
-  const handleAddExternalBooking = async (search: HandoffSearch, booking: ExternalBooking) => {
-    const site = UNITED.site;
-    const atNoon = (isoDate: string) => new Date(`${isoDate}T12:00:00`);
-    const start = atNoon(booking.departureDate);
-    const end = atNoon(booking.returnDate || booking.departureDate);
-    if (Number.isNaN(start.getTime()) || Number.isNaN(end.getTime())) {
-      throw new Error("Those dates couldn't be read. Check them and try again.");
-    }
-    const created = createTrip({
-      destination: search.destinationLabel,
-      startDate: start.toISOString(),
-      endDate: end.toISOString(),
-      purpose: search.purpose || "Business trip",
-      flight: {
-        airline: booking.airline,
-        departTime: booking.departTime || "",
-        returnTime: booking.arrivalTime || "",
-        flightNumber: booking.flightNumber,
-        departureAirport: booking.departureAirport,
-        arrivalAirport: booking.arrivalAirport,
-        arrivalTime: booking.arrivalTime,
-        stops: booking.stops,
-        price: booking.totalPaid,
-        tripType: booking.returnDate ? "round_trip" : "one_way",
-        returnFlightNumber: booking.returnFlightNumber,
-        returnDepartTime: booking.returnDepartTime,
-        returnArrivalTime: booking.returnArrivalTime,
-        bookingReference: booking.confirmationCode,
-        bookedVia: site,
-      },
-      hotel: null,
-      estimatedCost: booking.totalPaid,
-      booked: true,
-      ...calendarLinkFields(),
-    });
-    if (!created || !created.id) {
-      throw new Error("The trip couldn't be saved. Your United booking isn't affected — try again.");
-    }
-
-    try {
-      addExpense({
-        merchant: booking.airline,
-        description: `Flight${booking.flightNumber ? ` ${booking.flightNumber}` : ""} to ${search.destinationLabel}`,
-        date: start.toISOString(),
-        amount: booking.totalPaid,
-        category: "flight",
-        status: "pending",
-        location: search.destinationLabel,
-        paymentMethod: bookedOnSite(site),
-        reimbursable: true,
-        tripId: created.id,
-        tripName: search.destinationLabel,
-        tripDates: `${format(start, "MMM d")} – ${format(end, "MMM d, yyyy")}`,
-      });
-    } catch (expenseErr) {
-      console.warn("Expense import failed (non-fatal):", expenseErr);
-    }
-
-    setPlanResult(null);
-    setPendingPlanResult(null);
-    setShowHotelStep(false);
-    setSelectedFlightFromResults(null);
-    setFlightResults([]);
-    clearBookingFlow();
-    setTripInput("");
-    toast.success(`United booking added — confirmation ${booking.confirmationCode}`, {
-      description: `Saved to your trips with a $${booking.totalPaid.toFixed(2)} flight expense. No hotel is included.`,
-    });
-    leaveForTrips();
-  };
 
   /**
    * Record a trip whose flight has just been paid for and ticketed.
@@ -2495,7 +2404,6 @@ export default function Dashboard({ showHome = true }: { showHome?: boolean } = 
                 onSelectThread={handleSelectThread}
                 onDeleteThread={handleDeleteThread}
                 onSelectFlight={(f) => handleSelectFlight(f)}
-                onAddExternalBooking={handleAddExternalBooking}
                 onUseDates={handleUseDates}
                 onSelectHotel={(h) => {
                   const cur = lastResults;
