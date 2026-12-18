@@ -35,6 +35,7 @@ import { UNITED, bookedOnSite, type ExternalBooking, type HandoffSearch } from "
 import type { LocalTrip, LocalTripHotel } from "@/hooks/useTrips";
 import { BookingChatThread, type ChatMsg, type ChatThreadMeta, type BookingResults } from "@/components/home/BookingChatThread";
 import { ChatDock } from "@/components/home/ChatDock";
+import { CalendarAgenda, DateTile, HomePanel, PlanTripBox, TravelSetupPanel } from "@/components/home/HomeOverview";
 import { CalendarSyncDialog } from "@/components/calendar/CalendarSyncDialog";
 import { DateHintRow, PickAdvice } from "@/components/home/BookingResultsPanel";
 import type { HotelOption } from "@/components/chats/booking/types";
@@ -522,6 +523,10 @@ const travelJourneyStatuses = [
 ];
 
 // No fabricated colleagues. Populated from real team travel data when available.
+
+/** Meetings listed on Home before "N more on your calendar". */
+const MEETINGS_SHOWN = 5;
+
 /**
  * Home, and the trip planner.
  *
@@ -545,7 +550,7 @@ export default function Dashboard({ showHome = true }: { showHome?: boolean } = 
   // Carried onto the saved trip so Flyby knows it's covered, and can tell when
   // the meeting moves. Cleared by any search the traveler types themselves.
   const calendarLinkRef = useRef<CalendarTripContext | null>(null);
-  const { autoPlan, autoBook } = useBookingMode();
+  const { autoPlan, autoBook, mode: bookingMode } = useBookingMode();
   // Set when autonomous mode has assembled a trip that should now be booked.
   // Booking reads the finished plan from state, so it is triggered from an
   // effect once that state has actually landed rather than in the same tick.
@@ -2030,6 +2035,22 @@ export default function Dashboard({ showHome = true }: { showHome?: boolean } = 
     return demoMode ? getDemoTrips().filter(t => !removedIds.has(t.id)) : [];
   }, [localTrips, formatTripDates, removedIds, demoMode]);
 
+  // Home's calendar list marks meetings Flyby offers a trip for, and the ones a
+  // saved trip was planned around.
+  const needsTripIds = useMemo(
+    () => new Set(calendarAgent.unbooked.flatMap(({ proposal }) => proposal.events.map((e) => e.id))),
+    [calendarAgent.unbooked],
+  );
+  const plannedEventIds = useMemo(() => {
+    const ids = new Set<string>();
+    for (const trip of savedTrips) {
+      if (trip.status === "cancelled" || trip.status === "archived") continue;
+      if (trip.sourceCalendarEventId) ids.add(trip.sourceCalendarEventId);
+      for (const id of trip.sourceCalendarEventIds ?? []) ids.add(id);
+    }
+    return ids;
+  }, [savedTrips]);
+
   // No sample trips. The only seeded trip in Flyby is the single booked one used
   // to exercise the rebooking flow, and it lives in src/data/demoTrips.ts.
   function getDemoTrips(): { id: string; destination: string; dates: string; status: "approved" | "pending" | "draft"; purpose: string; estimatedCost: number }[] {
@@ -2118,7 +2139,8 @@ export default function Dashboard({ showHome = true }: { showHome?: boolean } = 
         </div>
       </motion.section>
 
-      <div className={cn("grid gap-6 items-start", upcomingTrips.length > 0 && "lg:grid-cols-[minmax(0,1fr)_minmax(0,360px)]")}>
+      <div className="grid gap-6 items-start lg:grid-cols-[minmax(0,1fr)_minmax(0,340px)]">
+      <div className="min-w-0 space-y-6">
       <motion.section variants={itemVariants} className="min-w-0 rounded-lg border border-border bg-card">
         {calendarAgent.connected ? (
           <>
@@ -2132,28 +2154,34 @@ export default function Dashboard({ showHome = true }: { showHome?: boolean } = 
               <div className="divide-y divide-border">
                 {/* One click plans it: the travel days are already worked out
                     from the meeting, and flights are ranked to land in time. */}
-                {calendarAgent.unbooked.slice(0, 3).map(({ proposal }) => (
-                  <div key={proposal.key} className="flex flex-col sm:flex-row sm:items-center gap-3 px-4 py-3.5">
+                {calendarAgent.unbooked.slice(0, MEETINGS_SHOWN).map(({ proposal }) => (
+                  <div key={proposal.key} className="flex flex-col sm:flex-row sm:items-center gap-4 px-4 py-4">
+                    <div className="flex min-w-0 flex-1 items-start gap-4">
+                    <DateTile ymd={proposal.events[0]?.startDate || proposal.departDate} />
                     <div className="min-w-0 flex-1">
-                      <p className="text-sm font-medium text-foreground">
+                      <p className="text-[15px] font-semibold text-foreground">
                         {proposal.meetingLabel}
-                        <span className="font-normal text-muted-foreground"> · {proposal.destinationCity}</span>
                       </p>
-                      <p className="text-[13px] text-muted-foreground mt-0.5">
+                      <p className="mt-0.5 text-sm text-foreground">
+                        {proposal.destinationCity}
+                        {proposal.airportCode && <span className="text-muted-foreground"> · flying into {proposal.airportCode}</span>}
+                      </p>
+                      <p className="text-[13px] text-muted-foreground mt-1">
                         {proposal.plan}.
                         {proposal.cityInferred && ` The event doesn't name a city — Flyby AI read this as ${proposal.destinationCity}.`}
                         {proposal.existingTravel && ` ${proposal.existingTravel}`}
                       </p>
                     </div>
-                    <Button variant="cta" size="sm" className="shrink-0 self-end sm:self-auto" disabled={isPlanning} onClick={() => planFromCalendar(proposal)}>
+                    </div>
+                    <Button variant="cta" className="shrink-0 self-end sm:self-auto" disabled={isPlanning} onClick={() => planFromCalendar(proposal)}>
                       Plan trip
                     </Button>
                   </div>
                 ))}
-                {calendarAgent.unbooked.length > 3 && (
+                {calendarAgent.unbooked.length > MEETINGS_SHOWN && (
                   <div className="px-4 py-2.5">
                     <Button variant="link" size="sm" className="h-auto p-0 text-[13px]" onClick={() => navigate("/trips?view=calendar")}>
-                      {calendarAgent.unbooked.length - 3} more on your calendar
+                      {calendarAgent.unbooked.length - MEETINGS_SHOWN} more on your calendar
                     </Button>
                   </div>
                 )}
@@ -2214,11 +2242,24 @@ export default function Dashboard({ showHome = true }: { showHome?: boolean } = 
         )}
       </motion.section>
 
-      {/* ─── UPCOMING TRIPS (only when there are some) ─── */}
-      {upcomingTrips.length > 0 && (
-        <section className="min-w-0 rounded-lg border border-border bg-card">
-          <div className="flex items-center justify-between gap-3 border-b border-border px-4 py-3">
-            <h2 className="text-sm font-semibold text-foreground">Upcoming trips</h2>
+      <PlanTripBox mode={bookingMode} disabled={isPlanning} title={calendarAgent.connected ? "Plan another trip" : "Plan a trip"} />
+
+      {calendarAgent.connected && (
+        <CalendarAgenda
+          events={calendarAgent.events}
+          needsTrip={needsTripIds}
+          planned={plannedEventIds}
+          loading={calendarAgent.checking && !calendarAgent.lastCheckedAt}
+          onViewCalendar={() => navigate("/trips?view=calendar")}
+        />
+      )}
+      </div>
+
+      <aside className="min-w-0 space-y-6">
+      {/* ─── UPCOMING TRIPS ─── */}
+        <HomePanel
+          title="Upcoming trips"
+          action={
             <button
               type="button"
               onClick={() => navigate("/trips")}
@@ -2226,7 +2267,13 @@ export default function Dashboard({ showHome = true }: { showHome?: boolean } = 
             >
               View all <ArrowRight className="w-3.5 h-3.5" />
             </button>
-          </div>
+          }
+        >
+          {upcomingTrips.length === 0 ? (
+            <p className="px-4 py-6 text-sm text-muted-foreground">
+              No trips yet. Trips you plan or book show up here.
+            </p>
+          ) : (
           <ul className="divide-y divide-border">
             <AnimatePresence mode="popLayout">
               {upcomingTrips.map((trip) => (
@@ -2271,8 +2318,17 @@ export default function Dashboard({ showHome = true }: { showHome?: boolean } = 
               ))}
             </AnimatePresence>
           </ul>
-        </section>
-      )}
+          )}
+        </HomePanel>
+
+        <TravelSetupPanel
+          prefs={savedTravelPrefs}
+          loyalty={loyaltyPrograms}
+          policy={travelPolicy}
+          mode={bookingMode}
+          loading={travelPrefsLoading}
+        />
+      </aside>
       </div>
       </>)}
 
