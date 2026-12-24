@@ -27,6 +27,7 @@ import { useTravelPreferences } from "@/hooks/useTravelPreferences";
 import { useTravelPolicy } from "@/hooks/useTravelPolicy";
 import { PolicyBadge } from "@/components/trips/PolicyBadge";
 import { AIReasoningPanel } from "@/components/trips/AIReasoningPanel";
+import { TripClaimsCard } from "@/components/claims/TripClaimsCard";
 import type { HotelOption } from "@/components/chats/booking/types";
 import { SendToSupervisorModal } from "@/components/expenses/SendToSupervisorModal";
 import type { SentExpense } from "@/services/companyPortal";
@@ -781,6 +782,9 @@ export default function TripDetail() {
                         </div>
                       </CardContent>
                     </Card>
+
+                    {/* Delays, cancellations, bumping and bags on the booked flight */}
+                    <TripClaimsCard trip={trip} />
 
                     {/* Hotel Card */}
                     <Card

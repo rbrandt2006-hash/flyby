@@ -13,6 +13,7 @@ const baseNavItems = [
   // The app's home. "/" is the public landing page, not part of the app.
   { label: "Home", path: "/dashboard" },
   { label: "Trips", path: "/trips" },
+  { label: "Claims", path: "/claims" },
   { label: "Team", path: "/team" },
   { label: "Expenses", path: "/expenses" },
   { label: "Settings", path: "/settings" },

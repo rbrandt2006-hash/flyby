@@ -15,6 +15,7 @@ import Onboarding from "./pages/Onboarding";
 import Dashboard from "./pages/Dashboard";
 import Trips from "./pages/Trips";
 import TripDetail from "./pages/TripDetail";
+import Claims from "./pages/Claims";
 import Team from "./pages/Team";
 // Expenses is behind "Coming soon" for launch (card linking is still Plaid sandbox).
 import ExpensesComingSoon from "./components/expenses/ExpensesComingSoon";
@@ -151,6 +152,7 @@ function AppRoutes() {
         <Route path="/dashboard" element={null} />
         <Route path="/trips" element={<Trips />} />
         <Route path="/trips/:tripId" element={<TripDetail />} />
+        <Route path="/claims" element={<Claims />} />
         {/* Team and Company are one page: Travel and Company tabs. */}
         <Route path="/team" element={<Team />} />
         {/* Old address (emails, links): the same page on its Company tab. */}
