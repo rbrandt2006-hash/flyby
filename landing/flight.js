@@ -38,7 +38,7 @@ function drawField(p) {
   fx.setTransform(r, 0, 0, r, 0, 0); fx.clearRect(0, 0, w, h);
   const drop = seg(p, .34, .72); let near = null;
   for (const f of fares) {
-    const x = 10 + (f.v - 680) / 560 * (w - 20), inn = out(clamp(seg(p, 0, .32) * 1.8 - f.y * .8));
+    const x = 18 + (f.v - 680) / 560 * (w - 36), inn = out(clamp(seg(p, 0, .32) * 1.8 - f.y * .8));
     const gone = f.o > 1 ? 0 : ease(clamp(drop * 2 - (1 - (f.v - 680) / 560) - f.o * .1));
     const y = mix(-10, 14 + f.y * (h - 28), inn) + gone * h * .7;
     f.x = x; f.py = y;
