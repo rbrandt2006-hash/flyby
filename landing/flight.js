@@ -114,15 +114,15 @@ function sceneMove(p) { if (p > .3 && !touched) { touched = true; moveTo(3); } }
 
 // Airline claims: pick what went wrong, then the three steps tick off
 const wrongs = [
-  { n: 'Late flight', s: [['Spotted', 'Your flight home landed 4 h 20 min late'], ['Checked', 'Over 4 hours late, so the UK rules apply'], ['Filed', 'Claim sent to the airline']], sum: '£520' },
-  { n: 'Bumped', s: [['Spotted', 'The flight was oversold and you lost your seat'], ['Checked', 'You arrived over 4 hours later than booked'], ['Filed', 'Claim sent to the airline']], sum: '£520' },
-  { n: 'Late bag', s: [['Spotted', 'Your bag arrived 2 days after you did'], ['Checked', 'Essentials you bought, matched from your card'], ['Filed', 'Claim sent with the receipts']], sum: '$184' }];
+  { n: 'Late flight', s: [['Reported', 'Your flight home landed 4 h 20 min late'], ['Checked', 'Over 4 hours late, so the UK rules apply'], ['Written', 'Your claim letter is ready to send']], sum: '£520' },
+  { n: 'Bumped', s: [['Reported', 'The flight was oversold and you lost your seat'], ['Checked', 'You arrived over 4 hours later than booked'], ['Written', 'Your claim letter is ready to send']], sum: '£520' },
+  { n: 'Late bag', s: [['Reported', 'Your bag arrived 2 days after you did'], ['Checked', 'The airline owes you for essentials you bought'], ['Written', 'Your claim letter is ready, add your receipts']], sum: '$184' }];
 const tick = '<svg viewBox="0 0 24 24" aria-hidden="true"><path d="m5 12.500 4.500 4.500L19 7.500"/></svg>';
 let wrong = 0, steps = -1, claimT = 0, replay = false;
 function drawClaim() {
   const w = wrongs[wrong];
   $('tabs').innerHTML = wrongs.map((x, i) => `<button type="button" aria-pressed="${i === wrong}" data-i="${i}">${x.n}</button>`).join('');
-  $('claim').innerHTML = w.s.map(x => `<div class="row step"><div class="ic">${tick}</div><div><b>${x[0]}</b><small>${x[1]}</small></div></div>`).join('') + `<div class="tot owed"><div><small style="color:var(--ink3);font-size:14px;display:block">Claimed for you</small><b class="num">${w.sum}</b></div><span class="ok">No forms filled in</span></div>`;
+  $('claim').innerHTML = w.s.map(x => `<div class="row step"><div class="ic">${tick}</div><div><b>${x[0]}</b><small>${x[1]}</small></div></div>`).join('') + `<div class="tot owed"><div><small style="color:var(--ink3);font-size:14px;display:block">What you can claim</small><b class="num">${w.sum}</b></div><span class="ok">Ready to send</span></div>`;
   steps = -1;
 }
 function showSteps(n) { if (n === steps) return; steps = n; [...$('claim').children].forEach((el, i) => el.classList.toggle('on', i < n)); }

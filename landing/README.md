@@ -2,7 +2,8 @@
 
 The page people see first at https://flybyai.net/. It tells one trip, New York
 to London, as a flight behind the Flyby paper plane: calendar, best price, yes
-or no, changes, airline claims (marked Coming soon), expenses, report. Visitors scroll it, answer yes or no, and can
+or no, changes, airline claims, expenses, report (the last two marked Coming
+soon, as they are in the app). Visitors scroll it, answer yes or no, and can
 drag the meeting to another day. (Before December 2026 this was Julia's landing
 page from https://github.com/juliamxyz/flybyAI; it is in this file's history.)
 
