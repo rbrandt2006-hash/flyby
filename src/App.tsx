@@ -26,6 +26,7 @@ import Privacy from "./pages/Privacy";
 import Terms from "./pages/Terms";
 import AuthCallback from "./pages/AuthCallback";
 import OAuthConsent from "./pages/OAuthConsent";
+import ConnectAiApp from "./pages/ConnectAiApp";
 import ForgotPassword from "./pages/ForgotPassword";
 import ResetPassword from "./pages/ResetPassword";
 
@@ -120,16 +121,22 @@ function PlannerHost() {
 
 function AppRoutes() {
   const { user, loading } = useAuth();
+  const { search } = useLocation();
 
   if (loading) return <FullScreenSpinner />;
 
   // Resolve a safe same-origin ?next= path for post-auth redirect.
-  const nextParam = new URLSearchParams(window.location.search).get("next");
+  // From the router, not window.location: right after signing in the address bar
+  // is already on the next page while this still renders the old one, and an
+  // empty ?next= there would send everyone to the dashboard.
+  const nextParam = new URLSearchParams(search).get("next");
   const safeNext = nextParam && nextParam.startsWith("/") && !nextParam.startsWith("//") ? nextParam : null;
 
   return (
     <Routes>
       <Route path="/.lovable/oauth/consent" element={<OAuthConsent />} />
+      {/* Claude, ChatGPT or Gemini asking to read trips. Public: it sends you to sign in first. */}
+      <Route path="/connect-ai" element={<ConnectAiApp />} />
       {/* What the landing page's "Log in to product" button opens. */}
       <Route path="/get-started" element={user ? <Navigate to={safeNext ?? "/dashboard"} replace /> : <GetStarted />} />
       <Route path="/onboarding" element={user ? <Onboarding /> : <Navigate to="/get-started" replace />} />

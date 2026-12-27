@@ -15,6 +15,7 @@ import { useUserProfileContext } from "@/contexts/UserProfileContext";
 import { useTravelPreferences } from "@/hooks/useTravelPreferences";
 import { HomeAirportPicker } from "@/components/settings/HomeAirportPicker";
 import { SignInMethods } from "@/components/settings/SignInMethods";
+import { ConnectedAiApps } from "@/components/settings/ConnectedAiApps";
 import { useNotificationSettings } from "@/hooks/useNotificationSettings";
 import { EmailNotificationsStatus } from "@/components/settings/EmailNotificationsStatus";
 import { CompanyPortalCard } from "@/components/company/CompanyPortalCard";
@@ -1008,6 +1009,7 @@ export default function Settings() {
               {/* Password, Google and Microsoft — how this account signs in */}
               <SignInMethods onChangePassword={() => setChangePasswordOpen(true)} />
               <Separator />
+              <ConnectedAiApps />
               <div className="flex items-center justify-between py-2">
                 <div>
                   <p className="font-medium text-sm">Two-Step Verification (SMS)</p>
