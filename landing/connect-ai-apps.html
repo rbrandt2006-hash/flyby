@@ -1,0 +1,180 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8"/>
+<meta name="viewport" content="width=device-width, initial-scale=1.0"/>
+<title>Connect Flyby to Claude, ChatGPT or Gemini · Flyby</title>
+<meta name="description" content="Let Claude, ChatGPT or Gemini read your Flyby trips with Flyby’s MCP server. The address, the steps for each app, what it can read and how to disconnect."/>
+<link rel="canonical" href="https://flybyai.net/connect-ai-apps.html"/>
+<meta property="og:type" content="article"/>
+<meta property="og:site_name" content="Flyby"/>
+<meta property="og:url" content="https://flybyai.net/connect-ai-apps.html"/>
+<meta property="og:title" content="Connect Flyby to Claude, ChatGPT or Gemini"/>
+<meta property="og:description" content="Let Claude, ChatGPT or Gemini read your Flyby trips with Flyby’s MCP server. The address, the steps for each app, what it can read and how to disconnect."/>
+<link rel="icon" type="image/png" href="flybylogo.png?v=2"/>
+<link rel="preconnect" href="https://fonts.googleapis.com"/>
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin/>
+<link href="https://fonts.googleapis.com/css2?family=Geist:wght@400..700&amp;display=swap" rel="stylesheet"/>
+<link rel="stylesheet" href="guides.css?v=1"/>
+<script type="application/ld+json">
+{
+ "@context": "https://schema.org",
+ "@graph": [
+  {
+   "@type": "Organization",
+   "@id": "https://flybyai.net/#organization",
+   "name": "Flyby AI, Inc.",
+   "alternateName": [
+    "Flyby",
+    "Flyby AI"
+   ],
+   "url": "https://flybyai.net/",
+   "logo": "https://flybyai.net/flybylogo.png"
+  },
+  {
+   "@type": "Article",
+   "@id": "https://flybyai.net/connect-ai-apps.html",
+   "url": "https://flybyai.net/connect-ai-apps.html",
+   "headline": "Connect Flyby to Claude, ChatGPT or Gemini",
+   "name": "Connect Flyby to Claude, ChatGPT or Gemini",
+   "description": "Let Claude, ChatGPT or Gemini read your Flyby trips with Flyby’s MCP server. The address, the steps for each app, what it can read and how to disconnect.",
+   "inLanguage": "en",
+   "datePublished": "2026-12-27",
+   "dateModified": "2026-12-27",
+   "author": {
+    "@id": "https://flybyai.net/#organization"
+   },
+   "publisher": {
+    "@id": "https://flybyai.net/#organization"
+   }
+  },
+  {
+   "@type": "BreadcrumbList",
+   "itemListElement": [
+    {
+     "@type": "ListItem",
+     "position": 1,
+     "name": "Flyby",
+     "item": "https://flybyai.net/"
+    },
+    {
+     "@type": "ListItem",
+     "position": 2,
+     "name": "Guides",
+     "item": "https://flybyai.net/guides.html"
+    },
+    {
+     "@type": "ListItem",
+     "position": 3,
+     "name": "Connect Flyby to Claude, ChatGPT or Gemini",
+     "item": "https://flybyai.net/connect-ai-apps.html"
+    }
+   ]
+  },
+  {
+   "@type": "FAQPage",
+   "@id": "https://flybyai.net/connect-ai-apps.html#faq",
+   "mainEntity": [
+    {
+     "@type": "Question",
+     "name": "What is an MCP server?",
+     "acceptedAnswer": {
+      "@type": "Answer",
+      "text": "MCP, the Model Context Protocol, is an open standard that lets AI apps use other services with your permission. Flyby’s MCP server gives an assistant three things to look up: your list of trips, one trip in detail and your travel preferences."
+     }
+    },
+    {
+     "@type": "Question",
+     "name": "Can ChatGPT or Claude book a trip through Flyby?",
+     "acceptedAnswer": {
+      "@type": "Answer",
+      "text": "Not today. The connection is read-only. To book, open the trip in Flyby."
+     }
+    }
+   ]
+  }
+ ]
+}
+</script>
+</head>
+<body>
+
+<header class="top">
+  <div class="top-inner">
+    <a class="brand" href="./"><img src="flyby-wordmark.png" alt="Flyby" width="94" height="30"/></a>
+    <nav aria-label="Main"><a href="guides.html">Guides</a><a href="https://tally.so/r/zxdvlE">Join the waitlist</a></nav>
+  </div>
+</header>
+
+<main class="page">
+<h1>Connect Flyby to Claude, ChatGPT or Gemini</h1>
+<p class="updated">Last updated December 27, 2026</p>
+
+<p class="lead">Add <code>https://api.flybyai.net/mcp</code> as a custom connector in your AI app, sign in to Flyby and press Allow. Your assistant can then answer questions about your own trips. It can only read. It can’t book, change or cancel anything.</p>
+
+<h2>Claude</h2>
+<ol>
+<li>On claude.ai, open the connectors page and click <strong>+ Add</strong>, then <strong>Add custom connector</strong>.</li>
+<li>Paste the address above and continue.</li>
+<li>Choose OAuth with automatic registration (DCR), then <strong>Add</strong>.</li>
+<li>Click <strong>Connect</strong>, sign in to Flyby and press <strong>Allow</strong>.</li></ol>
+<p>On Team and Enterprise plans, an owner adds it first in the organization’s connector settings.</p>
+<h2>ChatGPT</h2>
+<ol>
+<li>On the ChatGPT website, open the plugins page, click the plus button and choose <strong>Add custom MCP server</strong>.</li>
+<li>Name it Flyby, paste the address and choose OAuth with automatic registration (DCR).</li>
+<li>Create it, install it, sign in to Flyby and press <strong>Allow</strong>.</li>
+<li>In a chat, type @ and pick Flyby.</li></ol>
+<p>OpenAI lists this for Business, Enterprise and Edu workspaces. It may not appear on other plans.</p>
+<h2>Gemini</h2>
+<ol>
+<li>On a computer, open Gemini’s settings and go to <strong>Connected Apps</strong>, then <strong>Custom apps</strong>.</li>
+<li>Add a custom app and paste the address.</li>
+<li>Sign in to Flyby and press <strong>Allow</strong>.</li>
+<li>In a prompt, type @ and pick Flyby.</li></ol>
+<p>Google currently offers this for personal accounts in the US, in English, for people 18 and over.</p>
+<h2>What the assistant can and can’t see</h2>
+<div class="wide" tabindex="0" role="region" aria-label="What a connected AI app can read"><table><caption>What a connected AI app can read</caption>
+<thead>
+<tr><th scope="col">It can read</th><th scope="col">It never gets</th></tr>
+</thead>
+<tbody>
+<tr><th scope="row">Trips: where, when, why, status and estimated cost</th><td>Confirmation codes and order numbers</td></tr>
+<tr><th scope="row">The flight and hotel on each trip, and whether they’re really booked</th><td>Payment details, expenses and claims</td></tr>
+<tr><th scope="row">Travel preferences: home airport, airlines, hotels, seat, cabin and budget</th><td>Loyalty numbers, dietary needs and personal notes</td></tr>
+</tbody></table>
+</div>
+<h2>Things to ask</h2>
+<ul>
+<li>“What trips do I have coming up, and is anything not booked yet?”</li>
+<li>“Draft an email telling my client when I land in Chicago.”</li>
+<li>“Plan my week around my Boston trip.”</li></ul>
+<h2>How to disconnect</h2>
+<p>In Flyby, open Settings, then Security &amp; Privacy, and press <strong>Disconnect</strong> next to the app. It loses access straight away.</p>
+
+<h2>Common questions</h2>
+<h3>What is an MCP server?</h3><p>MCP, the Model Context Protocol, is an open standard that lets AI apps use other services with your permission. Flyby’s MCP server gives an assistant three things to look up: your list of trips, one trip in detail and your travel preferences.</p>
+<h3>Can ChatGPT or Claude book a trip through Flyby?</h3><p>Not today. The connection is read-only. To book, open the trip in Flyby.</p>
+
+<h2>Sources</h2>
+<p>Checked December 27, 2026. Prices and rules change, so confirm before you rely on them.</p>
+<ul class="sources"><li><a href="https://support.claude.com/en/articles/11175166-get-started-with-custom-connectors-using-remote-mcp">Claude: custom connectors</a></li>
+<li><a href="https://developers.openai.com/api/docs/guides/custom-mcp-server">OpenAI: custom MCP servers</a></li>
+<li><a href="https://help.openai.com/en/articles/12584461">OpenAI: which plans</a></li>
+<li><a href="https://support.google.com/gemini/answer/17209137">Google: custom apps in Gemini</a></li></ul>
+
+<h2>More guides</h2>
+<ul class="more"><li><a href="what-is-flyby.html">What is Flyby?</a></li>
+<li><a href="business-travel-software-compared.html">Business travel software compared</a></li>
+<li><a href="change-business-trip.html">Meeting moved? How to change a business flight without big fees</a></li></ul>
+</main>
+
+<footer class="foot">
+  <div class="foot-inner">
+    <span>© 2026 Flyby AI, Inc.</span>
+    <nav aria-label="Footer"><a href="./">flybyai.net</a><a href="privacy-policy.html">Privacy policy</a><a href="terms-of-service.html">Terms of service</a></nav>
+  </div>
+</footer>
+
+</body>
+</html>

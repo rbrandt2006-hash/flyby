@@ -3,13 +3,14 @@
 <head>
 <meta charset="utf-8">
 <title>Flyby · Business Travel, Built for You.</title>
-<meta name="description" content="Flyby reads your calendar, books the trip at the best price and handles the expenses. You just say yes or no.">
+<meta name="description" content="Flyby reads your calendar, plans the whole trip and books it at the best price it finds. You just say yes or no.">
 <meta name="theme-color" content="#FFFFFF">
 <link rel="canonical" href="https://flybyai.net/">
 <meta property="og:type" content="website"><meta property="og:site_name" content="Flyby"><meta property="og:url" content="https://flybyai.net/">
-<meta property="og:title" content="Flyby · Business Travel, Built for You."><meta property="og:description" content="Flyby reads your calendar, books the trip at the best price and handles the expenses. You just say yes or no.">
+<meta property="og:title" content="Flyby · Business Travel, Built for You."><meta property="og:description" content="Flyby reads your calendar, plans the whole trip and books it at the best price it finds. You just say yes or no.">
 <meta name="viewport" content="width=device-width,initial-scale=1">
 <link rel="icon" type="image/png" href="flybylogo.png?v=2">
+<script type="application/ld+json">{"@context": "https://schema.org", "@graph": [{"@type": "Organization", "@id": "https://flybyai.net/#organization", "name": "Flyby AI, Inc.", "alternateName": ["Flyby", "Flyby AI"], "url": "https://flybyai.net/", "logo": "https://flybyai.net/flybylogo.png"}, {"@type": "WebSite", "@id": "https://flybyai.net/#website", "url": "https://flybyai.net/", "name": "Flyby", "publisher": {"@id": "https://flybyai.net/#organization"}, "inLanguage": "en"}, {"@type": "SoftwareApplication", "@id": "https://flybyai.net/#software", "name": "Flyby", "url": "https://flybyai.net/", "applicationCategory": "BusinessApplication", "applicationSubCategory": "Business travel planning", "operatingSystem": "Web", "description": "Flyby is a web app for business travel. It reads your work calendar, plans the flight and hotel for each trip, and books only after you say yes.", "featureList": ["Finds meetings that need travel in Google Calendar and Outlook", "Searches and ranks real flights and hotels", "Books only after the traveler confirms", "Checks company travel limits", "Works out airline compensation and writes the claim", "Lets Claude, ChatGPT and Gemini read your trips"], "publisher": {"@id": "https://flybyai.net/#organization"}}]}</script>
 <link rel="preconnect" href="https://fonts.googleapis.com"><link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
 <link href="https://fonts.googleapis.com/css2?family=Geist:wght@300..700&family=Geist+Mono:wght@400..500&family=Instrument+Serif:ital@0;1&display=swap" rel="stylesheet">
 <style>
@@ -225,7 +226,7 @@ footer a{padding:10px 0}
 <section class="hero" id="top"><div class="pin">
  <div class="in" id="heroIn">
   <div><h1>Business travel, <em>built for you.</em></h1>
-  <p>Flyby reads your calendar, books the trip at the best price and handles the expenses. You just say yes or no.</p>
+  <p>Flyby reads your calendar, plans the whole trip and books it at the best price it finds. You just say yes or no.</p>
   <div class="cta"><button type="button" class="btn blue" data-tally-open="zxdvlE" data-tally-layout="modal" data-tally-width="540" data-tally-overlay="1" data-tally-emoji-text="👋" data-tally-emoji-animation="wave">Join the waitlist</button><a class="btn ghost" href="get-started">Log in to product</a></div></div>
   <div class="win" id="win"><div class="shade"><i></i></div><button id="shadeBtn" aria-label="Open or close the window shade"></button></div>
  </div>
@@ -289,12 +290,12 @@ footer a{padding:10px 0}
 </div>
 
 <div class="land" id="land">
- <div class="wide sleep"><p id="sleep">Flyby never sleeps. It flags a duplicate charge the moment it posts, checks every booking against your policy, and tells finance what next quarter will cost.</p></div>
+ <div class="wide sleep"><p id="sleep">Flyby never sleeps. It watches your flights for changes, checks every booking against your policy, and works out what the airline owes you when you land late.</p></div>
  <div class="board" id="teams"><div class="wide"><h2>Built for every team <em>that travels.</em></h2><div id="gates"></div></div></div>
 </div>
 
 <section class="cta2" id="waitlist"><div class="pin"><div class="in"><h2>Travel smarter, <em>starting now.</em></h2><p>We’re early, and your feedback shapes what we build next. Be first to fly.</p><button type="button" class="btn ghost" data-tally-open="zxdvlE" data-tally-layout="modal" data-tally-width="540" data-tally-overlay="1" data-tally-emoji-text="👋" data-tally-emoji-animation="wave">Join the waitlist</button></div></div></section>
-<footer><div class="wide"><img src="flyby-wordmark.png" alt="Flyby" width="88" height="28"><span>© 2026 Flyby AI, Inc.</span><a href="privacy-policy.html">Privacy policy</a><a href="terms-of-service.html">Terms of service</a></div></footer>
+<footer><div class="wide"><img src="flyby-wordmark.png" alt="Flyby" width="88" height="28"><span>© 2026 Flyby AI, Inc.</span><a href="privacy-policy.html">Privacy policy</a><a href="terms-of-service.html">Terms of service</a><a href="guides.html">Guides</a></div></footer>
 </main>
 <div class="hud" id="hud"><div class="r"><span>JFK</span><div class="trk" id="trk"><u></u><svg viewBox="0 0 24 24"><path d="M23 12 3 3l4 9-4 9z"/></svg></div><span>LHR</span></div></div>
 
@@ -302,7 +303,7 @@ footer a{padding:10px 0}
 
 <script defer src="https://cdnjs.cloudflare.com/ajax/libs/three.js/r128/three.min.js" integrity="sha384-CI3ELBVUz9XQO+97x6nwMDPosPR5XvsxW2ua7N1Xeygeh1IxtgqtCkGfQY9WWdHu" crossorigin="anonymous"></script>
 <script defer src="https://unpkg.com/lenis@1.1.20/dist/lenis.min.js" integrity="sha384-eD5ubmuCcvTdCADWuSchJYE7wcj2nzNr0itbrh6w/KJyBiltSZ8w3VFRBSWu5YQ8" crossorigin="anonymous"></script>
-<script defer src="flight.js?v=4"></script>
+<script defer src="flight.js?v=5"></script>
 <script async src="https://tally.so/widgets/embed.js"></script>
 </body>
 </html>

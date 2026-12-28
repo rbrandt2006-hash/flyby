@@ -12,7 +12,7 @@ page from https://github.com/juliamxyz/flybyAI; it is in this file's history.)
   and the loop that ties both to scroll (Lenis). Both libraries load from a CDN
   at pinned versions with integrity hashes. Without them the page still works,
   with a plain blue sky.
-- Raise the number in `flight.js?v=2` whenever `flight.js` changes, so
+- Raise the number in `flight.js?v=N` whenever `flight.js` changes, so
   returning visitors get the new file.
 - **Log in to product** opens the app's sign-in page (`get-started`). The
   waitlist buttons open the Tally form `zxdvlE`.
@@ -36,3 +36,20 @@ page from https://github.com/juliamxyz/flybyAI; it is in this file's history.)
 Keep links relative (`href="get-started"`, `src="flybylogo.png"`), never
 starting with `/`. The site also runs under `/flyby/` on github.io, and a
 leading `/` would point outside it there.
+
+## Guides
+
+`guides.html` and the pages it lists answer questions people ask search engines
+and AI assistants about business travel. They are plain HTML that shares
+`guides.css`; there is no build step beyond the copy above.
+
+- Say only what Flyby does today. AI assistants repeat these pages, so a
+  feature marked Coming soon in the app is described as not open yet here too.
+- When you change a page, also change its "Last updated" line, `dateModified`
+  in the block at the top, and `lastmod` in `public/sitemap.xml`. The common
+  questions appear twice, on the page and in that block; keep them the same.
+- When you add a page, link it from `guides.html` and add it to
+  `public/sitemap.xml` and `public/llms.txt`.
+- Check the prices in `business-travel-software-compared.html` every few
+  months, against the vendor pages linked at its end.
+- Raise the number in `guides.css?v=1` whenever `guides.css` changes.

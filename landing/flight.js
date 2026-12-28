@@ -166,7 +166,7 @@ const play = [sceneCalendar, scenePrice, () => {}, sceneMove, sceneClaim, sceneS
 drawAsk(); drawMove(); drawClaim(); drawExpenses();
 
 // White half: text that lights up, and the departures board
-$('sleep').innerHTML = $('sleep').textContent.split(' ').map(w => `<span class="${/duplicate|policy|cost/.test(w) ? 'k' : ''}">${w} </span>`).join('');
+$('sleep').innerHTML = $('sleep').textContent.split(' ').map(w => `<span class="${/changes|policy|owes/.test(w) ? 'k' : ''}">${w} </span>`).join('');
 const words = [...$('sleep').children];
 const teams = [['Sales', 'Close deals on the road.', 'Never miss a meeting because of travel.'], ['Law firms', 'Compliant travel at scale.', 'Client billing codes, per diems and policy, handled.'], ['Consulting', 'Multi-city projects, simplified.', 'One plan for the whole project team.'], ['Startups', 'Move fast, spend smart.', 'See every dollar as it goes out.'], ['Finance', 'Audit-ready by default.', 'Every booking and approval, logged and exportable.'], ['Remote teams', 'Bring everyone together.', 'Off-sites and retreats across any timezone.']];
 $('gates').innerHTML = teams.map(t => `<div class="gate"><div class="cells" role="img" aria-label="${t[0]}">${t[0].toUpperCase().padEnd(12).split('').map(c => `<i data-c="${c}">${c}</i>`).join('')}</div><p><b>${t[1]}</b> ${t[2]}</p></div>`).join('');

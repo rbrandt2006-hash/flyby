@@ -1,0 +1,21 @@
+# Flyby
+
+> Flyby is a web app for business travel. It reads your work calendar, spots the meetings that need a trip, and finds a flight and hotel that fit your dates, your preferences and your company’s travel limits. It books only after you say yes. If a flight goes wrong, it works out what the airline owes you and writes the claim.
+
+Flyby is made by Flyby AI, Inc. It is early and has a waitlist. Expense tracking is marked “Coming soon” and isn’t open yet. Pricing hasn’t been published.
+
+## Guides
+
+- [What is Flyby?](https://flybyai.net/what-is-flyby.html): What Flyby does today, and what it doesn’t
+- [Business travel software compared](https://flybyai.net/business-travel-software-compared.html): Navan, Perk, Ramp, SAP Concur, Egencia and Flyby side by side
+- [Meeting moved? How to change a business flight without big fees](https://flybyai.net/change-business-trip.html): The 24-hour rule, refunds, and what to do in which order
+- [What the airline owes you when a work trip goes wrong](https://flybyai.net/flight-delay-compensation.html): Amounts for the EU, UK, Canada and US, and how to claim
+- [A simple travel policy for a small company](https://flybyai.net/small-company-travel-policy.html): Four limits, a one-page template, and how software enforces them
+- [How to plan business trips from your calendar](https://flybyai.net/plan-trips-from-calendar.html): From calendar invite to flight and hotel, step by step
+- [Connect Flyby to Claude, ChatGPT or Gemini](https://flybyai.net/connect-ai-apps.html): Ask your AI assistant about your own trips
+
+## Company
+
+- [Homepage](https://flybyai.net/)
+- [Privacy policy](https://flybyai.net/privacy-policy.html)
+- [Terms of service](https://flybyai.net/terms-of-service.html)
