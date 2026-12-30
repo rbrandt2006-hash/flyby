@@ -183,19 +183,24 @@ const lenis = !calm && window.Lenis ? new Lenis({ lerp: .09 }) : null;
 const go = y => lenis ? lenis.scrollTo(y, { duration: 1.6 }) : scrollTo(0, y);
 $('trk').onclick = e => { const b = e.target.closest('button'); if (b) { const s = scenes[b.dataset.i]; go(s.getBoundingClientRect().top + scrollY + (s.offsetHeight - innerHeight) * .5); } };
 document.querySelectorAll('nav.top a[href^="#"]').forEach(a => a.addEventListener('click', e => { e.preventDefault(); const t = $(a.hash.slice(1)); go(t.getBoundingClientRect().top + scrollY); }));
-// Waitlist popup: blur the page while Tally's form is up. Watches for the popup itself, because
-// Tally's open and close callbacks do not always fire, and the page must never stay blurred.
-let popT = 0;
-function watchPopup() {
-  clearInterval(popT); const t0 = performance.now(); let seen = false;
-  root.classList.add('waitlist-open'); lenis && lenis.stop();
-  popT = setInterval(() => {
-    const pop = document.querySelector('.tally-overlay, .tally-popup');
-    if (pop) { seen = true; root.classList.add('waitlist-ready'); }
-    if (!pop && (seen || performance.now() - t0 > 2500)) { clearInterval(popT); root.classList.remove('waitlist-open', 'waitlist-ready'); lenis && lenis.start(); }
-  }, 120);
+// Demo popup: every [data-demo] link opens Calendly's booking page over this one. They are real
+// links, so they still work in a new tab, without this script, or in a browser without <dialog>.
+const demo = $('demo');
+if (demo && demo.showModal) {
+  document.addEventListener('click', e => {
+    const a = e.target.closest('[data-demo]'); if (!a || e.metaKey || e.ctrlKey || e.shiftKey || e.altKey) return;
+    e.preventDefault(); root.classList.add('demo-open'); lenis && lenis.stop(); demo.showModal();
+    // Loaded on the first click and then kept, so closing by accident loses nothing
+    if (!demo.querySelector('iframe')) {
+      const f = document.createElement('iframe'); f.title = 'Pick a time for a Flyby demo';
+      f.onload = () => { const p = $('demoBody').querySelector('p'); p && p.remove(); };
+      f.src = `${a.href}?embed_domain=${encodeURIComponent(location.hostname)}&embed_type=PopupText&primary_color=3570e3`; $('demoBody').append(f);
+    }
+  });
+  demo.addEventListener('close', () => { root.classList.remove('demo-open'); lenis && lenis.start(); });
+  demo.addEventListener('click', e => { if (e.target === demo) demo.close(); });
+  $('demoClose').onclick = () => demo.close();
 }
-document.addEventListener('click', e => { if (!e.target.closest('[data-tally-open]')) return; window.Tally ? watchPopup() : window.open('https://tally.so/r/zxdvlE', '_blank', 'noopener'); });
 $('shadeBtn').onclick = () => $('win').classList.toggle('up');
 setTimeout(() => $('win').classList.add('up'), calm ? 0 : 500);
 

@@ -14,8 +14,12 @@ page from https://github.com/juliamxyz/flybyAI; it is in this file's history.)
   with a plain blue sky.
 - Raise the number in `flight.js?v=N` whenever `flight.js` changes, so
   returning visitors get the new file.
-- **Log in to product** opens the app's sign-in page (`get-started`). The
-  waitlist buttons open the Tally form `zxdvlE`.
+- **Log in to product** opens the app's sign-in page (`get-started`).
+- **Request a demo** opens Julia's Calendly page in a popup. Nothing loads from
+  Calendly until someone clicks. To change the link, replace
+  `calendly.com/julia-flybyai/30min` everywhere in this folder and in
+  `public/llms.txt`. (Until December 2026 these buttons opened a waitlist, the
+  Tally form `zxdvlE`.)
 - The trip, flights and prices are examples and are marked so on the page.
 
 ## How it is served

@@ -2,7 +2,7 @@
 
 > Flyby is a web app for business travel. It reads your work calendar, spots the meetings that need a trip, and finds a flight and hotel that fit your dates, your preferences and your company’s travel limits. It books only after you say yes. If a flight goes wrong, it works out what the airline owes you and writes the claim.
 
-Flyby is made by Flyby AI, Inc. It is early and has a waitlist. Expense tracking is marked “Coming soon” and isn’t open yet. Pricing hasn’t been published.
+Flyby is made by Flyby AI, Inc. It is early, and you can request a demo at https://calendly.com/julia-flybyai/30min. Expense tracking is marked “Coming soon” and isn’t open yet. Pricing hasn’t been published.
 
 ## Guides
 
